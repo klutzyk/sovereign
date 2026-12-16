@@ -1,45 +1,37 @@
 # Roadmap
 
-## Milestone 1 — Playable local founding era (implemented)
+## Milestone 1 — Playable local founding era (complete)
 
-- Responsive strategy-game interface and navigation.
-- Deterministic founding scenario and procedural map.
-- Citizen, resources, employment, companies, exchange, treasury, election, proposals, and news.
-- Meaningful local actions with persistent consequences.
-- Hourly/daily simulation advancement.
-- Strict TypeScript, invariant tests, and production build.
+Responsive deterministic demo with citizen, resource, labour, company, exchange, land, treasury, election, news, hourly/daily advancement, invariant tests, and browser QA.
 
-Known limits: one playable local citizen; simulated population; simplified automated market maker; no authentication; no server authority; no concurrent actions; no policy mechanics; no business payroll for simulated employees; no land depletion; browser-local persistence only.
+## Milestone 2 — Persistent multiplayer foundation (implemented, browser-auth gate remains)
 
-## Milestone 2 — Persistent multiplayer foundation (recommended next)
+- Supabase Auth client and citizen onboarding with exactly-once grants.
+- Shared persistent schema, balanced ledger, inventory movements, assets, employment, order book, government, ticks, events, constraints, and indexes.
+- Transactional, locked, idempotent economic and civic RPCs.
+- Real player ownership and orders plus a finite labelled founding reserve.
+- Player business production, employer-funded wages, and tax settlement.
+- Human candidates and ballots, presidential terms, bounded tax proposals, and citizen votes.
+- RLS, explicit grants, fixed search paths, rate limits, protected simulation helpers, Cron catch-up, and read-only invariant checks.
+- Persistent responsive UI with explicit separation from local demo mode.
 
-1. Create a Supabase project with local migrations and generated TypeScript types.
-2. Add Auth and a one-citizen-per-user onboarding flow.
-3. Implement double-entry accounts and inventory movements.
-4. Move buy, sell, work, hire, create-business, buy-land, and vote actions into transactional PostgreSQL functions.
-5. Add RLS policies and adversarial authorization tests.
-6. Run hourly production and daily settlement with idempotent Cron cycles.
-7. Add a durable public event stream and selective Realtime updates.
-8. Replace demo citizens with unmistakable NPC fixtures in development and real player records in production.
-9. Deploy the static frontend to Cloudflare Pages only after staging reconciliation tests pass.
+Verified server-side with one dedicated QA identity: onboarding and replay, business registration and replay, production, listing and reservation, taxed purchase, self-purchase rejection, employment and wage tax, second-shift rejection, candidacy, one ballot, duplicate-ballot rejection, unauthorized policy rejection, RLS visibility, direct-write denial, tick access denial, and hourly/daily idempotency.
 
-Exit criteria: two authenticated players can safely trade and participate in the same persistent world; retries cannot duplicate money/resources/votes; server balances reconcile from ledgers; offline cycles run exactly once.
+Remaining exit gate: Supabase email confirmation prevented issuing browser sessions to the generated test addresses, and the Auth email rate limit prevented creating all three accounts. After configuring confirmed test inboxes, run `npm run test:multiplayer` with the documented A/B/C variables and repeat the Playwright three-session scenario. Do not claim that unrun multi-account browser path as complete.
 
-## Milestone 3 — Player labour and enterprise depth
+## Milestone 3 — Society operations and depth
 
-- Negotiated employment contracts, recurring payroll, job applications, layoffs, and unions.
-- Player-to-player market orders and price history.
-- Multi-input production chains, tools, construction, logistics, and business failure.
-- Loans, equity, investment, bankruptcy, and public financial statements.
+- Complete the confirmed three-player browser gate and add it to repeatable release QA.
+- Dedicated staging world/test-data lifecycle for destructive election and concurrency scenarios.
+- Negotiated jobs, applications, hiring decisions, recurring payroll, layoffs, and unions.
+- Order-book pagination, aggregated price candles, selective Realtime invalidation, and reconciliation observability.
+- Multi-input production, tools, construction, logistics, business failure, loans, equity, and bankruptcy.
+- President-facing public announcements and reviewed treasury spending programs.
 
 ## Milestone 4 — Constitutional government
 
-- Parties, configurable offices and terms, binding legislation, budgets, and enacted tax/spending rules.
-- Player-written constitutions, courts, contracts, civil cases, juries, and appeals.
-- Public records, player journalism, moderation, and shareable history cards.
+Parties, configurable offices, budgets, broader binding legislation, constitutions, courts, contracts, journalism, moderation, and durable archives.
 
 ## Milestone 5 — A world of nations
 
-- Migration, citizenship, multiple currencies, trade agreements, tariffs, diplomacy, and conflict constraints.
-- National founding, collapse, union, and secession.
-- Long-horizon historical archives and seasonal world governance.
+Migration, citizenship, multiple currencies, trade agreements, tariffs, diplomacy, national founding and collapse, and long-horizon history.

@@ -1,52 +1,38 @@
 # Economy
 
-## Units and exactness
+## Exact currency and conservation
 
-The currency is the Sovereign Crown (`SC`). Balances are integer cents: `1 SC = 100 cents`. Resources use whole units in the prototype. Display formatting occurs only in the UI.
+The Sovereign Crown uses integer cents (`1 SC = 100 cents`). PostgreSQL `bigint` stores all balances and settlement amounts. The UI only formats those integers for display.
 
-## Accounts
+Currency exists in citizen, business, national treasury, and founding reserve accounts. Every mutation writes a named ledger transaction and entries whose signed amounts sum to zero. A deferred constraint trigger rejects an unbalanced transaction. Account checks and locked updates prevent negative balances.
 
-The prototype tracks currency in four places:
+The initial money supply is allocated explicitly at genesis. A new citizen's 15,000 SC grant moves from the founding reserve exactly once. Registering a business moves 12,000 SC from the citizen: 3,500 SC becomes business operating cash and the remainder enters the treasury. No work or production action creates money.
 
-- Citizen wallet.
-- Business cash accounts.
-- National treasury.
-- National exchange settlement account.
+## Resources and production
 
-The sum is the prototype money supply. Market purchases move citizen funds to the exchange. Sales move exchange funds to the seller. Wages move business funds to the citizen and treasury. Fees and operating costs move funds to the treasury. No implemented action creates or destroys currency.
+Inventories store available and reserved whole units. Creation and destruction are explicit movements. The founding grant includes six food, three wood, one stone, and zero iron.
 
-## Resource rules
-
-| Producer | Input per hour | Output per hour | Operating cost |
+| Producer | Input | Output | Operating expense |
 | --- | --- | --- | --- |
-| Farm | Land/extraction rule | 3 food | 1.15 SC |
-| Timber camp | Land/extraction rule | 2 wood | 1.40 SC |
-| Quarry | Land/extraction rule | 2 stone | 1.75 SC |
+| Farm | extraction rule | 3 food | 1.15 SC |
+| Timber company | extraction rule | 2 wood | 1.40 SC |
+| Quarry | extraction rule | 2 stone | 1.75 SC |
 | Ironworks | 2 stone | 1 iron | 2.60 SC |
 
-Extraction businesses model renewable or geological land yield without depleting plots in this milestone. Plot depletion, soil fertility, tool durability, energy, logistics, and construction demand are planned balancing layers.
+Manual production is limited to once per hour. Scheduled hourly settlement uses the same stored recipes and debits business cash into the treasury. Daily settlement consumes citizen food and records wellbeing consequences when food is unavailable.
 
-Citizens consume one food ration every 24 simulated hours. Missing food reduces wellbeing and creates a public event.
+## Marketplace
 
-## Market
+Every sell order reserves real citizen or business stock transactionally. Buying locks the order, buyer and seller accounts, and both inventories; validates ownership, remaining stock, and funds; then transfers goods, seller proceeds, and market tax in one transaction. A buyer cannot purchase their own listing. Cancellation releases only the remaining reserved stock.
 
-The exchange quotes a current unit price and holds settlement cash and inventory. Buying decreases exchange inventory and nudges price upward. Selling increases inventory and nudges price downward. Sellers receive 94% of the displayed price, representing spread/slippage. Player businesses settle finished stock at 90% of market price, then pay corporate tax.
-
-This is a deterministic market maker for rapid local playtesting, not the final player order book.
+The cold-start market is the explicitly labelled `Founding Market Reserve`, a system-operated business with finite seeded inventory and cash. It does not impersonate a human. As player liquidity grows, reserve orders can be reduced or retired through a future reviewed migration; they are never replenished by a hidden client action.
 
 ## Labour and tax
 
-A citizen may complete one shift per simulation day. The employer pays the gross wage. Income tax moves directly to the treasury and the citizen receives net pay. Changing employers updates both companies’ headcount and vacancies.
+A citizen has at most one active employment contract and may settle one shift per UTC day. The employer business pays the gross wage. Income tax moves directly to the treasury and the net wage enters the citizen account. A unique work-day constraint and idempotency key prevent duplicate payment.
 
-## Tested invariants
+Market, income, and corporate tax rates are stored as integer basis points. Only an elected, in-term president may introduce a bounded tax proposal; it must remain open to citizen voting for at least 24 hours and is applied only by server-side window finalization.
 
-Automated tests cover:
+## Verification invariants
 
-- Currency conservation through buys, sells, and wages.
-- Insufficient-funds rejection.
-- Hourly production and operating-cost settlement.
-- Daily resource consumption.
-- One shift per day.
-- Deterministic multi-cycle advancement.
-
-Before a production launch, add double-entry constraints in PostgreSQL, concurrency tests, property-based inventory tests, and reconciliation jobs.
+`supabase/tests/multiplayer_invariants.sql` rejects negative accounts or inventories, unbalanced ledger transactions, malformed citizen accounts, multiple active jobs, invalid open orders, and public tables without RLS. `scripts/multiplayer-smoke.mjs` checks anonymous denial and, with three confirmed test accounts, concurrent purchase and idempotency behavior.

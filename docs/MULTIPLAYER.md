@@ -1,0 +1,57 @@
+# Multiplayer operations
+
+## Target project
+
+The configured development project reference is `nlnazhnuqsyigmqisrco`. Confirm the URL before applying migrations. Never apply this repository's schema to another project by assumption.
+
+## Migration order
+
+Apply every file in `supabase/migrations` by filename order. They establish the schema, deterministic founding world, action RPCs, government and ticks, then runtime hardening discovered through authenticated-role verification. With the Supabase CLI:
+
+```bash
+supabase link --project-ref nlnazhnuqsyigmqisrco
+supabase db push
+```
+
+Do not edit an already-applied migration. Add a new migration, review it, apply it, and rerun security, performance, and health advisors.
+
+## Auth configuration
+
+Email/password Auth is used. Production should keep email confirmation enabled and configure a real SMTP sender and Site URL/redirect allowlist. For local multi-account QA, either use three inboxes you control or temporarily disable "Confirm email" in the development project's Authentication provider settings, create and onboard dedicated accounts, run the tests, then restore the intended setting. Never update `auth.users` directly to fake confirmation.
+
+The current project has leaked-password protection disabled according to the security advisor. Enable it under Authentication password security when the project plan supports the feature. This is manual project configuration, not a database migration.
+
+## Environment
+
+Copy `.env.example` to ignored `.env.local` and set the project URL and active publishable key. Only these public values belong in the frontend. Test account variables are read by the Node smoke script and must remain uncommitted.
+
+## Verification
+
+```bash
+npm test
+npm run test:multiplayer
+npm run build
+```
+
+Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. The authenticated portion requires confirmed A/B/C credentials and creates small, auditable test trades.
+
+For release browser QA, use three isolated Playwright contexts:
+
+1. Player A registers, onboards, registers a producer, produces, and lists one unit.
+2. Players B and C attempt that one-unit order concurrently; exactly one settles. Verify balances, inventory, ledger, tax, refresh persistence, and session restoration.
+3. Verify idempotency by replaying the winner's key, insufficient funds, self-purchase, direct writes, and cross-account visibility.
+4. Use a staging election (not the shared production election) for candidacy, one-ballot enforcement, finalization, presidential proposal, citizen policy voting, and post-enactment tax settlement.
+5. Inspect every affected screen at desktop and mobile sizes, screenshots, console errors, and failed requests.
+
+## Scheduling
+
+The `sovereign-simulation-catchup` Cron job runs every ten minutes. Hourly and daily functions are private and inaccessible to browser roles. Development time advancement remains only in the isolated local demo. Inspect `simulation_ticks` and Cron job history when diagnosing missed cycles; rerunning catch-up is safe because tick keys and locks reject duplicates.
+
+## Known limitations
+
+- Multi-account browser verification is still gated by confirmed test accounts in this development project.
+- The founding reserve is finite but has no population-based retirement automation yet.
+- Government supports tax policy only; treasury spending and announcements are not yet player-authored.
+- Employment is immediate vacancy acceptance rather than employer-reviewed hiring.
+- Read RPCs aggregate a bounded founding-world data set; pagination/aggregation must expand before a large order book or event history.
+- No capacity claim has been established by load testing. Monitor database size, Auth email quotas, Cron duration, JSON read latency, and free-tier limits.

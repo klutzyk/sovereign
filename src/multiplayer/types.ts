@@ -1,0 +1,32 @@
+export interface Account { id: number; account_type: string; balance_cents: number }
+export interface InventoryItem { resource_id: number; code: string; name: string; quantity: number; reserved_quantity: number }
+export interface Citizen { id: number; username: string; title: string; district: string; wellbeing: number; reputation: number; nation_id: number; created_at: string }
+export interface Business {
+  id: number; name: string; business_type: string; status: string; job_slots: number; wage_cents: number
+  last_produced_at: string | null; plot_id: number | null; account: Account; inventory: InventoryItem[]
+}
+export interface Employment { id: number; business_id: number; business_name: string; wage_cents: number; started_at: string }
+export interface LedgerEntry { id: number; amount_cents: number; balance_after_cents: number; created_at: string; transaction_type: string; description: string }
+export interface PlayerOrder { id: number; resource_id: number; remaining_quantity: number; initial_quantity: number; unit_price_cents: number; status: string; seller_business_id: number | null; created_at: string }
+export interface PlayerState {
+  citizen: Citizen; account: Account; inventory: InventoryItem[]; employment: Employment | null; businesses: Business[]
+  ledger: LedgerEntry[]; orders: PlayerOrder[]
+  government: { president_citizen_id: number | null; market_tax_bps: number; income_tax_bps: number; corporate_tax_bps: number }
+  world: { id: number; name: string; simulation_time: string; seed: string }
+  nation: { id: number; name: string; currency_code: string; charter_status: string }
+}
+export interface Resource { id: number; code: string; name: string; description: string }
+export interface Plot { id: number; plot_key: string; name: string; terrain: string; resource_id: number | null; yield_index: number; price_cents: number; owner_citizen_id: number | null; public_trust: boolean }
+export interface WorldBusiness { id: number; name: string; business_type: string; owner_citizen_id: number | null; owner_username: string | null; is_system_operated: boolean; job_slots: number; wage_cents: number; status: string; employee_count: number }
+export interface MarketOrder { id: number; resource_id: number; resource_code: string; resource_name: string; seller_citizen_id: number | null; seller_business_id: number | null; seller_name: string; system_operated: boolean; remaining_quantity: number; unit_price_cents: number; created_at: string }
+export interface Trade { id: number; resource_id: number; resource_code: string; quantity: number; unit_price_cents: number; gross_cents: number; tax_cents: number; created_at: string }
+export interface Candidate { id: number; citizen_id: number; username: string; party_name: string; statement: string; votes: number }
+export interface Election { id: number; title: string; status: string; starts_at: string; ends_at: string; winner_candidate_id: number | null; candidates: Candidate[] }
+export interface Proposal { id: number; proposer_citizen_id: number; proposer_username: string; title: string; summary: string; policy_type: string; proposed_value: number; status: string; opens_at: string; closes_at: string; yes_votes: number; no_votes: number }
+export interface WorldEvent { id: number; event_type: string; category: string; headline: string; body: string; created_at: string }
+export interface SimulationTick { id: number; tick_type: string; scheduled_for: string; status: string; processed_count: number; completed_at: string | null }
+export interface WorldState {
+  citizen_count: number; resources: Resource[]; plots: Plot[]; businesses: WorldBusiness[]; market_orders: MarketOrder[]; recent_trades: Trade[]
+  government: { president_citizen_id: number | null; president_username: string | null; income_tax_bps: number; corporate_tax_bps: number; market_tax_bps: number; presidential_term_days: number; president_term_ends_at: string | null; treasury_balance_cents: number }
+  election: Election | null; proposals: Proposal[]; events: WorldEvent[]; ticks: SimulationTick[]
+}

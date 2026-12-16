@@ -7,7 +7,7 @@ Sovereign is a strategy game, not a generic admin dashboard. Preserve its compac
 ## Development rules
 
 - Keep TypeScript strict and run `npm test` and `npm run build` before handoff.
-- Put authoritative economic rules in `src/domain`, never in React components.
+- Put local-demo economic rules in `src/domain` and multiplayer authority in reviewed transactional SQL functions. Never put authoritative outcomes in React components.
 - Represent currency as integer cents. Never use floating-point account balances.
 - Every currency mutation must name its source and destination. Update `totalCurrency` tests when adding a new account.
 - Keep resource creation and destruction explicit (production recipes, consumption, spoilage, disasters, and so on).
@@ -27,10 +27,25 @@ Sovereign is a strategy game, not a generic admin dashboard. Preserve its compac
 - `src/adapters/localSimulation.ts`: local persistence boundary.
 - `src/App.tsx`: application views and interaction wiring.
 - `src/styles.css`: visual system and responsive layout.
+- `src/SovereignRoot.tsx`: explicit multiplayer/demo mode boundary.
+- `src/multiplayer/`: Supabase client, persistent UI, and read-model contracts.
+- `supabase/migrations/`: authoritative schema, permissions, RPCs, and scheduling.
+- `supabase/tests/multiplayer_invariants.sql`: live database invariant checks.
+- `scripts/multiplayer-smoke.mjs`: anonymous and optional three-player verification.
 
 ## Adding a system
 
-Define domain state, implement a pure state transition, add invariant tests, then wire the interaction into the UI. For production work, mirror the transition in a transactional PostgreSQL function rather than trusting a client-submitted outcome.
+For the local demo, define domain state, implement a pure transition, add invariant tests, then wire the UI. For multiplayer, define schema and constraints, implement a transactional RPC with caller/ownership validation, locking, idempotency and balanced ledger/resource movements, add database/integration checks, then wire a browser intent. Never grant direct browser mutation of authoritative tables.
+
+## Supabase verification
+
+- Confirm the linked project reference before applying a migration.
+- Add migrations instead of editing SQL already applied to a shared project.
+- Test action functions under the real `authenticated` role and a caller UID; owner-level SQL can hide RLS and permission defects.
+- Run security, performance, and health advisors after DDL. Document intentional action-RPC warnings and resolve unrelated findings.
+- Keep private simulation functions non-executable by browser roles. Grant only the minimum helper permissions required by RLS.
+- Never edit Supabase Auth internal tables to manufacture a session or confirmation.
+- Use dedicated confirmed test accounts for multi-player browser and concurrency tests. Keep their credentials out of Git.
 
 ## Browser verification
 
@@ -45,3 +60,4 @@ Use Playwright MCP as the standard verification path for UI and gameplay changes
 - Revisit affected pages after fixes and retain screenshots when they are useful review evidence.
 - Never claim visual verification when browser access was unavailable or screenshots were not actually inspected.
 - Finish by running `npm test` and `npm run build`.
+- For multiplayer changes, also run `npm run test:multiplayer`; state clearly when the credentialed three-player portion is skipped.

@@ -1,8 +1,6 @@
 # Sovereign
 
-Sovereign is a persistent, player-driven society simulation. This repository contains the first playable local prototype: one founding nation, a deterministic economy, government, world map, employment, businesses, news, and citizen progression.
-
-The prototype is deliberately local and single-player. Other citizens, candidates, votes, and historical activity are clearly marked as simulated demo data. Browser state is useful for playtesting, but it is not secure or authoritative multiplayer state.
+Sovereign is a persistent, player-driven society simulation. The default application connects authenticated players to one shared founding nation backed by Supabase. A clearly separated local demo remains available for deterministic experimentation; it is insecure browser state and is never used as a multiplayer fallback.
 
 ## Quick start
 
@@ -10,47 +8,45 @@ Requirements: Node.js 20+ and npm.
 
 ```bash
 npm install
+copy .env.example .env.local
 npm run dev
 ```
 
-Open the local URL printed by Vite, normally `http://localhost:5173`.
+Set these public browser variables in `.env.local`:
 
-Useful commands:
-
-```bash
-npm test          # economic and simulation invariants
-npm run build     # strict TypeScript check + production bundle
-npm run preview   # serve the production bundle locally
+```dotenv
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
 ```
 
-## Playable systems
+Never put a database password, secret key, or service-role key in a Vite variable. Local environment files are ignored by Git. If configuration is absent, the app shows a connection gate with an explicit local-demo choice; it does not silently substitute demo data.
 
-- Citizen dashboard with balance, food reserves, employment, wellbeing, assets, ledger, and actions.
-- Deterministic SVG world map generated from seed `ASTER-14827`, with purchasable territories and terrain/resource metadata.
-- Four-resource economy: food, wood, stone, and iron.
-- Market orders that update balances, inventory, exchange stock, and prices.
-- Employment switching, one work shift per day, gross wages, and income tax.
-- Player-founded farms, timber companies, quarries, and ironworks.
-- Hourly business production and operating costs; daily food consumption.
-- Corporate settlement tax when player businesses sell finished stock.
-- National treasury and explicit currency accounts to preserve money conservation.
-- Presidential ballot and policy vote interactions.
-- Event-driven national news and public-history foundation.
-- Development controls to advance one hour, one day, or one week.
-- Responsive desktop/mobile navigation and layouts.
-- Local persistence through `localStorage`, with a deliberate reset control.
+## Commands
 
-## Architecture at a glance
+```bash
+npm test                  # deterministic local-domain tests
+npm run test:multiplayer  # live Supabase security smoke test; optional three-player suite
+npm run build             # strict TypeScript and production bundle
+npm run preview           # serve the production bundle
+```
 
-The simulation is framework-independent and lives in `src/domain`. UI components call domain actions and receive a new immutable state plus a player-facing result message. `src/adapters/localSimulation.ts` is the only browser-persistence boundary. This is intended to be replaced by a Supabase adapter and server-authoritative PostgreSQL functions without rewriting the UI or economic rules.
+For the authenticated concurrency suite, create and confirm three dedicated test accounts, onboard each citizen, then set `SOVEREIGN_TEST_A_EMAIL`, `SOVEREIGN_TEST_A_PASSWORD` through the corresponding `B` and `C` variables. Do not commit those values. The test creates a one-unit listing and proves that only one of two concurrent buyers settles it.
 
-Read the detailed documents in [`docs/`](docs/):
+## Persistent systems
 
-- [`GAME_DESIGN.md`](docs/GAME_DESIGN.md)
-- [`ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- [`ECONOMY.md`](docs/ECONOMY.md)
-- [`ROADMAP.md`](docs/ROADMAP.md)
+- Supabase Auth registration, login, persisted sessions, logout, and unique citizen onboarding.
+- Exactly-once founding grants from an explicit reserve account.
+- Integer-cent accounts, balanced ledger entries, inventories, land, businesses, jobs, orders, trades, government, elections, policies, ticks, and public events.
+- Transactional RPCs for every economic and civic mutation; the browser submits intent only.
+- Player listings with reserved stock, concurrent-purchase locking, cancellation, tax settlement, and a labelled founding market reserve.
+- Player-owned businesses, recipe production, operating expenses, vacancies, employer-funded wages, and income tax.
+- Human candidacy, one ballot per citizen, bounded presidential tax proposals, and citizen policy voting.
+- UTC hourly/daily catch-up through Supabase Cron with advisory locks, unique tick keys, and bounded batches.
+- RLS, explicit grants, rate limits, fixed function search paths, idempotency keys, and private simulation functions.
+- Responsive multiplayer and local-demo interfaces with an unmistakable mode indicator.
 
-## Prototype warning
+Database setup, migration order, authentication configuration, verification, and limitations are documented in [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md). See the rest of [docs/](docs/) for design, architecture, economy, and roadmap details.
 
-Do not use local balances or actions as the basis for real multiplayer. A player can edit browser storage. Production multiplayer must validate every mutation on the server, use database transactions and idempotency keys, and expose only safe read models to clients.
+## Important boundary
+
+`src/App.tsx`, `src/domain`, and `src/adapters/localSimulation.ts` implement the isolated local demo. Multiplayer authority lives in PostgreSQL functions under `supabase/migrations`; editing React state cannot change authoritative balances, assets, votes, or time.

@@ -2,54 +2,43 @@
 
 ## The promise
 
-Sovereign asks whether players can build a functioning society from scratch. It creates stories by connecting personal ambition to shared systems: a worker’s wage is a business expense, a business’s output changes market scarcity, scarcity motivates policy, policy changes opportunity, and voters decide who gets to intervene.
+Sovereign asks whether players can build a functioning society from scratch. Stories emerge because personal ambition crosses shared systems: a worker's wage is a business expense, output becomes another citizen's input, trade funds the treasury, policy changes incentives, and ballots assign limited authority.
 
-## Prototype experience
+## Persistent founding era
 
-The founding scenario begins with one playable citizen, Alex Rowan, and a clearly labeled simulated population. The player can:
+Each authenticated account may claim exactly one unique citizen in the Republic of Aster. In the first minute a player can inspect their grant, buy finite reserve goods, accept a real employer-funded job, register a company, place a player order, inspect public events, declare candidacy, or cast a ballot.
 
-1. Work for a producer and receive a taxable wage.
-2. Change jobs as better openings appear.
-3. Trade resources whose prices respond to supply.
-4. Buy land and accumulate a personal estate.
-5. Charter a productive company and sell its output.
-6. Advance the simulation to observe hourly production and daily consumption.
-7. Vote in the presidential election and support policy proposals.
-8. See actions become transactions and public news.
+There are no fictional citizens, candidates, votes, or presidents in multiplayer. The founding reserve and temporary charter are system institutions and are labelled as such. The local demo still contains simulated fixtures for deterministic experimentation and is visually marked as a demo world.
 
 ## Core loops
 
 ### Citizen loop
 
-Work → earn → consume → trade/save → acquire assets → pursue a new role.
+Work → earn → consume → trade or save → acquire assets → pursue an economic or civic role.
 
 ### Producer loop
 
-Pay operating costs → transform or extract resources → accumulate stock → sell on the exchange → pay corporate tax → reinvest.
+Fund a business → pay operating costs → transform or extract resources → list reserved stock → receive taxed settlement → reinvest.
 
 ### Political loop
 
-Observe economic conditions → debate proposals → vote → alter rules and public spending. The prototype implements observation and voting; enacted mechanical policy effects are a later milestone.
+Declare candidacy → publish a statement → receive one-person-one-ballot votes → serve a time-limited term → introduce bounded tax proposals → face a 24-hour public vote.
 
 ## Time
 
-- Immediate: trading, job changes, business creation, land purchase, and voting.
-- Hourly: production recipes and operating expenses.
-- Daily: citizen food consumption and work eligibility reset.
-- Multi-day: elections and proposals display asynchronous windows suitable for global players.
+- Immediate: onboarding, orders, trades, job changes, shifts, land and business registration, candidacy, ballots, and policy votes.
+- Hourly: business recipe production and operating expenses.
+- Daily: citizen food consumption and wellbeing settlement.
+- Multi-day: at least 24-hour voting windows and 14-day configurable presidential terms.
 
-All authoritative timestamps are modeled in UTC.
-
-## Implemented versus planned
-
-Implemented now: one nation, a local citizen, four resources, four producer types, exchange pricing, wage/tax settlement, land ownership, election ballot, proposal support, deterministic world history, and development time controls.
-
-Planned: multiplayer identity, contracts, player job applications, actual legislative effects, banks and debt, bankruptcy, parties, courts, unions, journalism, migration, multiple nations, diplomacy, international trade, and generative share cards.
+All authoritative schedules use UTC and continue through Cron while players are offline.
 
 ## Design guardrails
 
-- Occupation is a current choice, never a permanent class.
-- Scarcity should create trade-offs, not arbitrary punishment.
-- Money moves between explicit accounts; resource creation follows production rules.
-- Offline players remain economically legible and protected by clear schedules.
-- No paid advantage. Monetization must not create currency, resources, or political power.
+- Occupation is a current contract, never a permanent class.
+- Scarcity creates visible trade-offs rather than hidden punishment.
+- Money always moves between named accounts; resources are explicitly created, reserved, transferred, consumed, or destroyed.
+- Client controls submit intent and cannot establish an outcome.
+- Government authority is limited, public, scheduled, and cannot edit balances.
+- System activity is unmistakable; no fake social proof or fabricated political participation.
+- No paid advantage may create currency, resources, or political power.

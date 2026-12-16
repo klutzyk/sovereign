@@ -4,3 +4,9 @@ dist
 *.local
 *.log
 artifacts
+.playwright-mcp
+coverage
+*.tsbuildinfo
+.env
+.env.*
+!.env.example

@@ -1,59 +1,48 @@
 # Architecture
 
-## Current local prototype
+## Two explicit modes
 
 ```text
-React views
-    ↓ domain actions / read models
-Pure TypeScript simulation (`src/domain`)
-    ↓ complete GameState snapshots
-Local simulation adapter (`localStorage`)
+Persistent multiplayer                     Isolated local demo
+React multiplayer views                    React demo views
+  ↓ authenticated intent RPCs                ↓ pure TypeScript actions
+RLS-protected PostgreSQL                    deterministic GameState
+  ↓ locked, idempotent transactions           ↓ snapshots
+ledger / inventory / world records          localStorage
+  ↑
+Supabase Cron catch-up
 ```
 
-React owns navigation and transient UI state. Domain functions accept a `GameState`, validate an action, clone the state, perform the complete transition, and return `{ state, message }`. Components do not calculate prices, taxes, wages, production, or settlement.
+`SovereignRoot` selects persistent mode by default. It never falls back to local state after a network or backend error. The user must explicitly open demo mode.
 
-The world generator uses a seeded PRNG. Resetting creates the same map, population baseline, market, companies, and time, making bugs and balance changes reproducible.
+## Browser boundary
 
-## Security boundary
+`src/multiplayer/supabase.ts` creates the official Supabase client from public Vite configuration. `MultiplayerApp.tsx` manages Auth, onboarding, safe read RPCs, navigation, and intent forms. It formats currency but never calculates or applies authoritative outcomes. Sessions use the Supabase client's persisted, refreshed browser session.
 
-There is no security boundary in the local prototype. `localStorage` can be edited and all simulation code ships to the browser. This is intentional for the first milestone and must never be presented as authoritative multiplayer.
+The local prototype remains in `src/App.tsx`, `src/domain`, and `src/adapters/localSimulation.ts`. It is useful for seeded design experiments and is not a security boundary.
 
-## Target Supabase architecture
+## Database boundary
 
-```text
-React / Cloudflare Pages
-    ↓ Supabase Auth + typed RPC / reads
-Row-level-secured PostgreSQL read models
-    ↓ transactional PostgreSQL functions
-Ledger, inventory, orders, employment, elections
-    ↑ scheduled invocation
-Supabase Cron → Edge Function coordinator → idempotent DB functions
-```
+Versioned migrations under `supabase/migrations` define:
 
-Recommended production boundaries:
+- Identity and world: `worlds`, `nations`, `citizens`, `citizen_profiles`.
+- Economy: `accounts`, `ledger_transactions`, `ledger_entries`, `resources`, `inventories`, `inventory_movements`.
+- Assets and work: `land_plots`, `business_recipes`, `businesses`, `employment_contracts`, `work_shifts`.
+- Exchange: `market_orders`, `market_trades`.
+- Republic: `government_institutions`, `elections`, `candidates`, `ballots`, `policy_proposals`, `policy_votes`.
+- Time and history: `simulation_ticks`, `world_events`.
+- Private control records: action idempotency and rate-limit tables in the non-exposed `private` schema.
 
-- PostgreSQL is the source of truth for balances, resources, ownership, jobs, orders, votes, and schedules.
-- Clients submit intent (`buy 3 food`), never outcomes (`new_balance = ...`).
-- Transactional SQL functions lock affected accounts/stock, validate state, write balanced ledger entries, and return a safe result.
-- Every mutation receives an idempotency key.
-- Append-only ledgers support audits and rebuilding derived balances.
-- RLS restricts private citizen data and mutation surfaces; security-definer functions are narrow and explicitly granted.
-- Realtime is reserved for market books, election totals, and news—not high-frequency simulation ticks.
-- Cron invokes hourly/daily batches. Jobs claim work using database locks and record cycle IDs so retries are safe.
+Public tables deny mutation to browser roles. Narrow `SECURITY DEFINER` action functions authenticate with `auth.uid()`, validate ownership and limits, lock affected rows, mutate all related records atomically, and complete a caller-scoped idempotency record. Search paths are empty and object names are schema-qualified. Read RPCs are `SECURITY INVOKER` and therefore remain under RLS.
 
-## Suggested initial schema
+The deferred ledger trigger runs with definer rights so it reconciles the complete transaction rather than the caller's RLS-visible subset. Signed-in users receive schema resolution plus execute permission only for the identity lookup helper; all simulation and settlement helpers remain non-executable.
 
-- `nations`, `citizens`, `citizen_profiles`
-- `accounts`, `ledger_transactions`, `ledger_entries`
-- `resources`, `inventories`, `inventory_movements`
-- `land_plots`, `land_ownership`
-- `businesses`, `business_recipes`, `employment_contracts`
-- `market_orders`, `market_trades`
-- `simulation_cycles`, `production_runs`
-- `elections`, `candidates`, `ballots`
-- `proposals`, `proposal_votes`, `laws`
-- `news_events`
+## Scheduling and scale
+
+`pg_cron` invokes `private.catch_up_simulation()` every ten minutes. It catches up no more than 24 hourly and seven daily windows per invocation. Unique `(world, tick_type, scheduled_for)` rows and transaction-scoped advisory locks make retries idempotent and prevent overlapping settlement. Business batches are capped and use `FOR UPDATE SKIP LOCKED`.
+
+Reads are bounded: player ledgers, trades, events, and tick histories have limits. The client does not maintain a constant Realtime subscription or polling loop. At larger populations, likely bottlenecks are JSON aggregation read RPCs, event-table growth, order-book breadth, and simulation batches. The current design targets an early asynchronous population but makes no untested capacity claim.
 
 ## Deployment
 
-The frontend is a static Vite build suitable for Cloudflare Pages. Supabase configuration should be injected through public environment variables; service-role secrets belong only in server-side functions. No deployment configuration or credentials are committed in this milestone.
+The Vite output is a static Cloudflare Pages-compatible bundle. Supabase provides Auth, PostgreSQL, PostgREST RPCs, and Cron. No paid infrastructure or deployed frontend is included here.

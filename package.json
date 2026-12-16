@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "vitest run",
+    "test:multiplayer": "node scripts/multiplayer-smoke.mjs",
     "test:watch": "vitest",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "@tailwindcss/vite": "latest",
     "lucide-react": "latest",
     "react": "latest",
