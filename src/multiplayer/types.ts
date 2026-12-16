@@ -21,8 +21,8 @@ export interface WorldBusiness { id: number; name: string; business_type: string
 export interface MarketOrder { id: number; resource_id: number; resource_code: string; resource_name: string; seller_citizen_id: number | null; seller_business_id: number | null; seller_name: string; system_operated: boolean; remaining_quantity: number; unit_price_cents: number; created_at: string }
 export interface Trade { id: number; resource_id: number; resource_code: string; quantity: number; unit_price_cents: number; gross_cents: number; tax_cents: number; created_at: string }
 export interface Candidate { id: number; citizen_id: number; username: string; party_name: string; statement: string; votes: number }
-export interface Election { id: number; title: string; status: string; starts_at: string; ends_at: string; winner_candidate_id: number | null; candidates: Candidate[] }
-export interface Proposal { id: number; proposer_citizen_id: number; proposer_username: string; title: string; summary: string; policy_type: string; proposed_value: number; status: string; opens_at: string; closes_at: string; yes_votes: number; no_votes: number }
+export interface Election { id: number; title: string; status: string; starts_at: string; ends_at: string; winner_candidate_id: number | null; has_voted: boolean; candidates: Candidate[] }
+export interface Proposal { id: number; proposer_citizen_id: number; proposer_username: string; title: string; summary: string; policy_type: string; proposed_value: number; status: string; opens_at: string; closes_at: string; has_voted: boolean; yes_votes: number; no_votes: number }
 export interface WorldEvent { id: number; event_type: string; category: string; headline: string; body: string; created_at: string }
 export interface SimulationTick { id: number; tick_type: string; scheduled_for: string; status: string; processed_count: number; completed_at: string | null }
 export interface WorldState {

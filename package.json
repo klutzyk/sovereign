@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "qa:bootstrap": "node scripts/multiplayer-qa-bootstrap.mjs",
     "test": "vitest run",
     "test:multiplayer": "node scripts/multiplayer-smoke.mjs",
     "test:watch": "vitest",

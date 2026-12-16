@@ -25,6 +25,7 @@ Never put a database password, secret key, or service-role key in a Vite variabl
 
 ```bash
 npm test                  # deterministic local-domain tests
+npm run qa:bootstrap      # create or reuse ignored A/B/C multiplayer QA identities
 npm run test:multiplayer  # live Supabase security smoke test; optional three-player suite
 npm run build             # strict TypeScript and production bundle
 npm run preview           # serve the production bundle

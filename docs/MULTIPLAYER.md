@@ -29,11 +29,12 @@ Copy `.env.example` to ignored `.env.local` and set the project URL and active p
 
 ```bash
 npm test
+npm run qa:bootstrap
 npm run test:multiplayer
 npm run build
 ```
 
-Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. The authenticated portion requires confirmed A/B/C credentials and creates small, auditable test trades.
+Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`; the authenticated suite then creates small, auditable test trades.
 
 For release browser QA, use three isolated Playwright contexts:
 
@@ -49,7 +50,6 @@ The `sovereign-simulation-catchup` Cron job runs every ten minutes. Hourly and d
 
 ## Known limitations
 
-- Multi-account browser verification is still gated by confirmed test accounts in this development project.
 - The founding reserve is finite but has no population-based retirement automation yet.
 - Government supports tax policy only; treasury spending and announcements are not yet player-authored.
 - Employment is immediate vacancy acceptance rather than employer-reviewed hiring.

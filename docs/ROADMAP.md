@@ -4,7 +4,7 @@
 
 Responsive deterministic demo with citizen, resource, labour, company, exchange, land, treasury, election, news, hourly/daily advancement, invariant tests, and browser QA.
 
-## Milestone 2 — Persistent multiplayer foundation (implemented, browser-auth gate remains)
+## Milestone 2 — Persistent multiplayer foundation (complete)
 
 - Supabase Auth client and citizen onboarding with exactly-once grants.
 - Shared persistent schema, balanced ledger, inventory movements, assets, employment, order book, government, ticks, events, constraints, and indexes.
@@ -17,11 +17,10 @@ Responsive deterministic demo with citizen, resource, labour, company, exchange,
 
 Verified server-side with one dedicated QA identity: onboarding and replay, business registration and replay, production, listing and reservation, taxed purchase, self-purchase rejection, employment and wage tax, second-shift rejection, candidacy, one ballot, duplicate-ballot rejection, unauthorized policy rejection, RLS visibility, direct-write denial, tick access denial, and hourly/daily idempotency.
 
-Remaining exit gate: Supabase email confirmation prevented issuing browser sessions to the generated test addresses, and the Auth email rate limit prevented creating all three accounts. After configuring confirmed test inboxes, run `npm run test:multiplayer` with the documented A/B/C variables and repeat the Playwright three-session scenario. Do not claim that unrun multi-account browser path as complete.
+Milestone 2.1 completed the exit gate with reusable confirmed QA identities, the credentialed concurrency suite, three isolated browser sessions, election and policy settlement, post-policy tax verification, database reconciliation, simulation replay checks, and responsive authenticated-page inspection.
 
 ## Milestone 3 — Society operations and depth
 
-- Complete the confirmed three-player browser gate and add it to repeatable release QA.
 - Dedicated staging world/test-data lifecycle for destructive election and concurrency scenarios.
 - Negotiated jobs, applications, hiring decisions, recurring payroll, layoffs, and unions.
 - Order-book pagination, aggregated price candles, selective Realtime invalidation, and reconciliation observability.

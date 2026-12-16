@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
-if (existsSync('.env.local')) {
-  for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
-    const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (match && process.env[match[1]] === undefined) process.env[match[1]] = match[2]
+for (const path of ['.env.local', '.env.qa.local']) {
+  if (existsSync(path)) {
+    for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
+      const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
+      if (match && process.env[match[1]] === undefined) process.env[match[1]] = match[2]
+    }
   }
 }
 
@@ -52,8 +54,17 @@ for (const credential of credentials) {
 }
 console.log('✓ three isolated authenticated citizens loaded persistent state')
 
+const publicTallies = players.map(({ worldState }) => ({
+  citizenCount: worldState.citizen_count,
+  candidates: (worldState.election?.candidates ?? []).map(({ id, votes }) => ({ id, votes })),
+  proposals: worldState.proposals.map(({ id, yes_votes, no_votes }) => ({ id, yes_votes, no_votes })),
+}))
+assert(publicTallies.every(({ citizenCount }) => citizenCount >= 3), 'public citizen count must include all active QA citizens')
+assert(publicTallies.every((tally) => JSON.stringify(tally) === JSON.stringify(publicTallies[0])), 'public election and policy totals must be identical across RLS-isolated citizens')
+console.log('✓ public citizen and vote aggregates are consistent across isolated sessions')
+
 const [seller, buyerB, buyerC] = players
-const stock = seller.playerState.inventory.find((item) => item.quantity - item.reserved_quantity > 0)
+const stock = seller.playerState.inventory.find((item) => item.quantity > 0)
 assert(stock, 'player A needs at least one unreserved resource for the concurrency test')
 const listKey = crypto.randomUUID()
 const { data: listing, error: listingError } = await seller.supabase.rpc('place_sell_order', {

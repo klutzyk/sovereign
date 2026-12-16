@@ -66,9 +66,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .sidebar nav button.active::before { content: ""; position: absolute; left: 0; width: 2px; height: 21px; background: var(--gold); }
 .sidebar nav button i { margin-left: auto; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--gold-muted); color: #111; font-style: normal; font-size: .62rem; font-weight: 800; }
 .citizen-card { margin-top: auto; display: flex; align-items: center; gap: 9px; padding: 12px 8px; border: 1px solid var(--line); background: #111815; cursor: pointer; }
-.citizen-card > div:nth-child(2) { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.citizen-card strong { font-size: .75rem; }
+.citizen-card > :nth-child(2) { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow: hidden; }
+.citizen-card strong { overflow: hidden; font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
 .citizen-card span { color: var(--muted); font-size: .64rem; margin-top: 2px; }
+.citizen-card > :nth-child(2) > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .citizen-card svg { color: #59655f; }
 .demo-badge { margin-top: 10px; display: flex; gap: 8px; color: #65746c; padding: 0 5px; }
 .demo-badge div { display: flex; flex-direction: column; }
