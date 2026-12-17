@@ -4,6 +4,17 @@
 
 Sovereign asks whether players can build a functioning society from scratch. Stories emerge because personal ambition crosses shared systems: a worker's wage is a business expense, output becomes another citizen's input, trade funds the treasury, policy changes incentives, and ballots assign limited authority.
 
+## Experience direction
+
+Sovereign presents its systems as a warm, illustrated living republic rather than an administrative dashboard. The home experience answers five player questions in order: who am I, where do I live, what is happening, what can I do, and how do I progress.
+
+- Place and identity lead: the capital, season, citizen role, and personal resources establish context before statistics.
+- Public events are framed as human stories and decisions, with real multiplayer records kept distinct from simulated local-demo activity.
+- Work, enterprise, trade, and politics are the four primary paths. Technical ledgers and national indicators use progressive disclosure.
+- Bricolage Grotesque provides expressive display type and Outfit provides readable interface text; both are self-hosted in the application bundle.
+- The visual language uses warm paper, civic red, republic teal, harvest gold, sky blue, and simple procedural world illustration. It avoids trading-terminal graphs, generic SaaS cards, and decorative controls.
+- Mobile keeps the core destinations thumb-reachable and preserves the same story-first hierarchy as desktop.
+
 ## Persistent founding era
 
 Each authenticated account may claim exactly one unique citizen in the Republic of Aster. In the first minute a player can inspect their grant, buy finite reserve goods, accept a real employer-funded job, register a company, place a player order, inspect public events, declare candidacy, or cast a ballot.

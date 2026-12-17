@@ -1,8 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import SovereignRoot from './SovereignRoot'
-import './styles.css'
+import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource-variable/outfit'
 import './multiplayer/multiplayer.css'
+import './styles.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><SovereignRoot /></StrictMode>,

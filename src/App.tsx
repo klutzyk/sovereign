@@ -16,13 +16,13 @@ import type { ActionResult, BusinessType, GameState, LandPlot, ResourceKey } fro
 type Page = 'overview' | 'world' | 'employment' | 'businesses' | 'marketplace' | 'government' | 'news' | 'profile'
 
 const navItems: Array<{ page: Page; label: string; icon: typeof Map }> = [
-  { page: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { page: 'overview', label: 'Home', icon: LayoutDashboard },
   { page: 'world', label: 'World', icon: Map },
-  { page: 'employment', label: 'Employment', icon: BriefcaseBusiness },
-  { page: 'businesses', label: 'Businesses', icon: Building2 },
-  { page: 'marketplace', label: 'Marketplace', icon: Store },
-  { page: 'government', label: 'Government', icon: Landmark },
-  { page: 'news', label: 'National News', icon: Newspaper },
+  { page: 'employment', label: 'Work', icon: BriefcaseBusiness },
+  { page: 'businesses', label: 'Enterprises', icon: Building2 },
+  { page: 'marketplace', label: 'Market', icon: Store },
+  { page: 'government', label: 'Politics', icon: Landmark },
+  { page: 'news', label: 'Stories', icon: Newspaper },
 ]
 
 const resourceIcons = { food: Wheat, wood: Trees, stone: Gem, iron: Anvil }
@@ -107,7 +107,7 @@ function App() {
         <span className="nav-label">REPUBLIC</span>
         {navItems.map(({ page: itemPage, label, icon: Icon }) => <button key={itemPage} className={page === itemPage ? 'active' : ''} onClick={() => navigate(itemPage)}><Icon size={18} /><span>{label}</span>{itemPage === 'government' && <i>2</i>}</button>)}
         <span className="nav-label nav-account">CITIZEN</span>
-        <button className={page === 'profile' ? 'active' : ''} onClick={() => navigate('profile')}><CircleUserRound size={18} /><span>Citizen Profile</span></button>
+        <button className={page === 'profile' ? 'active' : ''} onClick={() => navigate('profile')}><CircleUserRound size={18} /><span>Me</span></button>
       </nav>
       <div className="citizen-card">
         <div className="avatar small">{game.player.initials}</div>
@@ -135,6 +135,31 @@ function App() {
 type PageProps = { game: GameState; act: (action: () => ActionResult) => boolean; navigate: (page: Page) => void }
 
 function Overview({ game, act, navigate }: PageProps) {
+  const ownedBusiness = game.businesses.find((item) => item.ownerId === game.player.id)
+  const employer = game.businesses.find((item) => item.id === game.player.employerId)
+  return <div className="page-stack home-page">
+    <section className="home-hero">
+      <div className="home-copy"><span className="story-kicker">Citizen of Aster</span><h1>Welcome home,<br /><em>{game.player.name.split(' ')[0]}.</em></h1><p>{game.player.occupation} in the Republic of Aster</p></div>
+      <div className="aster-scene" role="img" aria-label="Illustrated view of the capital of Aster"><div className="sun" /><div className="hill hill-back" /><div className="hill hill-front" /><div className="civic-building"><i /><span /><b /></div><div className="house house-one" /><div className="house house-two" /><div className="house house-three" /><div className="river" /></div>
+      <div className="season-stamp"><span>Day {game.day}</span><small>Spring · Year 1</small></div>
+      <div className="resource-ribbon"><button onClick={() => navigate('profile')}><WalletCards /><strong>{money(game.player.balanceCents)}</strong><span>Your purse</span></button><button onClick={() => navigate('marketplace')}><Wheat /><strong>{game.player.inventory.food}</strong><span>Food</span></button><button onClick={() => navigate('marketplace')}><Trees /><strong>{game.player.inventory.wood}</strong><span>Timber</span></button><button onClick={() => navigate('profile')}><ShieldCheck /><strong>{game.player.reputation}</strong><span>Standing</span></button></div>
+    </section>
+    <section className="story-event"><div className="story-portrait"><Landmark /><span>The people's assembly</span></div><div className="story-body"><span className="story-kicker">National debate</span><h2>{game.news[0]?.headline ?? 'A new question faces the republic'}</h2><p>{game.news[0]?.body ?? 'Citizens are gathering to decide what comes next.'}</p><div><Button onClick={() => navigate('government')}><Vote /> Join the debate</Button><Button variant="ghost" onClick={() => navigate('news')}><ScrollText /> Read the story</Button></div></div></section>
+    <section className="daily-actions"><div className="playful-title"><span>What will you do today?</span><small>Choose a path. Every action changes Aster.</small></div><div className="quest-grid">
+      <button className="quest quest-work" onClick={() => employer ? act(() => workShift(game)) : navigate('employment')} disabled={game.player.lastWorkedDay === game.day}><span><Pickaxe /></span><strong>{game.player.lastWorkedDay === game.day ? 'Shift complete' : 'Earn a living'}</strong><small>{employer ? `Work at ${employer.name}` : 'Find honest work'}</small><ChevronRight /></button>
+      <button className="quest quest-business" onClick={() => navigate('businesses')}><span><Store /></span><strong>{ownedBusiness ? 'Run your enterprise' : 'Start a business'}</strong><small>{ownedBusiness ? `${ownedBusiness.inventory[ownedBusiness.output]} goods ready` : 'Build, hire and grow'}</small><ChevronRight /></button>
+      <button className="quest quest-market" onClick={() => navigate('marketplace')}><span><ShoppingBasket /></span><strong>Visit the market</strong><small>Trade with your neighbours</small><ChevronRight /></button>
+      <button className="quest quest-politics" onClick={() => navigate('government')}><span><Landmark /></span><strong>Shape the republic</strong><small>{game.votedCandidateId ? 'Follow the election' : 'Your ballot is waiting'}</small><ChevronRight /></button>
+    </div></section>
+    <details className="deep-dive"><summary>Explore Aster in detail <span>Markets, records and simulation tools</span></summary><div className="overview-grid">
+      <Panel className="economy-panel"><SectionTitle eyebrow="NATIONAL PULSE" title="How the country is doing" action={<button className="text-link" onClick={() => navigate('marketplace')}>Open market</button>} /><div className="mini-bars"><Bar label="Employment" value={88} text="88%" /><Bar label="Food security" value={64} text="64%" warn /><Bar label="Industrial output" value={76} text="76%" /></div><div className="treasury-line"><div><Landmark size={16} /><span>National treasury</span></div><strong>{money(game.treasuryCents)}</strong></div></Panel>
+      <Panel className="news-panel"><SectionTitle eyebrow="AROUND ASTER" title="More stories" action={<button className="text-link" onClick={() => navigate('news')}>All news</button>} /><div className="brief-list">{game.news.slice(1, 4).map((item) => <button key={item.id} onClick={() => navigate('news')}><i className={`tone-${item.tone}`} /><div><strong>{item.headline}</strong><span>{item.category} · {dateTime(item.at)}</span></div></button>)}</div></Panel>
+      <Panel className="dev-panel"><SectionTitle eyebrow="LOCAL DEMO TOOLS" title="Advance the world" /><p>The local simulation normally follows real UTC. For testing, advance production and settlement cycles instantly.</p><div className="advance-buttons"><Button variant="ghost" onClick={() => act(() => advanceSimulation(game, 1))}><Clock3 size={16} /> +1 hour</Button><Button variant="ghost" onClick={() => act(() => advanceSimulation(game, 24))}><RefreshCcw size={16} /> +1 day</Button><Button variant="ghost" onClick={() => act(() => advanceSimulation(game, 168))}>+1 week</Button></div><div className="cycle-readout"><span>SIMULATION TIME</span><strong>{dateTime(game.currentTime)}</strong><small>{game.elapsedHours} hours elapsed</small></div></Panel>
+    </div></details>
+  </div>
+}
+
+function LegacyOverview({ game, act, navigate }: PageProps) {
   const ownedBusiness = game.businesses.find((item) => item.ownerId === game.player.id)
   const employer = game.businesses.find((item) => item.id === game.player.employerId)
   return <div className="page-stack">
