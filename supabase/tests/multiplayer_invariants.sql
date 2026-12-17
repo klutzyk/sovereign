@@ -29,6 +29,16 @@ begin
     where t.table_schema='public' and t.table_type='BASE TABLE'
       and not exists (select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname=t.table_name and c.relrowsecurity)
   ) then raise exception 'public table without RLS detected'; end if;
+  if exists (
+    select citizen_id from public.party_memberships where status='active'
+    group by citizen_id having count(*) > 1
+  ) then raise exception 'citizen with multiple active party memberships detected'; end if;
+  if exists (select id from public.public_statements where status='published' and (char_length(body)>600 or body ~ '[<>]')) then
+    raise exception 'unsafe or oversized public statement detected';
+  end if;
+  if exists (select id from public.statement_comments where status='published' and (char_length(body)>400 or body ~ '[<>]')) then
+    raise exception 'unsafe or oversized public comment detected';
+  end if;
 end $$;
 
 select 'multiplayer invariants passed' as result;

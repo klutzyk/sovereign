@@ -23,7 +23,9 @@ const expectError = async (promise, label) => {
 
 const anonymous = client()
 await expectError(anonymous.rpc('get_world_state'), 'anonymous world read')
+await expectError(anonymous.rpc('get_society_state'), 'anonymous society read')
 await expectError(anonymous.from('accounts').select('id').limit(1), 'anonymous account read')
+await expectError(anonymous.from('political_parties').insert({ name: 'Forged party' }), 'anonymous party write')
 await expectError(anonymous.from('accounts').update({ balance_cents: 999_999_999 }).eq('id', 1), 'anonymous balance write')
 await expectError(anonymous.rpc('catch_up_simulation'), 'anonymous simulation advancement')
 console.log('✓ anonymous reads, writes, and privileged simulation calls are denied')
@@ -50,7 +52,10 @@ for (const credential of credentials) {
   assert(!playerError && playerState, `player ${credential.name} has no citizen state`)
   assert(!worldError && worldState, `player ${credential.name} has no world state`)
   assert(Number.isSafeInteger(playerState.account.balance_cents) && playerState.account.balance_cents >= 0, `player ${credential.name} has an invalid balance`)
-  players.push({ supabase, playerState, worldState })
+  const { data: societyState, error: societyError } = await supabase.rpc('get_society_state')
+  assert(!societyError && societyState, `player ${credential.name} has no public society state: ${societyError?.message}`)
+  assert(societyState.citizens.every((citizen) => !('user_id' in citizen) && !('email' in citizen)), 'public citizen projection leaked private identity data')
+  players.push({ supabase, playerState, worldState, societyState })
 }
 console.log('✓ three isolated authenticated citizens loaded persistent state')
 

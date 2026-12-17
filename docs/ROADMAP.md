@@ -21,6 +21,8 @@ Milestone 2.1 completed the exit gate with reusable confirmed QA identities, the
 
 ## Milestone 3 — Society operations and depth
 
+Living-society groundwork now includes public citizen discovery, optional biographies and accomplishments, player-founded political parties and open membership, plus a rate-limited national conversation with comments, reactions, reports and personal blocks. Treasury spending programs, party officer tools, candidate endorsements in the UI, and deeper economic policy remain in progress.
+
 - Dedicated staging world/test-data lifecycle for destructive election and concurrency scenarios.
 - Negotiated jobs, applications, hiring decisions, recurring payroll, layoffs, and unions.
 - Order-book pagination, aggregated price candles, selective Realtime invalidation, and reconciliation observability.

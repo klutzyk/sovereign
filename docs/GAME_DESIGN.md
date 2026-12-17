@@ -35,6 +35,12 @@ Fund a business → pay operating costs → transform or extract resources → l
 
 Declare candidacy → publish a statement → receive one-person-one-ballot votes → serve a time-limited term → introduce bounded tax proposals → face a 24-hour public vote.
 
+### Society loop
+
+Discover citizens → build a public record → form or join a player-defined party → publish a position → discuss and react → turn social support into electoral or economic influence.
+
+Public profiles connect a citizen's occupation, enterprise, affiliation and earned accomplishments without exposing email, authentication identity, balances or private ledger activity. Parties carry no predefined ideology and cannot bind a member's ballot. Discussion is asynchronous, attributable, rate-limited and plain-text only; citizens can report content and hide blocked authors from their own feed.
+
 ## Time
 
 - Immediate: onboarding, orders, trades, job changes, shifts, land and business registration, candidacy, ballots, and policy votes.

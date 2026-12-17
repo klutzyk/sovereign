@@ -30,3 +30,23 @@ export interface WorldState {
   government: { president_citizen_id: number | null; president_username: string | null; income_tax_bps: number; corporate_tax_bps: number; market_tax_bps: number; presidential_term_days: number; president_term_ends_at: string | null; treasury_balance_cents: number }
   election: Election | null; proposals: Proposal[]; events: WorldEvent[]; ticks: SimulationTick[]
 }
+export interface PublicAchievement { title: string; description: string; awarded_at: string }
+export interface PublicCitizen {
+  id: number; username: string; title: string; district: string; biography: string | null; created_at: string
+  business: { id: number; name: string } | null
+  party: { id: number; name: string; colour: string } | null
+  occupation: { business_name: string; title: string } | null
+  achievements: PublicAchievement[]
+}
+export interface PoliticalParty {
+  id: number; name: string; slug: string; description: string; manifesto: string; colour: string
+  founder_citizen_id: number; founder_username: string; created_at: string; member_count: number
+  is_member: boolean; can_manage: boolean; endorsed_candidate_id: number | null; endorsed_candidate_username: string | null
+}
+export interface PublicComment { id: number; author_citizen_id: number; author_username: string; body: string; created_at: string }
+export interface PublicStatement {
+  id: number; author_citizen_id: number; author_username: string; party_id: number | null; party_name: string | null
+  party_colour: string | null; proposal_id: number | null; statement_type: string; body: string; created_at: string
+  support_count: number; oppose_count: number; my_reaction: 'support' | 'oppose' | null; comments: PublicComment[]
+}
+export interface SocietyState { citizens: PublicCitizen[]; parties: PoliticalParty[]; statements: PublicStatement[]; my_party_id: number | null }
