@@ -19,15 +19,21 @@ Verified server-side with one dedicated QA identity: onboarding and replay, busi
 
 Milestone 2.1 completed the exit gate with reusable confirmed QA identities, the credentialed concurrency suite, three isolated browser sessions, election and policy settlement, post-policy tax verification, database reconciliation, simulation replay checks, and responsive authenticated-page inspection.
 
-## Milestone 3 — Society operations and depth
+## Milestone 4.1 — Complete the living society (complete)
 
-Living-society groundwork now includes public citizen discovery, optional biographies and accomplishments, player-founded political parties and open membership, plus a rate-limited national conversation with comments, reactions, reports and personal blocks. Treasury spending programs, party officer tools, candidate endorsements in the UI, and deeper economic policy remain in progress.
+- Public citizen profiles, accomplishments, party formation and membership, founder succession, officer controls, and presidential endorsements.
+- Attributable campaign and public statements, comments, reactions, reports, personal blocks, and author removal controls.
+- Majority-authorized daily welfare and essential-food subsidies, with UTC eligibility windows, treasury backing, balanced ledgers, caps, and idempotency.
+- Consequential personal activity summaries and richer national stories linked to their relevant destinations.
+- Genuine three-account QA for social interaction, concurrency and permissions, plus authenticated-role rollback verification for government settlement.
+
+## Milestone 4.2 — Society operations and depth
 
 - Dedicated staging world/test-data lifecycle for destructive election and concurrency scenarios.
 - Negotiated jobs, applications, hiring decisions, recurring payroll, layoffs, and unions.
 - Order-book pagination, aggregated price candles, selective Realtime invalidation, and reconciliation observability.
 - Multi-input production, tools, construction, logistics, business failure, loans, equity, and bankruptcy.
-- President-facing public announcements and reviewed treasury spending programs.
+- President-facing public announcements and configurable welfare eligibility/cap proposals.
 
 ## Milestone 4 — Constitutional government
 

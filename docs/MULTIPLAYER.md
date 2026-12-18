@@ -21,6 +21,8 @@ Email/password Auth is used. Production should keep email confirmation enabled a
 
 The current project has leaked-password protection disabled according to the security advisor. Enable it under Authentication password security when the project plan supports the feature. This is manual project configuration, not a database migration.
 
+The `private.action_requests` and `private.action_rate_limits` control tables deliberately sit outside the exposed API schema. Browser roles have no table privileges; only reviewed definer-rights action functions use them. Supabase's broad-schema scanner may still flag their lack of RLS, so treat any future exposure or grant as a release blocker.
+
 ## Environment
 
 Copy `.env.example` to ignored `.env.local` and set the project URL and active publishable key. Only these public values belong in the frontend. Test account variables are read by the Node smoke script and must remain uncommitted.
@@ -34,14 +36,14 @@ npm run test:multiplayer
 npm run build
 ```
 
-Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`; the authenticated suite then creates small, auditable test trades.
+Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`; the authenticated suite creates small, auditable test trades and verifies party formation, membership roles, cross-player discussion, reactions, reports, blocks, and candidate endorsements when an election is open.
 
 For release browser QA, use three isolated Playwright contexts:
 
 1. Player A registers, onboards, registers a producer, produces, and lists one unit.
 2. Players B and C attempt that one-unit order concurrently; exactly one settles. Verify balances, inventory, ledger, tax, refresh persistence, and session restoration.
 3. Verify idempotency by replaying the winner's key, insufficient funds, self-purchase, direct writes, and cross-account visibility.
-4. Use a staging election (not the shared production election) for candidacy, one-ballot enforcement, finalization, presidential proposal, citizen policy voting, and post-enactment tax settlement.
+4. Use a staging election (not the shared production election) for candidacy, one-ballot enforcement, finalization, presidential proposal, citizen policy voting, post-enactment tax settlement, welfare claims, and subsidised food purchases.
 5. Inspect every affected screen at desktop and mobile sizes, screenshots, console errors, and failed requests.
 
 ## Scheduling
@@ -51,7 +53,7 @@ The `sovereign-simulation-catchup` Cron job runs every ten minutes. Hourly and d
 ## Known limitations
 
 - The founding reserve is finite but has no population-based retirement automation yet.
-- Government supports tax policy only; treasury spending and announcements are not yet player-authored.
+- Welfare and food-subsidy amounts are policy controlled, but the eligibility threshold and per-day subsidy caps remain constitutional defaults rather than separate proposals.
 - Employment is immediate vacancy acceptance rather than employer-reviewed hiring.
 - Read RPCs aggregate a bounded founding-world data set; pagination/aggregation must expand before a large order book or event history.
 - No capacity claim has been established by load testing. Monitor database size, Auth email quotas, Cron duration, JSON read latency, and free-tier limits.

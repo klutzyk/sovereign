@@ -28,15 +28,16 @@ Versioned migrations under `supabase/migrations` define:
 - Identity and world: `worlds`, `nations`, `citizens`, `citizen_profiles`.
 - Economy: `accounts`, `ledger_transactions`, `ledger_entries`, `resources`, `inventories`, `inventory_movements`.
 - Assets and work: `land_plots`, `business_recipes`, `businesses`, `employment_contracts`, `work_shifts`.
-- Exchange: `market_orders`, `market_trades`.
+- Exchange: `market_orders`, `market_trades`, including recorded treasury subsidy amounts.
 - Republic: `government_institutions`, `elections`, `candidates`, `ballots`, `policy_proposals`, `policy_votes`.
 - Time and history: `simulation_ticks`, `world_events`.
 - Society: `citizen_achievements`, `political_parties`, memberships, endorsements, public statements, comments, reactions, reports, and citizen blocks.
+- Public spending: `government_payments` and `essential_subsidy_usage`, tied to ledger transactions and UTC benefit windows.
 - Private control records: action idempotency and rate-limit tables in the non-exposed `private` schema.
 
 Public tables deny mutation to browser roles. Narrow `SECURITY DEFINER` action functions authenticate with `auth.uid()`, validate ownership and limits, lock affected rows, mutate all related records atomically, and complete a caller-scoped idempotency record. Search paths are empty and object names are schema-qualified. Read RPCs are `SECURITY INVOKER` and therefore remain under RLS.
 
-`get_society_state` is the deliberate exception to the invoker-read rule. It relates public profiles to employment while those base records remain private under RLS, so it is definer-rights with an empty search path and a fixed public-safe projection that excludes user IDs, email, accounts, balances, inventories and private ledgers. Execute remains authenticated-only.
+`get_society_state` and `get_personal_context` are deliberate exceptions to the invoker-read rule. They relate public profiles, employment, caller-owned activity, blocks, party controls and program eligibility while the underlying records remain private under RLS. Both use definer rights, an empty search path, authenticated-only execution and fixed projections that exclude user IDs, email, other players' balances, inventories and private ledgers.
 
 The deferred ledger trigger runs with definer rights so it reconciles the complete transaction rather than the caller's RLS-visible subset. Signed-in users receive schema resolution plus execute permission only for the identity lookup helper; all simulation and settlement helpers remain non-executable.
 

@@ -16,6 +16,7 @@ create table public.citizen_achievements (
   awarded_at timestamptz not null default now(),
   unique (citizen_id, achievement_code, source_type, source_id)
 );
+create index citizen_achievements_citizen_awarded_idx on public.citizen_achievements(citizen_id, awarded_at desc);
 
 create table public.political_parties (
   id bigint generated always as identity primary key,
@@ -30,6 +31,7 @@ create table public.political_parties (
   created_at timestamptz not null default now(),
   unique (nation_id, name), unique (nation_id, slug)
 );
+create index political_parties_founder_idx on public.political_parties(founder_citizen_id);
 
 create table public.party_memberships (
   id bigint generated always as identity primary key,
@@ -41,6 +43,7 @@ create table public.party_memberships (
   unique (party_id, citizen_id)
 );
 create unique index party_memberships_one_active_party on public.party_memberships(citizen_id) where status='active';
+create index party_memberships_party_status_idx on public.party_memberships(party_id, status);
 
 create table public.party_endorsements (
   party_id bigint not null references public.political_parties(id) on delete cascade,
@@ -49,6 +52,8 @@ create table public.party_endorsements (
   created_at timestamptz not null default now(),
   primary key (party_id, candidate_id)
 );
+create index party_endorsements_candidate_idx on public.party_endorsements(candidate_id);
+create index party_endorsements_endorser_idx on public.party_endorsements(endorsed_by_citizen_id);
 
 create table public.public_statements (
   id bigint generated always as identity primary key,
@@ -62,6 +67,9 @@ create table public.public_statements (
   created_at timestamptz not null default now()
 );
 create index public_statements_feed_idx on public.public_statements(nation_id, created_at desc) where status='published';
+create index public_statements_author_idx on public.public_statements(author_citizen_id, created_at desc);
+create index public_statements_party_idx on public.public_statements(party_id) where party_id is not null;
+create index public_statements_proposal_idx on public.public_statements(proposal_id) where proposal_id is not null;
 
 create table public.statement_comments (
   id bigint generated always as identity primary key,
@@ -71,6 +79,8 @@ create table public.statement_comments (
   status text not null default 'published' check (status in ('published','removed','author_hidden')),
   created_at timestamptz not null default now()
 );
+create index statement_comments_statement_idx on public.statement_comments(statement_id, created_at);
+create index statement_comments_author_idx on public.statement_comments(author_citizen_id, created_at desc);
 
 create table public.statement_reactions (
   statement_id bigint not null references public.public_statements(id) on delete cascade,
@@ -79,6 +89,7 @@ create table public.statement_reactions (
   created_at timestamptz not null default now(),
   primary key (statement_id, citizen_id)
 );
+create index statement_reactions_citizen_idx on public.statement_reactions(citizen_id);
 
 create table public.content_reports (
   id bigint generated always as identity primary key,
@@ -91,6 +102,9 @@ create table public.content_reports (
   created_at timestamptz not null default now(),
   check ((statement_id is not null)::integer + (comment_id is not null)::integer = 1)
 );
+create index content_reports_reporter_idx on public.content_reports(reporter_citizen_id, created_at desc);
+create index content_reports_statement_idx on public.content_reports(statement_id) where statement_id is not null;
+create index content_reports_comment_idx on public.content_reports(comment_id) where comment_id is not null;
 
 create table public.citizen_blocks (
   blocker_citizen_id bigint not null references public.citizens(id) on delete cascade,
@@ -99,6 +113,7 @@ create table public.citizen_blocks (
   primary key (blocker_citizen_id, blocked_citizen_id),
   check (blocker_citizen_id <> blocked_citizen_id)
 );
+create index citizen_blocks_blocked_idx on public.citizen_blocks(blocked_citizen_id);
 
 do $$ declare table_name text; begin
   foreach table_name in array array['citizen_achievements','political_parties','party_memberships','party_endorsements','public_statements','statement_comments','statement_reactions','content_reports','citizen_blocks']

@@ -33,6 +33,14 @@ A citizen has at most one active employment contract and may settle one shift pe
 
 Market, income, and corporate tax rates are stored as integer basis points. Only an elected, in-term president may introduce a bounded tax proposal; it must remain open to citizen voting for at least 24 hours and is applied only by server-side window finalization.
 
+## Treasury spending
+
+An in-term president may also propose a daily welfare amount or essential-food subsidy rate. The same 24-hour citizen vote and majority rule applies. Approved programs become effective at finalization and produce a public policy event.
+
+Welfare is available once per UTC day to citizens whose wellbeing is at or below 45. The configured payment moves from the national treasury account to the citizen account in one balanced ledger transaction; a unique citizen/program/day record and caller idempotency prevent duplicate settlement. An empty treasury rejects the claim.
+
+Food subsidy is applied automatically at market settlement to at most five food units per citizen per UTC day. The subsidisable price is capped at 10 SC per unit and the policy rate is capped at 50%. The buyer pays gross price less subsidy, the seller still receives after-tax proceeds, and the treasury receives tax less subsidy. If the treasury cannot fund the subsidy, the purchase may continue at full price; balances never go negative and no currency is created.
+
 ## Verification invariants
 
-`supabase/tests/multiplayer_invariants.sql` rejects negative accounts or inventories, unbalanced ledger transactions, malformed citizen accounts, multiple active jobs, invalid open orders, and public tables without RLS. `scripts/multiplayer-smoke.mjs` checks anonymous denial and, with three confirmed test accounts, concurrent purchase and idempotency behavior.
+`supabase/tests/multiplayer_invariants.sql` also rejects duplicate benefits, malformed government transfers, subsidy amounts outside their trade gross, and daily subsidy-cap violations. `scripts/multiplayer-smoke.mjs` checks anonymous denial and, with three confirmed test accounts, genuine social interaction plus concurrent purchase and idempotency behavior.

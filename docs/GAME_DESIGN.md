@@ -41,6 +41,10 @@ Discover citizens → build a public record → form or join a player-defined pa
 
 Public profiles connect a citizen's occupation, enterprise, affiliation and earned accomplishments without exposing email, authentication identity, balances or private ledger activity. Parties carry no predefined ideology and cannot bind a member's ballot. Discussion is asynchronous, attributable, rate-limited and plain-text only; citizens can report content and hide blocked authors from their own feed.
 
+Founders can promote officers, demote or remove members, and succession passes first to an officer and then to the longest-serving member when a founder leaves. Founders and officers may endorse one active presidential candidate for the party. Players retain their own ballot regardless of endorsement.
+
+Approved welfare and essential-food subsidies make the treasury a visible political trade-off: eligible citizens gain immediate resilience while every payment reduces funds available for later policy. The home page summarizes only consequential personal and national events since the player's previous visit and links back to the relevant system.
+
 ## Time
 
 - Immediate: onboarding, orders, trades, job changes, shifts, land and business registration, candidacy, ballots, and policy votes.

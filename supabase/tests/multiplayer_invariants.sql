@@ -39,6 +39,28 @@ begin
   if exists (select id from public.statement_comments where status='published' and (char_length(body)>400 or body ~ '[<>]')) then
     raise exception 'unsafe or oversized public comment detected';
   end if;
+  if exists (
+    select gp.id from public.government_payments gp
+    left join public.ledger_entries le on le.transaction_id=gp.transaction_id
+    group by gp.id,gp.amount_cents
+    having coalesce(sum(le.amount_cents),0)<>0
+      or count(*) filter(where le.amount_cents=-gp.amount_cents)<>1
+      or count(*) filter(where le.amount_cents=gp.amount_cents)<>1
+  ) then raise exception 'government payment is not a balanced two-sided treasury transfer'; end if;
+  if exists (
+    select gp.citizen_id,gp.payment_type,gp.benefit_day from public.government_payments gp
+    group by gp.citizen_id,gp.payment_type,gp.benefit_day having count(*)>1
+  ) then raise exception 'duplicate government benefit detected'; end if;
+  if exists (
+    select mt.id from public.market_trades mt
+    where mt.subsidy_cents<0 or mt.subsidy_cents>mt.gross_cents
+  ) then raise exception 'invalid market subsidy detected'; end if;
+  if exists (
+    select esu.citizen_id,esu.resource_id,esu.usage_day
+    from public.essential_subsidy_usage esu
+    join public.government_institutions gi on gi.nation_id=(select c.nation_id from public.citizens c where c.id=esu.citizen_id)
+    where esu.subsidized_quantity>gi.food_subsidy_daily_unit_limit or esu.subsidy_cents<0
+  ) then raise exception 'essential subsidy daily cap exceeded'; end if;
 end $$;
 
 select 'multiplayer invariants passed' as result;

@@ -46,16 +46,18 @@ for (const credential of credentials) {
   const supabase = client()
   const { error: authError } = await supabase.auth.signInWithPassword({ email: credential.email, password: credential.password })
   assert(!authError, `player ${credential.name} login failed: ${authError?.message}`)
-  const [{ data: playerState, error: playerError }, { data: worldState, error: worldError }] = await Promise.all([
+  const [{ data: playerState, error: playerError }, { data: worldState, error: worldError }, { data: personalContext, error: contextError }] = await Promise.all([
     supabase.rpc('get_player_state'), supabase.rpc('get_world_state'),
+    supabase.rpc('get_personal_context', { p_since: new Date(Date.now() - 7 * 86_400_000).toISOString() }),
   ])
   assert(!playerError && playerState, `player ${credential.name} has no citizen state`)
   assert(!worldError && worldState, `player ${credential.name} has no world state`)
+  assert(!contextError && personalContext?.programs, `player ${credential.name} has no personal activity context: ${contextError?.message}`)
   assert(Number.isSafeInteger(playerState.account.balance_cents) && playerState.account.balance_cents >= 0, `player ${credential.name} has an invalid balance`)
   const { data: societyState, error: societyError } = await supabase.rpc('get_society_state')
   assert(!societyError && societyState, `player ${credential.name} has no public society state: ${societyError?.message}`)
   assert(societyState.citizens.every((citizen) => !('user_id' in citizen) && !('email' in citizen)), 'public citizen projection leaked private identity data')
-  players.push({ supabase, playerState, worldState, societyState })
+  players.push({ supabase, playerState, worldState, societyState, personalContext })
 }
 console.log('✓ three isolated authenticated citizens loaded persistent state')
 
@@ -67,6 +69,113 @@ const publicTallies = players.map(({ worldState }) => ({
 assert(publicTallies.every(({ citizenCount }) => citizenCount >= 3), 'public citizen count must include all active QA citizens')
 assert(publicTallies.every((tally) => JSON.stringify(tally) === JSON.stringify(publicTallies[0])), 'public election and policy totals must be identical across RLS-isolated citizens')
 console.log('✓ public citizen and vote aggregates are consistent across isolated sessions')
+
+const [partyFounder, partyMember] = players
+let founderSociety = partyFounder.societyState
+let partyId = founderSociety.my_party_id
+if (!partyId) {
+  const { data, error } = await partyFounder.supabase.rpc('create_party', {
+    p_name: `QA Civic Workshop ${Date.now().toString(36)}`,
+    p_description: 'A persistent party used to verify genuine multiplayer society actions.',
+    p_manifesto: 'Transparent institutions, practical services, and a balanced public ledger.',
+    p_colour: '#4f8f78', p_idempotency_key: crypto.randomUUID(),
+  })
+  assert(!error && data?.party_id, `player A party creation failed: ${error?.message}`)
+  partyId = data.party_id
+}
+
+let { data: memberSociety, error: memberSocietyError } = await partyMember.supabase.rpc('get_society_state')
+assert(!memberSocietyError, `player B society refresh failed: ${memberSocietyError?.message}`)
+if (memberSociety.my_party_id && memberSociety.my_party_id !== partyId) {
+  const { error } = await partyMember.supabase.rpc('leave_party', { p_idempotency_key: crypto.randomUUID() })
+  assert(!error, `player B could not leave the previous party: ${error?.message}`)
+  memberSociety = { ...memberSociety, my_party_id: null }
+}
+if (!memberSociety.my_party_id) {
+  const { error } = await partyMember.supabase.rpc('join_party', { p_party_id: partyId, p_idempotency_key: crypto.randomUUID() })
+  assert(!error, `player B party join failed: ${error?.message}`)
+}
+
+let { data: founderContext, error: founderContextError } = await partyFounder.supabase.rpc('get_personal_context', {
+  p_since: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+})
+assert(!founderContextError && founderContext?.managed_party?.id === partyId, `founder roster unavailable: ${founderContextError?.message}`)
+assert(founderContext.managed_party.members.some(({ citizen_id }) => citizen_id === partyMember.playerState.citizen.id), 'joined player is absent from founder roster')
+
+const { error: promoteError } = await partyFounder.supabase.rpc('manage_party_member', {
+  p_citizen_id: partyMember.playerState.citizen.id, p_action: 'promote', p_idempotency_key: crypto.randomUUID(),
+})
+assert(!promoteError, `founder promotion failed: ${promoteError?.message}`)
+;({ data: founderContext, error: founderContextError } = await partyFounder.supabase.rpc('get_personal_context', {
+  p_since: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+}))
+assert(!founderContextError && founderContext.managed_party.members.some(({ citizen_id, role }) => citizen_id === partyMember.playerState.citizen.id && role === 'officer'), 'promoted officer role was not persisted')
+const { error: demoteError } = await partyFounder.supabase.rpc('manage_party_member', {
+  p_citizen_id: partyMember.playerState.citizen.id, p_action: 'demote', p_idempotency_key: crypto.randomUUID(),
+})
+assert(!demoteError, `founder demotion failed: ${demoteError?.message}`)
+console.log('✓ party formation, membership, founder roster management, and persisted roles work across players')
+
+const discussionMarker = 'QA discussion: public institutions should publish consequential spending.'
+;({ data: founderSociety } = await partyFounder.supabase.rpc('get_society_state'))
+let statement = founderSociety.statements.find(({ author_citizen_id, body }) => author_citizen_id === partyFounder.playerState.citizen.id && body === discussionMarker)
+if (!statement) {
+  const { data, error } = await partyFounder.supabase.rpc('publish_statement', {
+    p_type: 'party', p_body: discussionMarker, p_proposal_id: null, p_idempotency_key: crypto.randomUUID(),
+  })
+  assert(!error && data?.statement_id, `public statement failed: ${error?.message}`)
+  statement = { id: data.statement_id }
+}
+
+const { error: reactionError } = await partyMember.supabase.rpc('react_to_statement', {
+  p_statement_id: statement.id, p_reaction: 'support', p_idempotency_key: crypto.randomUUID(),
+})
+assert(!reactionError, `cross-player reaction failed: ${reactionError?.message}`)
+const { data: afterReaction, error: afterReactionError } = await partyMember.supabase.rpc('get_society_state')
+assert(!afterReactionError && afterReaction.statements.some(({ id, my_reaction }) => id === statement.id && my_reaction === 'support'), 'reaction was not visible to the reacting player')
+const reactedStatement = afterReaction.statements.find(({ id }) => id === statement.id)
+if (!reactedStatement.comments.some(({ author_citizen_id }) => author_citizen_id === partyMember.playerState.citizen.id)) {
+  const { error } = await partyMember.supabase.rpc('comment_on_statement', {
+    p_statement_id: statement.id, p_body: 'Agreed. Public choices need visible costs.', p_idempotency_key: crypto.randomUUID(),
+  })
+  assert(!error, `cross-player comment failed: ${error?.message}`)
+}
+
+const { data: existingReports, error: reportReadError } = await partyMember.supabase.from('content_reports').select('id').eq('statement_id', statement.id).limit(1)
+assert(!reportReadError, `own report read failed: ${reportReadError?.message}`)
+if (!existingReports.length) {
+  const { data, error } = await partyMember.supabase.rpc('report_content', {
+    p_statement_id: statement.id, p_comment_id: null, p_reason: 'other',
+    p_detail: 'QA verification report; no moderation action required.', p_idempotency_key: crypto.randomUUID(),
+  })
+  assert(!error && data?.report_id, `content report failed: ${error?.message}`)
+}
+const { error: blockError } = await partyMember.supabase.rpc('set_citizen_block', {
+  p_citizen_id: partyFounder.playerState.citizen.id, p_blocked: true, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!blockError, `citizen block failed: ${blockError?.message}`)
+const { data: blockedSociety, error: blockedSocietyError } = await partyMember.supabase.rpc('get_society_state')
+assert(!blockedSocietyError && !blockedSociety.statements.some(({ id }) => id === statement.id), 'blocked author remained visible in discussions')
+const { error: unblockError } = await partyMember.supabase.rpc('set_citizen_block', {
+  p_citizen_id: partyFounder.playerState.citizen.id, p_blocked: false, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!unblockError, `citizen unblock failed: ${unblockError?.message}`)
+const { data: unblockedSociety, error: unblockedSocietyError } = await partyMember.supabase.rpc('get_society_state')
+assert(!unblockedSocietyError && unblockedSociety.statements.some(({ id }) => id === statement.id), 'unblocked author did not return to discussions')
+console.log('✓ independent players can publish, react, discuss, report, block, and restore genuine society content')
+
+const openCandidates = partyFounder.worldState.election?.status === 'open' ? partyFounder.worldState.election.candidates : []
+if (openCandidates.length) {
+  const { error } = await partyFounder.supabase.rpc('endorse_candidate', {
+    p_candidate_id: openCandidates[0].id, p_idempotency_key: crypto.randomUUID(),
+  })
+  assert(!error, `party endorsement failed: ${error?.message}`)
+  const { data: endorsedSociety, error: endorsedError } = await partyMember.supabase.rpc('get_society_state')
+  assert(!endorsedError && endorsedSociety.parties.some(({ id, endorsed_candidate_id }) => id === partyId && endorsed_candidate_id === openCandidates[0].id), 'party endorsement did not propagate to another player')
+  console.log('✓ party candidate endorsement propagated to an independent player')
+} else {
+  console.log('↷ candidate endorsement skipped because no presidential candidacy is currently open')
+}
 
 const [seller, buyerB, buyerC] = players
 const stock = seller.playerState.inventory.find((item) => item.quantity > 0)
@@ -98,6 +207,7 @@ assert(!replayError && replay.trade_id === firstResult.trade_id, 'replayed idemp
 console.log('✓ duplicate purchase request replays without a second settlement')
 
 await expectError(buyerB.supabase.from('accounts').update({ balance_cents: 999_999_999 }).eq('id', buyerB.playerState.account.id), 'authenticated balance write')
+await expectError(buyerB.supabase.from('political_parties').insert({ name: 'Forged authenticated party' }), 'authenticated direct party write')
 await expectError(buyerB.supabase.rpc('catch_up_simulation'), 'authenticated simulation advancement')
 const { error: policyError } = await buyerB.supabase.rpc('propose_policy', {
   p_title: 'Unauthorized test', p_summary: 'Must be rejected', p_policy_type: 'market_tax',

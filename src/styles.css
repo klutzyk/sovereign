@@ -595,7 +595,8 @@ input, select, textarea, .auth-form input, .gate-card input, .civic-form input, 
 .story-kicker { display: inline-block; padding: 7px 12px; border-radius: 4px 12px 4px 12px; color: #fff8e9; background: #c84f3d; box-shadow: 0 3px 0 #963b31; font-size: .67rem; font-weight: 850; letter-spacing: .11em; text-transform: uppercase; transform: rotate(-1deg); }
 .home-copy h1 { margin: 12px 0 5px; color: #173e3a; font: 800 clamp(2.8rem, 6vw, 5.2rem)/.86 "Bricolage Grotesque Variable", sans-serif; letter-spacing: -.07em; text-shadow: 0 2px 0 #fff8df; }
 .home-copy h1 em { color: #b44334; font-style: normal; }
-.home-copy p { position: absolute; z-index: 2; left: 0; top: 245px; width: max-content; max-width: 320px; margin: 0; padding: 6px 10px; border-radius: 9px; color: #294e48; background: #fff4d6d9; font-weight: 700; }
+.home-copy h1 em.long-name { display: block; max-width: 430px; font-size: clamp(1.65rem, 2.2vw, 2.15rem); line-height: 1; letter-spacing: -.03em; white-space: nowrap; }
+.home-copy p { position: absolute; z-index: 2; left: 0; top: 220px; width: max-content; max-width: 320px; margin: 0; padding: 6px 10px; border-radius: 9px; color: #294e48; background: #fff4d6d9; font-weight: 700; }
 .season-stamp { position: absolute; z-index: 9; right: 24px; top: 20px; padding: 11px 18px; display: flex; flex-direction: column; align-items: center; border: 2px solid #ad824c; border-radius: 8px 14px 8px 14px; color: #473a2c; background: #fff4d6; box-shadow: 0 4px 0 #976f403d; transform: rotate(1deg); }
 .season-stamp span { font: 800 1.12rem "Bricolage Grotesque Variable", sans-serif; }
 .season-stamp small { color: #7b684f; font-weight: 650; }
