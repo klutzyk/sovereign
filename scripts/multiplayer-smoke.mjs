@@ -222,6 +222,159 @@ const { data: unblockedSociety, error: unblockedSocietyError } = await partyMemb
 assert(!unblockedSocietyError && unblockedSociety.statements.some(({ id }) => id === statement.id), 'unblocked author did not return to discussions')
 console.log('✓ independent players can publish, react, discuss, report, block, and restore genuine society content')
 
+const [consumerA, consumerB, manufacturer] = players
+let { data: manufacturerState, error: manufacturerStateError } = await manufacturer.supabase.rpc('get_player_state')
+assert(!manufacturerStateError && manufacturerState, `manufacturer state refresh failed: ${manufacturerStateError?.message}`)
+let workshop = manufacturerState.businesses.find(({ business_type }) => business_type === 'furniture_maker')
+if (!workshop) {
+  const { data, error } = await manufacturer.supabase.rpc('register_business', {
+    p_name: `QA Furniture Works ${Date.now().toString(36)}`,
+    p_business_type: 'furniture_maker', p_plot_id: null, p_idempotency_key: crypto.randomUUID(),
+  })
+  assert(!error && data?.business_id, `furniture workshop registration failed: ${error?.message}`)
+  ;({ data: manufacturerState, error: manufacturerStateError } = await manufacturer.supabase.rpc('get_player_state'))
+  assert(!manufacturerStateError, `manufacturer refresh after registration failed: ${manufacturerStateError?.message}`)
+  workshop = manufacturerState.businesses.find(({ id }) => id === data.business_id)
+}
+assert(workshop, 'manufacturer has no furniture workshop')
+
+let { data: manufacturerLife, error: manufacturerLifeError } = await manufacturer.supabase.rpc('get_life_state')
+assert(!manufacturerLifeError, `manufacturer life state failed: ${manufacturerLifeError?.message}`)
+const furnitureRecipe = manufacturerLife.consumer_recipes.find(({ code }) => code === 'make_green_sofa')
+assert(furnitureRecipe, 'green sofa recipe is unavailable')
+const { data: existingConsumerLife, error: existingConsumerLifeError } = await consumerB.supabase.rpc('get_life_state')
+assert(!existingConsumerLifeError, `consumer state for connected-economy replay failed: ${existingConsumerLifeError?.message}`)
+const existingConsumerPossession = existingConsumerLife.possessions.find(({ possession_catalog_id }) => possession_catalog_id === furnitureRecipe.product_id)
+const existingConnectedChain = Boolean(existingConsumerPossession && existingConsumerLife.furnishings.some(({ possession_id }) => possession_id === existingConsumerPossession.id))
+
+if (!existingConnectedChain) {
+let productStock = manufacturerLife.business_products.find(({ business_id, product_id }) => business_id === workshop.id && product_id === furnitureRecipe.product_id)
+if (!productStock || productStock.quantity - productStock.reserved_quantity < 1) {
+  for (const input of furnitureRecipe.inputs) {
+    ;({ data: manufacturerState, error: manufacturerStateError } = await manufacturer.supabase.rpc('get_player_state'))
+    assert(!manufacturerStateError, `manufacturer resource refresh failed: ${manufacturerStateError?.message}`)
+    const citizenInput = manufacturerState.inventory.find(({ code }) => code === input.code)
+    const missing = Math.max(0, input.quantity - (citizenInput?.quantity - citizenInput?.reserved_quantity ?? 0))
+    if (missing > 0) {
+      const { data: freshWorld, error: freshWorldError } = await manufacturer.supabase.rpc('get_world_state')
+      assert(!freshWorldError, `world refresh for inputs failed: ${freshWorldError?.message}`)
+      const inputOrder = freshWorld.market_orders.find(({ resource_code, remaining_quantity, system_operated }) => resource_code === input.code && remaining_quantity >= missing && system_operated)
+      assert(inputOrder, `no system ${input.code} order can supply the furniture recipe`)
+      const { error } = await manufacturer.supabase.rpc('buy_market_order', { p_order_id: inputOrder.id, p_quantity: missing, p_idempotency_key: crypto.randomUUID() })
+      assert(!error, `raw ${input.code} purchase failed: ${error?.message}`)
+    }
+    const { error: depositError } = await manufacturer.supabase.rpc('transfer_resources_to_business', {
+      p_business_id: workshop.id, p_resource_code: input.code, p_quantity: input.quantity, p_idempotency_key: crypto.randomUUID(),
+    })
+    assert(!depositError, `${input.code} workshop deposit failed: ${depositError?.message}`)
+  }
+  const manufactureKey = crypto.randomUUID()
+  const { data: run, error: manufactureError } = await manufacturer.supabase.rpc('manufacture_consumer_product', {
+    p_business_id: workshop.id, p_recipe_id: furnitureRecipe.id, p_idempotency_key: manufactureKey,
+  })
+  assert(!manufactureError && run?.quantity_produced === 1, `furniture manufacture failed: ${manufactureError?.message}`)
+  const { data: runReplay, error: runReplayError } = await manufacturer.supabase.rpc('manufacture_consumer_product', {
+    p_business_id: workshop.id, p_recipe_id: furnitureRecipe.id, p_idempotency_key: manufactureKey,
+  })
+  assert(!runReplayError && runReplay.run_id === run.run_id, 'manufacturing idempotency replay failed')
+}
+
+const { data: shopListing, error: shopListingError } = await manufacturer.supabase.rpc('list_consumer_product', {
+  p_business_id: workshop.id, p_possession_catalog_id: furnitureRecipe.product_id,
+  p_quantity: 1, p_unit_price_cents: 52_000, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!shopListingError && shopListing?.listing_id, `player shop listing failed: ${shopListingError?.message}`)
+const shopBuyKeys = [crypto.randomUUID(), crypto.randomUUID()]
+const shopBuys = await Promise.all([
+  consumerB.supabase.rpc('buy_consumer_product', { p_listing_id: shopListing.listing_id, p_idempotency_key: shopBuyKeys[0] }),
+  consumerB.supabase.rpc('buy_consumer_product', { p_listing_id: shopListing.listing_id, p_idempotency_key: shopBuyKeys[1] }),
+])
+assert(shopBuys.filter(({ error }) => !error).length === 1, 'exactly one concurrent shop buyer must settle one product')
+assert(shopBuys.filter(({ error }) => error).length === 1, 'oversold consumer product was not rejected')
+const shopWinnerIndex = shopBuys[0].error ? 1 : 0
+const shopWinner = consumerB
+const shopLoser = consumerA
+const shopPurchase = shopBuys[shopWinnerIndex].data
+const { data: shopReplay, error: shopReplayError } = await shopWinner.supabase.rpc('buy_consumer_product', {
+  p_listing_id: shopListing.listing_id, p_idempotency_key: shopBuyKeys[shopWinnerIndex],
+})
+assert(!shopReplayError && shopReplay.sale_id === shopPurchase.sale_id, 'consumer purchase idempotency replay failed')
+
+let { data: winnerLife, error: winnerLifeError } = await shopWinner.supabase.rpc('get_life_state')
+assert(!winnerLifeError, `consumer life refresh failed: ${winnerLifeError?.message}`)
+const purchasedFurniture = winnerLife.possessions.find(({ id }) => id === shopPurchase.possession_id)
+const winnerHome = winnerLife.homes.find(({ is_primary }) => is_primary)
+assert(purchasedFurniture && purchasedFurniture.slot_type && winnerHome?.allowed_slots.includes(purchasedFurniture.slot_type), 'purchased furniture or compatible home is unavailable')
+const { error: placeFurnitureError } = await shopWinner.supabase.rpc('furnish_home', {
+  p_home_id: winnerHome.id, p_slot_type: purchasedFurniture.slot_type, p_citizen_possession_id: purchasedFurniture.id, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!placeFurnitureError, `player-made furniture placement failed: ${placeFurnitureError?.message}`)
+await expectError(shopWinner.supabase.rpc('list_possession_for_resale', {
+  p_possession_id: purchasedFurniture.id, p_price_cents: 40_000, p_idempotency_key: crypto.randomUUID(),
+}), 'equipped furniture resale')
+const { error: unplaceError } = await shopWinner.supabase.rpc('unfurnish_home', {
+  p_home_id: winnerHome.id, p_slot_type: purchasedFurniture.slot_type, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!unplaceError, `furniture removal failed: ${unplaceError?.message}`)
+const { data: resale, error: resaleError } = await shopWinner.supabase.rpc('list_possession_for_resale', {
+  p_possession_id: purchasedFurniture.id, p_price_cents: 40_000, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!resaleError && resale?.listing_id, `furniture resale listing failed: ${resaleError?.message}`)
+let resaleBuyer = null
+for (const candidate of [shopLoser, manufacturer]) {
+  const { data: candidateLife, error } = await candidate.supabase.rpc('get_life_state')
+  assert(!error, `resale buyer state failed: ${error?.message}`)
+  if (!candidateLife.possessions.some(({ possession_catalog_id }) => possession_catalog_id === furnitureRecipe.product_id)) {
+    resaleBuyer = candidate
+    break
+  }
+}
+assert(resaleBuyer, 'no eligible second-hand furniture buyer is available')
+const { data: resalePurchase, error: resalePurchaseError } = await resaleBuyer.supabase.rpc('buy_resale_listing', {
+  p_listing_id: resale.listing_id, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!resalePurchaseError && resalePurchase?.possession_id === purchasedFurniture.id, `second-hand transfer failed: ${resalePurchaseError?.message}`)
+const { data: gift, error: giftError } = await resaleBuyer.supabase.rpc('offer_possession_gift', {
+  p_possession_id: purchasedFurniture.id, p_recipient_citizen_id: shopWinner.playerState.citizen.id,
+  p_message: 'For your room.', p_idempotency_key: crypto.randomUUID(),
+})
+assert(!giftError && gift?.gift_id, `gift offer failed: ${giftError?.message}`)
+const { error: giftAcceptError } = await shopWinner.supabase.rpc('respond_to_possession_gift', {
+  p_gift_id: gift.gift_id, p_accept: true, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!giftAcceptError, `gift acceptance failed: ${giftAcceptError?.message}`)
+const { error: finalPlacementError } = await shopWinner.supabase.rpc('furnish_home', {
+  p_home_id: winnerHome.id, p_slot_type: purchasedFurniture.slot_type, p_citizen_possession_id: purchasedFurniture.id, p_idempotency_key: crypto.randomUUID(),
+})
+assert(!finalPlacementError, `gifted furniture could not be displayed: ${finalPlacementError?.message}`)
+console.log('✓ raw inputs, manufacturing, taxed shop sale, oversell protection, furnishing, resale, gifting, and ownership transfer form one genuine three-player chain')
+
+} else {
+  console.log('✓ previously settled connected-economy chain remains owned and furnished after replay')
+}
+
+let { data: socialLifeA, error: socialLifeAError } = await consumerA.supabase.rpc('get_life_state')
+assert(!socialLifeAError, `friend state A unavailable: ${socialLifeAError?.message}`)
+if (!socialLifeA.friends.some(({ citizen_id }) => citizen_id === consumerB.playerState.citizen.id)) {
+  let request = socialLifeA.friend_requests.find(({ sender_citizen_id, recipient_citizen_id }) => sender_citizen_id === consumerA.playerState.citizen.id && recipient_citizen_id === consumerB.playerState.citizen.id)
+  if (!request) {
+    const { data, error } = await consumerA.supabase.rpc('send_friend_request', { p_recipient_citizen_id: consumerB.playerState.citizen.id, p_idempotency_key: crypto.randomUUID() })
+    assert(!error && data?.friend_request_id, `friend request failed: ${error?.message}`)
+    request = { id: data.friend_request_id }
+  }
+  const { error } = await consumerB.supabase.rpc('respond_to_friend_request', { p_request_id: request.id, p_accept: true, p_idempotency_key: crypto.randomUUID() })
+  assert(!error, `friend acceptance failed: ${error?.message}`)
+}
+const { error: privacyError } = await consumerA.supabase.rpc('set_home_access', { p_home_access: 'friends', p_idempotency_key: crypto.randomUUID() })
+assert(!privacyError, `home privacy update failed: ${privacyError?.message}`)
+const [{ data: friendVisit, error: friendVisitError }, { data: strangerVisit, error: strangerVisitError }] = await Promise.all([
+  consumerB.supabase.rpc('get_public_life_profile', { p_citizen_id: consumerA.playerState.citizen.id }),
+  manufacturer.supabase.rpc('get_public_life_profile', { p_citizen_id: consumerA.playerState.citizen.id }),
+])
+assert(!friendVisitError && friendVisit?.can_visit && Array.isArray(friendVisit.furnishings), 'friend could not visit a friends-only home')
+assert(!strangerVisitError && !strangerVisit?.can_visit && strangerVisit?.primary_home === null, 'non-friend bypassed home privacy')
+console.log('✓ mutual friendship and friends-only furnished home visits enforce privacy without exposing finances')
+
 const openCandidates = partyFounder.worldState.election?.status === 'open' ? partyFounder.worldState.election.candidates : []
 if (openCandidates.length) {
   const { error } = await partyFounder.supabase.rpc('endorse_candidate', {

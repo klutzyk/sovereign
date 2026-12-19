@@ -19,7 +19,7 @@ Sovereign is a life and society simulation first. Politics remains a deep option
 
 Each authenticated account may claim exactly one unique citizen in the Republic of Aster. Every citizen receives a basic apartment. Contextual first-day guidance points to a real job, the town shop, home customisation, people, and longer-term ambitions without requiring knowledge of taxes or elections.
 
-The first personal progression loop is complete: earn money through genuine work or business activity, buy an attainable possession or property, furnish a visible room, and see ownership and goals persist across sessions. The system-provided town shop is explicitly labelled; it is a low-population bridge toward future player-produced consumer goods, not fabricated human activity.
+The personal progression loop now connects real players: resource producers supply workshops, workshops manufacture consumer goods, player-owned shops sell them, and citizens furnish, resell or gift the resulting possessions. A finite, higher-priced system reserve remains a transparent low-population bridge and cannot replenish itself.
 
 There are no fictional citizens, candidates, votes, or presidents in multiplayer. The founding reserve and temporary charter are system institutions and are labelled as such. The local demo still contains simulated fixtures for deterministic experimentation and is visually marked as a demo world.
 
@@ -36,6 +36,12 @@ Browse homes → purchase with saved money → choose a primary residence → co
 ### Producer loop
 
 Fund a business → pay operating costs → transform or extract resources → list reserved stock → receive taxed settlement → reinvest.
+
+### Political loop
+
+### Consumer and social loop
+
+Discover player shops, compare product, price and seller, buy a persistent possession, furnish or wear it, then resell it or offer it to a friend. Home owners decide whether everyone, friends, or nobody may visit their furnished primary home.
 
 ### Political loop
 
@@ -68,6 +74,7 @@ All authoritative schedules use UTC and continue through Cron while players are 
 - Client controls submit intent and cannot establish an outcome.
 - Government authority is limited, public, scheduled, and cannot edit balances.
 - System activity is unmistakable; no fake social proof or fabricated political participation.
+- Friendships are mutual and gifts require acceptance. Blocking overrides friend requests, gifts and home access.
 - No paid advantage may create currency, resources, or political power.
 - Goals recognise genuine records such as work, shopping, housing, social participation, and business ownership; there is no artificial XP, streak, energy, or reward currency.
 - Personal goods and property are meaningful currency sinks, never implicit money creation.

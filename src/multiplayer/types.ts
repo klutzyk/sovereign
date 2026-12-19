@@ -36,7 +36,11 @@ export interface Employment {
   id: number;
   business_id: number;
   business_name: string;
+  business_type: string;
+  occupation: string;
   wage_cents: number;
+  experience_points: number;
+  career_level: number;
   started_at: string;
 }
 export interface LedgerEntry {
@@ -304,6 +308,7 @@ export interface LifeProfile {
   biography: string;
   avatar_style: "sunrise" | "forest" | "ocean" | "orchid" | "ember" | "midnight";
   show_possessions_publicly: boolean;
+  home_access: "public" | "friends" | "private";
   onboarding_dismissed: boolean;
   reputation: number;
 }
@@ -339,6 +344,8 @@ export interface PossessionCatalogItem {
 export interface OwnedPossession extends PossessionCatalogItem {
   possession_catalog_id: number;
   acquired_at: string;
+  furnished: boolean;
+  transfer_locked: boolean;
 }
 export interface HomeFurnishing {
   home_id: number;
@@ -354,6 +361,98 @@ export interface LifeGoal {
   target: string;
   complete: boolean;
 }
+export interface ConsumerRecipe {
+  id: number;
+  code: string;
+  business_type: string;
+  product_id: number;
+  product_name: string;
+  product_description: string;
+  visual_style: string;
+  output_quantity: number;
+  duration_minutes: number;
+  operating_cost_cents: number;
+  inputs: Array<{ resource_id: number; code: string; name: string; quantity: number }>;
+}
+export interface ShopListing {
+  id: number;
+  business_id: number;
+  business_name: string;
+  owner_citizen_id: number | null;
+  owner_username: string | null;
+  system_operated: boolean;
+  product_id: number;
+  product_name: string;
+  description: string;
+  category: PossessionCatalogItem["category"];
+  slot_type: string | null;
+  visual_style: string;
+  remaining_quantity: number;
+  unit_price_cents: number;
+  created_at: string;
+}
+export interface BusinessProduct {
+  business_id: number;
+  product_id: number;
+  product_name: string;
+  visual_style: string;
+  quantity: number;
+  reserved_quantity: number;
+  listings: Array<{ id: number; remaining_quantity: number; unit_price_cents: number; status: string }>;
+}
+export interface ResaleListing {
+  id: number;
+  possession_id: number;
+  seller_citizen_id: number;
+  seller_username: string;
+  product_id: number;
+  product_name: string;
+  description: string;
+  category: PossessionCatalogItem["category"];
+  slot_type: string | null;
+  visual_style: string;
+  price_cents: number;
+  created_at: string;
+}
+export interface PossessionGift {
+  id: number;
+  possession_id: number;
+  sender_citizen_id: number;
+  sender_username: string;
+  recipient_citizen_id: number;
+  recipient_username: string;
+  product_name: string;
+  visual_style: string;
+  message: string;
+  status: string;
+  created_at: string;
+}
+export interface CitizenFriend {
+  citizen_id: number;
+  username: string;
+  display_name: string;
+  avatar_style: LifeProfile["avatar_style"];
+  home_access: LifeProfile["home_access"];
+  friends_since: string;
+}
+export interface FriendRequest {
+  id: number;
+  sender_citizen_id: number;
+  sender_username: string;
+  recipient_citizen_id: number;
+  recipient_username: string;
+  status: string;
+  created_at: string;
+}
+export interface PurchaseHistoryItem {
+  kind: "shop" | "resale";
+  id: number;
+  product_name: string;
+  counterparty: string;
+  gross_cents: number;
+  tax_cents: number;
+  created_at: string;
+}
 export interface LifeState {
   profile: LifeProfile;
   home_catalog: HomeCatalogItem[];
@@ -361,18 +460,31 @@ export interface LifeState {
   shop: PossessionCatalogItem[];
   possessions: OwnedPossession[];
   furnishings: HomeFurnishing[];
+  consumer_recipes: ConsumerRecipe[];
+  shop_listings: ShopListing[];
+  business_products: BusinessProduct[];
+  resale_market: ResaleListing[];
+  gifts: PossessionGift[];
+  friends: CitizenFriend[];
+  friend_requests: FriendRequest[];
+  purchase_history: PurchaseHistoryItem[];
   goals: LifeGoal[];
 }
 export interface PublicLifeProfile {
   citizen_id: number;
   display_name: string;
   avatar_style: LifeProfile["avatar_style"];
+  home_access: LifeProfile["home_access"];
+  can_visit: boolean;
   primary_home: {
+    id: number;
     name: string;
     location: string;
     visual_style: HomeCatalogItem["visual_style"];
     prestige: number;
+    allowed_slots: string[];
   } | null;
+  furnishings: Array<{ slot_type: string; name: string; visual_style: string }> | null;
   possessions: Array<{
     name: string;
     category: PossessionCatalogItem["category"];

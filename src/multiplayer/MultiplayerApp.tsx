@@ -94,6 +94,7 @@ const resourceIcon = {
   wood: Trees,
   stone: Gem,
   iron: Anvil,
+  fibre: Sprout,
 } as const;
 
 function Panel({
@@ -292,6 +293,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
             world={world}
             society={society}
             personalContext={personalContext}
+            lifeState={lifeState}
             busy={busy}
             action={action}
             actionKey={actionKey}
@@ -1178,6 +1180,7 @@ function Life({
   const [showPossessions, setShowPossessions] = useState(
     lifeState.profile.show_possessions_publicly,
   );
+  const [homeAccess, setHomeAccess] = useState(lifeState.profile.home_access);
   const primaryHome = lifeState.homes.find((home) => home.is_primary) ?? lifeState.homes[0];
   const ownedCatalogIds = new Set(
     lifeState.possessions.map((item) => item.possession_catalog_id),
@@ -1235,6 +1238,17 @@ function Life({
             ))}
           </fieldset>
           <label className="check-row"><input type="checkbox" checked={showPossessions} onChange={(event) => setShowPossessions(event.target.checked)} /> Show my collection on my public profile</label>
+          <label>Who may visit my home
+            <select value={homeAccess} onChange={(event) => {
+              const access = event.target.value as LifeState["profile"]["home_access"];
+              setHomeAccess(access);
+              void action("set_home_access", { p_home_access: access, p_idempotency_key: actionKey() }, "Your home visit privacy has been updated.");
+            }}>
+              <option value="public">Every citizen</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
+          </label>
           <button className="button button-gold" disabled={busy}>Save my profile</button>
         </form>
       </section>
@@ -1260,10 +1274,13 @@ function Life({
               return (
                 <label key={slot}>{titleCase(slot)}
                   <select value={placed?.possession_id ?? ""} disabled={!choices.length || busy} onChange={(event) => {
-                    if (!event.target.value) return;
+                    if (!event.target.value) {
+                      if (placed) void action("unfurnish_home", { p_home_id: primaryHome.id, p_slot_type: slot, p_idempotency_key: actionKey() }, `${titleCase(slot)} cleared.`);
+                      return;
+                    }
                     void action("furnish_home", { p_home_id: primaryHome.id, p_slot_type: slot, p_citizen_possession_id: Number(event.target.value), p_idempotency_key: actionKey() }, `${titleCase(slot)} updated.`);
                   }}>
-                    <option value="">{choices.length ? "Choose an item" : "Buy an item first"}</option>
+                    <option value="">{placed ? "Remove item" : choices.length ? "Choose an item" : "Buy an item first"}</option>
                     {choices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>
@@ -1299,9 +1316,83 @@ function Life({
         </div>
       </section>
 
+      <section className="life-section player-shops">
+        <div className="section-title"><div><p>PLAYER-OWNED SHOPS</p><h2>Made and sold in Aster</h2></div><Store /></div>
+        <p className="section-intro">Compare real business stock. Your payment goes to the seller, with the displayed market tax settled automatically.</p>
+        <div className="possession-grid">
+          {lifeState.shop_listings.map((listing) => {
+            const owned = ownedCatalogIds.has(listing.product_id);
+            return <article key={listing.id} className={`possession-card item-${listing.visual_style}`}>
+              <div className="possession-picture"><Store /></div>
+              <span>{listing.system_operated ? "SYSTEM FALLBACK" : "PLAYER SHOP"} · {listing.remaining_quantity} left</span>
+              <h3>{listing.product_name}</h3><p>{listing.description}</p>
+              <small>Sold by {listing.business_name}{listing.owner_username ? ` · ${listing.owner_username}` : ""}</small>
+              <strong>{money(listing.unit_price_cents)}</strong>
+              <button className="button button-gold" disabled={owned || busy || player.account.balance_cents < listing.unit_price_cents}
+                onClick={() => { if (window.confirm(`Buy ${listing.product_name} from ${listing.business_name} for ${money(listing.unit_price_cents)}?`)) void action("buy_consumer_product", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, `${listing.product_name} is now yours.`); }}>
+                {owned ? "Owned" : player.account.balance_cents < listing.unit_price_cents ? "Not enough money" : "Buy from shop"}
+              </button>
+            </article>;
+          })}
+          {!lifeState.shop_listings.length && <Empty text="No player shop has stock right now." />}
+        </div>
+      </section>
+
+      <section className="life-section resale-shop">
+        <div className="section-title"><div><p>SECOND-HAND MARKET</p><h2>Give good things another home</h2></div><RefreshCcw /></div>
+        <div className="possession-grid">
+          {lifeState.resale_market.map((listing) => {
+            const mine = listing.seller_citizen_id === player.citizen.id;
+            const owned = ownedCatalogIds.has(listing.product_id);
+            return <article key={listing.id} className={`possession-card item-${listing.visual_style}`}>
+              <div className="possession-picture"><Package /></div><span>SECOND-HAND · {listing.seller_username}</span>
+              <h3>{listing.product_name}</h3><p>{listing.description}</p><strong>{money(listing.price_cents)}</strong>
+              {mine ? <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_resale_listing", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, "Your item is back in your collection.")}>Cancel listing</button>
+                : <button className="button button-ghost" disabled={owned || busy || player.account.balance_cents < listing.price_cents}
+                    onClick={() => { if (window.confirm(`Buy second-hand ${listing.product_name} for ${money(listing.price_cents)}?`)) void action("buy_resale_listing", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, `${listing.product_name} transferred to you.`); }}>
+                    {owned ? "Owned" : "Buy second-hand"}</button>}
+            </article>;
+          })}
+          {!lifeState.resale_market.length && <Empty text="No second-hand items are listed." />}
+        </div>
+      </section>
+
+      <section className="life-section collection-actions">
+        <div className="section-title"><div><p>YOUR COLLECTION</p><h2>Resell or share what you own</h2></div><Package /></div>
+        <p className="section-intro">Placed furniture must be removed from its room first. A pending listing or gift locks the item until it is resolved.</p>
+        <div className="collection-manage-grid">
+          {lifeState.possessions.map((item) => <details key={item.id} className={`collection-item item-${item.visual_style}`}>
+            <summary><Package size={16} /><span><strong>{item.name}</strong><small>{item.furnished ? "In your home" : item.transfer_locked ? "Transfer pending" : "Available"}</small></span></summary>
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              const price = Number(new FormData(event.currentTarget).get("price"));
+              void action("list_possession_for_resale", { p_possession_id: item.id, p_price_cents: price, p_idempotency_key: actionKey() }, `${item.name} is listed second-hand.`);
+            }}>
+              <label>Resale price (cents)<input name="price" type="number" min="100" defaultValue={Math.max(100, item.price_cents)} /></label>
+              <button className="button button-ghost" disabled={busy || item.furnished || item.transfer_locked}>List for resale</button>
+            </form>
+            <form onSubmit={(event) => {
+              event.preventDefault(); const data = new FormData(event.currentTarget);
+              void action("offer_possession_gift", { p_possession_id: item.id, p_recipient_citizen_id: Number(data.get("recipient")), p_message: String(data.get("message")), p_idempotency_key: actionKey() }, `Gift offered to your friend.`);
+            }}>
+              <label>Gift to<select name="recipient" required><option value="">Choose a friend</option>{lifeState.friends.map((friend) => <option key={friend.citizen_id} value={friend.citizen_id}>{friend.display_name}</option>)}</select></label>
+              <label>Message<input name="message" maxLength={160} placeholder="A short note" /></label>
+              <button className="button button-ghost" disabled={busy || item.furnished || item.transfer_locked || !lifeState.friends.length}>Offer gift</button>
+            </form>
+          </details>)}
+        </div>
+        <div className="gift-inbox">
+          {lifeState.gifts.filter((gift) => gift.recipient_citizen_id === player.citizen.id && gift.status === "pending").map((gift) => <article key={gift.id}>
+            <span><strong>{gift.sender_username} offered {gift.product_name}</strong><small>{gift.message || "No message included."}</small></span>
+            <div><button className="button button-gold" disabled={busy} onClick={() => void action("respond_to_possession_gift", { p_gift_id: gift.id, p_accept: true, p_idempotency_key: actionKey() }, `${gift.product_name} added to your collection.`)}>Accept</button>
+            <button className="button button-ghost" disabled={busy} onClick={() => void action("respond_to_possession_gift", { p_gift_id: gift.id, p_accept: false, p_idempotency_key: actionKey() }, "Gift declined.")}>Decline</button></div>
+          </article>)}
+        </div>
+      </section>
+
       <section className="life-section town-shop">
         <div className="section-title"><div><p>TOWN SHOP · SYSTEM PROVIDED</p><h2>Things for you and your home</h2></div><ShoppingBag /></div>
-        <p className="section-intro">These starter goods come from a clearly labelled town shop while Aster's player-made consumer economy grows.</p>
+        <p className="section-intro">Only essentials not yet made by players remain here. Player-producible goods have moved into the shops above.</p>
         <div className="possession-grid">
           {lifeState.shop.map((item) => {
             const owned = ownedCatalogIds.has(item.id);
@@ -1309,6 +1400,11 @@ function Life({
           })}
         </div>
       </section>
+
+      {!!lifeState.purchase_history.length && <section className="life-section purchase-history">
+        <div className="section-title"><div><p>PURCHASE HISTORY</p><h2>Your recent purchases</h2></div><ScrollText /></div>
+        <div className="compact-list">{lifeState.purchase_history.map((entry) => <div key={`${entry.kind}-${entry.id}`}><span><strong>{entry.product_name}</strong><small>{titleCase(entry.kind)} · {entry.counterparty} · {dateTime(entry.created_at)}</small></span><strong>{money(entry.gross_cents)}</strong></div>)}</div>
+      </section>}
 
       <section className="life-section goals-section">
         <div className="section-title"><div><p>OPTIONAL GOALS</p><h2>Choose what comes next</h2></div><span>{lifeState.goals.filter((goal) => goal.complete).length}/{lifeState.goals.length} complete</span></div>
@@ -1577,7 +1673,7 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
   );
 }
 
-function Businesses({ player, world, busy, action, actionKey }: PageProps) {
+function Businesses({ player, world, lifeState, busy, action, actionKey }: PageProps) {
   const register = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -1628,6 +1724,10 @@ function Businesses({ player, world, busy, action, actionKey }: PageProps) {
               <option value="timber">Timber company</option>
               <option value="quarry">Quarry</option>
               <option value="ironworks">Ironworks</option>
+              <option value="fibre_farm">Fibre farm</option>
+              <option value="furniture_maker">Furniture workshop</option>
+              <option value="clothier">Clothing studio</option>
+              <option value="decorator">Home decoration studio</option>
             </select>
           </label>
           <button className="button button-gold" disabled={busy}>
@@ -1648,6 +1748,9 @@ function Businesses({ player, world, busy, action, actionKey }: PageProps) {
               <BusinessCard
                 key={business.id}
                 business={business}
+                recipes={lifeState?.consumer_recipes.filter((recipe) => recipe.business_type === business.business_type) ?? []}
+                products={lifeState?.business_products.filter((product) => product.business_id === business.id) ?? []}
+                playerInventory={player.inventory}
                 busy={busy}
                 onProduce={() =>
                   action(
@@ -1672,6 +1775,21 @@ function Businesses({ player, world, busy, action, actionKey }: PageProps) {
                     `${business.name} listed stock on the exchange.`,
                   )
                 }
+                onManufacture={(recipeId) => action(
+                  "manufacture_consumer_product",
+                  { p_business_id: business.id, p_recipe_id: recipeId, p_idempotency_key: actionKey() },
+                  `${business.name} completed a consumer product run.`,
+                )}
+                onListProduct={(productId, quantity, price) => action(
+                  "list_consumer_product",
+                  { p_business_id: business.id, p_possession_catalog_id: productId, p_quantity: quantity, p_unit_price_cents: price, p_idempotency_key: actionKey() },
+                  `${business.name} opened a shop listing.`,
+                )}
+                onDeposit={(resource, quantity) => action(
+                  "transfer_resources_to_business",
+                  { p_business_id: business.id, p_resource_code: resource, p_quantity: quantity, p_idempotency_key: actionKey() },
+                  `${quantity} ${titleCase(resource)} moved into ${business.name}.`,
+                )}
               />
             ))
           ) : (
@@ -1726,11 +1844,20 @@ function Businesses({ player, world, busy, action, actionKey }: PageProps) {
 
 function BusinessCard({
   business,
+  recipes,
+  products,
+  playerInventory,
   busy,
   onProduce,
   onList,
+  onManufacture,
+  onListProduct,
+  onDeposit,
 }: {
   business: Business;
+  recipes: LifeState["consumer_recipes"];
+  products: LifeState["business_products"];
+  playerInventory: InventoryItem[];
   busy: boolean;
   onProduce: () => Promise<boolean>;
   onList: (
@@ -1738,6 +1865,9 @@ function BusinessCard({
     quantity: number,
     price: number,
   ) => Promise<boolean>;
+  onManufacture: (recipeId: number) => Promise<boolean>;
+  onListProduct: (productId: number, quantity: number, price: number) => Promise<boolean>;
+  onDeposit: (resource: string, quantity: number) => Promise<boolean>;
 }) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1773,14 +1903,29 @@ function BusinessCard({
           <dd>{dateTime(business.last_produced_at)}</dd>
         </div>
       </dl>
-      <button
-        className="button button-gold"
-        disabled={busy}
-        onClick={() => void onProduce()}
-      >
-        <Pickaxe size={14} /> Produce now
-      </button>
-      <form className="mini-listing" onSubmit={submit}>
+      <form className="mini-listing" onSubmit={(event) => {
+        event.preventDefault(); const data = new FormData(event.currentTarget);
+        void onDeposit(String(data.get("resource")), Number(data.get("quantity")));
+      }}>
+        <strong>Move your resources into this business</strong>
+        <select name="resource" required>{playerInventory.filter((item) => item.quantity - item.reserved_quantity > 0).map((item) => <option key={item.code} value={item.code}>{item.name} · {item.quantity - item.reserved_quantity} available</option>)}</select>
+        <input aria-label="Resource deposit quantity" name="quantity" type="number" min="1" defaultValue="1" required />
+        <button className="button button-ghost" disabled={busy || !playerInventory.some((item) => item.quantity - item.reserved_quantity > 0)}>Move resources</button>
+      </form>
+      {recipes.length ? <div className="consumer-recipes">
+        <strong>Manufacturing recipes</strong>
+        {recipes.map((recipe) => <article key={recipe.id}>
+          <span><b>{recipe.product_name}</b><small>{recipe.inputs.map((input) => `${input.quantity} ${input.name}`).join(" + ")} → {recipe.output_quantity} · {recipe.duration_minutes} min · {money(recipe.operating_cost_cents)}</small></span>
+          <button className="button button-gold" disabled={busy} onClick={() => void onManufacture(recipe.id)}>Make product</button>
+        </article>)}
+      </div> : <button
+          className="button button-gold"
+          disabled={busy}
+          onClick={() => void onProduce()}
+        >
+          <Pickaxe size={14} /> Produce now
+        </button>}
+      {!recipes.length && <form className="mini-listing" onSubmit={submit}>
         <strong>List business stock</strong>
         <select name="resource" required>
           {available.map((item) => (
@@ -1813,7 +1958,17 @@ function BusinessCard({
         >
           List stock
         </button>
-      </form>
+      </form>}
+      {!!products.length && <form className="mini-listing product-listing" onSubmit={(event) => {
+        event.preventDefault(); const data = new FormData(event.currentTarget);
+        void onListProduct(Number(data.get("product")), Number(data.get("quantity")), Number(data.get("price")));
+      }}>
+        <strong>Open a shop listing</strong>
+        <select name="product" required>{products.filter((product) => product.quantity - product.reserved_quantity > 0).map((product) => <option key={product.product_id} value={product.product_id}>{product.product_name} · {product.quantity - product.reserved_quantity} available</option>)}</select>
+        <div><input aria-label="Product listing quantity" name="quantity" type="number" min="1" defaultValue="1" required />
+        <input aria-label="Product unit price cents" name="price" type="number" min="100" defaultValue="25000" required /></div>
+        <button className="button button-ghost" disabled={busy || !products.some((product) => product.quantity - product.reserved_quantity > 0)}>List in shop</button>
+      </form>}
     </article>
   );
 }
@@ -1847,13 +2002,13 @@ function Employment({ player, world, busy, action, actionKey }: PageProps) {
           </div>
           <div>
             <span className="eyebrow">ACTIVE CONTRACT</span>
-            <h2>{player.employment.business_name}</h2>
-            <p>Employed since {dateTime(player.employment.started_at)}</p>
+            <h2>{player.employment.occupation}</h2>
+            <p>{player.employment.business_name} · Level {player.employment.career_level} · {player.employment.experience_points} experience</p>
           </div>
           <div className="job-pay">
             <span>GROSS SHIFT WAGE</span>
             <strong>{money(player.employment.wage_cents)}</strong>
-            <small>employer funded</small>
+            <small>employer funded · promotion at 50 / 150 experience</small>
           </div>
           <div className="button-stack">
             <button
@@ -1979,6 +2134,7 @@ function Society({
   player,
   society,
   personalContext,
+  lifeState,
   busy,
   action,
   actionKey,
@@ -2094,8 +2250,23 @@ function Society({
           busy={busy}
           action={action}
           actionKey={actionKey}
+          friends={lifeState?.friends ?? []}
+          requests={lifeState?.friend_requests ?? []}
         />
       </div>
+      <Panel className="friends-panel">
+        <div className="section-title"><div><p>FRIENDSHIPS</p><h2>Your people</h2></div><span>{lifeState?.friends.length ?? 0} friends</span></div>
+        <div className="friend-grid">
+          {lifeState?.friends.map((friend) => <article key={friend.citizen_id}><span className={`avatar small avatar-${friend.avatar_style}`}>{friend.username.slice(0, 2).toUpperCase()}</span><span><strong>{friend.display_name}</strong><small>Friends since {dateTime(friend.friends_since)}</small></span></article>)}
+          {!lifeState?.friends.length && <Empty text="Friendships begin with a request to another real citizen." />}
+        </div>
+        <div className="friend-requests">
+          {lifeState?.friend_requests.filter((request) => request.recipient_citizen_id === player.citizen.id).map((request) => <article key={request.id}><span><strong>{request.sender_username}</strong><small>Would like to be friends</small></span><div>
+            <button className="button button-gold" disabled={busy} onClick={() => void action("respond_to_friend_request", { p_request_id: request.id, p_accept: true, p_idempotency_key: actionKey() }, `You and ${request.sender_username} are now friends.`)}>Accept</button>
+            <button className="button button-ghost" disabled={busy} onClick={() => void action("respond_to_friend_request", { p_request_id: request.id, p_accept: false, p_idempotency_key: actionKey() }, "Friend request declined.")}>Decline</button>
+          </div></article>)}
+        </div>
+      </Panel>
       <Panel>
         <div className="section-title">
           <div>
@@ -2296,6 +2467,8 @@ function CitizenProfile({
   busy,
   action,
   actionKey,
+  friends,
+  requests,
 }: {
   citizen: PublicCitizen | undefined;
   ownId: number;
@@ -2303,6 +2476,8 @@ function CitizenProfile({
   busy: boolean;
   action: PageProps["action"];
   actionKey: () => string;
+  friends: LifeState["friends"];
+  requests: LifeState["friend_requests"];
 }) {
   const client = requireSupabase();
   const [lifeProfile, setLifeProfile] = useState<PublicLifeProfile | null>(null);
@@ -2338,6 +2513,8 @@ function CitizenProfile({
     );
   };
   const blocked = blockedIds.includes(citizen.id);
+  const friendship = friends.find((friend) => friend.citizen_id === citizen.id);
+  const pendingRequest = requests.find((request) => request.sender_citizen_id === citizen.id || request.recipient_citizen_id === citizen.id);
   return (
     <Panel className="public-profile">
       <div className="profile-banner">
@@ -2373,6 +2550,10 @@ function CitizenProfile({
           </button>
         )}
       </div>
+      {citizen.id !== ownId && <div className="profile-social-actions">
+        {friendship ? <button className="button button-ghost" disabled={busy} onClick={() => void action("remove_friend", { p_citizen_id: citizen.id, p_idempotency_key: actionKey() }, `${citizen.username} was removed from your friends.`)}>Remove friend</button>
+          : <button className="button button-gold" disabled={busy || blocked || Boolean(pendingRequest)} onClick={() => void action("send_friend_request", { p_recipient_citizen_id: citizen.id, p_idempotency_key: actionKey() }, `Friend request sent to ${citizen.username}.`)}>{pendingRequest ? "Request pending" : "Add friend"}</button>}
+      </div>}
       <p className="profile-bio">
         {citizen.biography || "This citizen has not written a biography yet."}
       </p>
@@ -2426,6 +2607,17 @@ function CitizenProfile({
           )}
         </div>
       )}
+      {lifeProfile?.can_visit && lifeProfile.primary_home && <div className="visited-home">
+        <strong>Visit {lifeProfile.primary_home.name}</strong>
+        <div className={`room-scene room-${lifeProfile.primary_home.visual_style}`}>
+          <div className="room-window"><i /></div><div className="room-rug" />
+          {lifeProfile.primary_home.allowed_slots.map((slot) => {
+            const placed = lifeProfile.furnishings?.find((item) => item.slot_type === slot);
+            return <div key={slot} className={`room-item room-slot-${slot} ${placed ? `item-${placed.visual_style}` : "empty"}`}><span>{placed?.name ?? titleCase(slot)}</span></div>;
+          })}
+        </div>
+      </div>}
+      {lifeProfile && !lifeProfile.can_visit && citizen.id !== ownId && <small className="privacy-note">This home is open to {lifeProfile.home_access === "friends" ? "friends only" : "nobody right now"}.</small>}
       <div className="achievements">
         <strong>Accomplishments</strong>
         {citizen.achievements.map((achievement) => (

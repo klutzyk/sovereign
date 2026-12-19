@@ -21,6 +21,8 @@ Email/password Auth is used. Production should keep email confirmation enabled a
 
 The current project has leaked-password protection disabled according to the security advisor. Enable it under Authentication password security when the project plan supports the feature. This is manual project configuration, not a database migration.
 
+Milestone 6 adds browser-callable action RPCs for manufacturing, shop listing and purchase, resale, gifts, friendship and home privacy. Their `SECURITY DEFINER` advisor findings are intentional API-surface warnings: each function authenticates through `private.current_citizen_id`, applies caller-scoped idempotency and rate limits, validates ownership and blocking, locks authoritative rows and has explicit authenticated-only grants. Private helpers remain non-executable.
+
 The `private.action_requests` and `private.action_rate_limits` control tables deliberately sit outside the exposed API schema. Browser roles have no table privileges; only reviewed definer-rights action functions use them. Supabase's broad-schema scanner may still flag their lack of RLS, so treat any future exposure or grant as a release blocker.
 
 ## Environment

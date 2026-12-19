@@ -33,6 +33,7 @@ Versioned migrations under `supabase/migrations` define:
 - Time and history: `simulation_ticks`, `world_events`.
 - Society: `citizen_achievements`, `political_parties`, memberships, endorsements, public statements, comments, reactions, reports, and citizen blocks.
 - Personal life: fixed `home_catalog` and `possession_catalog` records plus citizen-owned homes, possessions, primary residence, room furnishings, profile privacy and onboarding state.
+- Connected economy: normalized consumer recipes and inputs, locked business product stock, shop listings and sales, second-hand listings, consent-based gifts, friendships and home-access rules.
 - Public spending: `government_payments` and `essential_subsidy_usage`, tied to ledger transactions and UTC benefit windows.
 - Private control records: action idempotency and rate-limit tables in the non-exposed `private` schema.
 
@@ -41,6 +42,8 @@ Public tables deny mutation to browser roles. Narrow `SECURITY DEFINER` action f
 `get_society_state`, `get_personal_context`, `get_life_state`, and `get_public_life_profile` are deliberate exceptions to the invoker-read rule. They relate public profiles, employment, caller-owned activity, blocks, party controls, program eligibility, personal ownership, and public lifestyle presentation while the underlying records remain private under RLS. They use definer rights, an empty search path, authenticated-only execution and fixed projections that exclude user IDs, email, other players' balances, purchase transactions, inventories and private ledgers. Public possession projection additionally honours each citizen's explicit privacy setting.
 
 Life purchases use narrow action RPCs. They lock the citizen and treasury accounts in a stable order, validate fixed active catalogue records, reject duplicate ownership and insufficient funds, then write an exactly balanced citizen-to-treasury ledger transaction before recording ownership. Primary-home and furnishing actions prove ownership inside the same transaction. Caller-scoped idempotency and rate limits protect every mutation.
+
+Player shop and resale settlement extend the same pattern: lock listing, stock or possession, and all accounts in stable order; validate ownership, availability and funds; write balanced buyer, seller and treasury entries; then change the canonical possession owner. Open resale listings and pending gifts exclude furnishing, and furnishing rejects either transfer state. Browser roles never mutate these tables directly.
 
 The deferred ledger trigger runs with definer rights so it reconciles the complete transaction rather than the caller's RLS-visible subset. Signed-in users receive schema resolution plus execute permission only for the identity lookup helper; all simulation and settlement helpers remain non-executable.
 

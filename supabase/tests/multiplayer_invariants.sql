@@ -78,6 +78,35 @@ begin
     join public.home_catalog hc on hc.id=ch.home_catalog_id
     where ch.citizen_id<>cp.citizen_id or pc.slot_type<>hf.slot_type or not (hf.slot_type=any(hc.allowed_slots))
   ) then raise exception 'invalid or cross-owner home furnishing detected'; end if;
+  if exists (
+    select business_id,possession_catalog_id from public.business_product_stock
+    where quantity<0 or reserved_quantity<0 or reserved_quantity>quantity
+  ) then raise exception 'invalid business product stock detected'; end if;
+  if exists (
+    select bps.business_id,bps.possession_catalog_id
+    from public.business_product_stock bps
+    left join public.shop_listings sl on sl.business_id=bps.business_id
+      and sl.possession_catalog_id=bps.possession_catalog_id and sl.status='open'
+    group by bps.business_id,bps.possession_catalog_id,bps.reserved_quantity
+    having coalesce(sum(sl.remaining_quantity),0)<>bps.reserved_quantity
+  ) then raise exception 'shop listing reservation does not match product stock'; end if;
+  if exists (
+    select rl.id from public.resale_listings rl
+    join public.citizen_possessions cp on cp.id=rl.possession_id
+    where rl.status='open' and (cp.citizen_id<>rl.seller_citizen_id
+      or exists(select 1 from public.home_furnishings hf where hf.citizen_possession_id=rl.possession_id)
+      or exists(select 1 from public.possession_gifts pg where pg.possession_id=rl.possession_id and pg.status='pending'))
+  ) then raise exception 'open resale listing has incompatible ownership state'; end if;
+  if exists (
+    select pg.id from public.possession_gifts pg
+    join public.citizen_possessions cp on cp.id=pg.possession_id
+    where pg.status='pending' and (cp.citizen_id<>pg.sender_citizen_id
+      or exists(select 1 from public.home_furnishings hf where hf.citizen_possession_id=pg.possession_id)
+      or exists(select 1 from public.resale_listings rl where rl.possession_id=pg.possession_id and rl.status='open'))
+  ) then raise exception 'pending gift has incompatible ownership state'; end if;
+  if exists (select 1 from public.citizen_friendships where citizen_low_id>=citizen_high_id) then
+    raise exception 'friendship ordering invariant failed';
+  end if;
 end $$;
 
 select 'multiplayer invariants passed' as result;

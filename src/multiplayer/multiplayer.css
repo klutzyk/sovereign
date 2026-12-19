@@ -201,6 +201,15 @@
   .inline-form .button,.policy-form .button { grid-column: auto; }
   .order-list > button { grid-template-columns: 37px 1fr; }
   .order-list > button > span:last-child { grid-column: 2; text-align: left; }
+  .current-job .job-pay,.current-job .button-stack { grid-column: 1/-1; }
+  .jobs-table .job-row { grid-template-columns: 1fr 1fr; }
+  .jobs-table .job-row > span { display: block; }
+  .jobs-table .job-row .company-cell { display: flex; grid-column: 1/-1; }
+  .jobs-table .job-row > span:nth-child(2) { display: none; }
+  .jobs-table .job-row > span:nth-child(3)::before,.jobs-table .job-row > span:nth-child(4)::before { display: block; margin-bottom: 3px; color: var(--muted); font-size: .56rem; letter-spacing: .08em; text-transform: uppercase; }
+  .jobs-table .job-row > span:nth-child(3)::before { content: "Vacancies"; }
+  .jobs-table .job-row > span:nth-child(4)::before { content: "Wage"; }
+  .jobs-table .job-row .button { grid-column: 1/-1; }
 }
 
 /* Living society */
@@ -352,4 +361,133 @@
 @media (min-width: 561px) and (max-width: 800px) {
   .multiplayer-shell .sidebar,.multiplayer-shell .sidebar.sidebar-open { top: 64px; width: auto; margin: 64px 8px 0; }
   .multiplayer-shell .content { padding-top: 20px; padding-bottom: 32px; }
+}
+.player-shops,
+.resale-shop,
+.collection-actions,
+.purchase-history,
+.friends-panel {
+  overflow: hidden;
+}
+
+.player-shops .possession-card > small,
+.resale-shop .possession-card > small {
+  min-height: 2.4em;
+  color: var(--muted);
+}
+
+.collection-manage-grid,
+.friend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.collection-item,
+.friend-grid article,
+.gift-inbox article,
+.friend-requests article {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+}
+
+.collection-item summary,
+.friend-grid article,
+.gift-inbox article,
+.friend-requests article {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem;
+}
+
+.collection-item summary {
+  cursor: pointer;
+}
+
+.collection-item summary span,
+.friend-grid article > span:last-child,
+.gift-inbox article > span,
+.friend-requests article > span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.collection-item form {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0 0.8rem 0.8rem;
+}
+
+.gift-inbox,
+.friend-requests {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}
+
+.gift-inbox article,
+.friend-requests article {
+  justify-content: space-between;
+}
+
+.gift-inbox article > div,
+.friend-requests article > div,
+.profile-social-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.consumer-recipes {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.85rem 0;
+}
+
+.consumer-recipes > article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+}
+
+.consumer-recipes > article > span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.visited-home {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.visited-home .room-scene {
+  min-height: 260px;
+}
+
+.privacy-note {
+  display: block;
+  margin-top: 0.8rem;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .gift-inbox article,
+  .friend-requests article,
+  .consumer-recipes > article {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .collection-manage-grid,
+  .friend-grid {
+    grid-template-columns: 1fr;
+  }
 }
