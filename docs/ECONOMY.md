@@ -41,6 +41,14 @@ Welfare is available once per UTC day to citizens whose wellbeing is at or below
 
 Food subsidy is applied automatically at market settlement to at most five food units per citizen per UTC day. The subsidisable price is capped at 10 SC per unit and the policy rate is capped at 50%. The buyer pays gross price less subsidy, the seller still receives after-tax proceeds, and the treasury receives tax less subsidy. If the treasury cannot fund the subsidy, the purchase may continue at full price; balances never go negative and no currency is created.
 
+## Homes and personal goods
+
+Every citizen receives the basic Starter Apartment at no charge. Better homes are deliberate savings goals paid to the treasury: Garden Cottage 2,500 SC, Family Home 8,000 SC, Hilltop Villa 24,000 SC, and Aster Mansion 75,000 SC. The cottage is attainable from the 15,000 SC founding grant or ordinary work, the family home represents sustained progress, and the two prestige homes require longer-term earnings or successful enterprise. Existing balances and wages were left unchanged.
+
+The initial town shop contains nine fixed furniture, decoration, clothing, accessory, and collectible items priced from 18 SC to 120 SC. These accessible purchases make the first earned wage visibly useful without trivialising housing. The shop is explicitly system-provided during the low-population phase; purchases move money from the citizen to the national treasury and do not create money or industrial resources. Duplicate ownership is rejected.
+
+Homes have a fixed set of furnishing slots. Furnishing changes ownership presentation only: it neither creates goods nor grants passive income. The catalogue is intentionally small so a future migration can connect consumer-good recipes and player sellers without replacing the ownership model.
+
 ## Verification invariants
 
-`supabase/tests/multiplayer_invariants.sql` also rejects duplicate benefits, malformed government transfers, subsidy amounts outside their trade gross, and daily subsidy-cap violations. `scripts/multiplayer-smoke.mjs` checks anonymous denial and, with three confirmed test accounts, genuine social interaction plus concurrent purchase and idempotency behavior.
+`supabase/tests/multiplayer_invariants.sql` also rejects duplicate benefits, malformed government transfers, subsidy amounts outside their trade gross, daily subsidy-cap violations, multiple primary homes, unbacked paid homes, and cross-owner or invalid-slot furnishings. `scripts/multiplayer-smoke.mjs` checks anonymous denial and, with three confirmed test accounts, genuine social interaction plus home and personal-item affordability, persistence, concurrency, ownership, privacy, and idempotency behavior.

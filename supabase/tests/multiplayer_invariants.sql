@@ -61,6 +61,23 @@ begin
     join public.government_institutions gi on gi.nation_id=(select c.nation_id from public.citizens c where c.id=esu.citizen_id)
     where esu.subsidized_quantity>gi.food_subsidy_daily_unit_limit or esu.subsidy_cents<0
   ) then raise exception 'essential subsidy daily cap exceeded'; end if;
+  if exists (
+    select c.id from public.citizens c left join public.citizen_homes ch on ch.citizen_id=c.id and ch.is_primary
+    where c.status='active' group by c.id having count(ch.id)<>1
+  ) then raise exception 'active citizen without exactly one primary home detected'; end if;
+  if exists (
+    select ch.id from public.citizen_homes ch join public.home_catalog hc on hc.id=ch.home_catalog_id
+    where (hc.price_cents=0 and ch.purchase_transaction_id is not null)
+       or (hc.price_cents>0 and ch.purchase_transaction_id is null)
+  ) then raise exception 'home deed has an invalid purchase transaction shape'; end if;
+  if exists (
+    select hf.citizen_home_id,hf.slot_type from public.home_furnishings hf
+    join public.citizen_homes ch on ch.id=hf.citizen_home_id
+    join public.citizen_possessions cp on cp.id=hf.citizen_possession_id
+    join public.possession_catalog pc on pc.id=cp.possession_catalog_id
+    join public.home_catalog hc on hc.id=ch.home_catalog_id
+    where ch.citizen_id<>cp.citizen_id or pc.slot_type<>hf.slot_type or not (hf.slot_type=any(hc.allowed_slots))
+  ) then raise exception 'invalid or cross-owner home furnishing detected'; end if;
 end $$;
 
 select 'multiplayer invariants passed' as result;

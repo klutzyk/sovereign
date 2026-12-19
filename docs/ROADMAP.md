@@ -27,7 +27,18 @@ Milestone 2.1 completed the exit gate with reusable confirmed QA identities, the
 - Consequential personal activity summaries and richer national stories linked to their relevant destinations.
 - Genuine three-account QA for social interaction, concurrency and permissions, plus authenticated-role rollback verification for government settlement.
 
-## Milestone 4.2 — Society operations and depth
+## Milestone 5 — Build a life (complete vertical slice)
+
+- Five-destination life-sim navigation, player-centred home, plain-language actions, and optional contextual first-day guidance.
+- Persistent display name, avatar, biography, privacy, home, possessions, achievements, reputation, work, business and affiliation presentation.
+- A free starter apartment, four aspirational homes, server-authoritative purchases, primary-residence selection and a lightweight furnished room.
+- Nine system-labelled personal goods, permanent ownership, privacy-aware public collections and genuine record-derived goals.
+- Balanced citizen-to-treasury transactions, stable account locking, affordability and ownership checks, idempotency, rate limits, RLS and explicit grants.
+- Three-account live verification for persistence, concurrent purchase safety, unauthorized changes, public projection and existing multiplayer compatibility.
+
+Next deepen the life loop with player-produced consumer goods, gifting/resale, more expressive avatar and clothing choices, social relationships, location-aware property supply, and a dedicated fresh-account browser fixture. Keep government as a powerful optional ambition beneath the approachable life experience.
+
+## Milestone 5.1 — Society operations and depth
 
 - Dedicated staging world/test-data lifecycle for destructive election and concurrency scenarios.
 - Negotiated jobs, applications, hiring decisions, recurring payroll, layoffs, and unions.
@@ -35,10 +46,10 @@ Milestone 2.1 completed the exit gate with reusable confirmed QA identities, the
 - Multi-input production, tools, construction, logistics, business failure, loans, equity, and bankruptcy.
 - President-facing public announcements and configurable welfare eligibility/cap proposals.
 
-## Milestone 4 — Constitutional government
+## Milestone 6 — Constitutional government
 
 Parties, configurable offices, budgets, broader binding legislation, constitutions, courts, contracts, journalism, moderation, and durable archives.
 
-## Milestone 5 — A world of nations
+## Milestone 7 — A world of nations
 
 Migration, citizenship, multiple currencies, trade agreements, tariffs, diplomacy, national founding and collapse, and long-horizon history.

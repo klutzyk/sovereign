@@ -20,6 +20,7 @@ import {
   Flag,
   Gavel,
   Gem,
+  House,
   Landmark,
   LayoutDashboard,
   LogOut,
@@ -33,6 +34,7 @@ import {
   ScrollText,
   ShieldCheck,
   ShoppingBasket,
+  ShoppingBag,
   Sprout,
   Store,
   Trees,
@@ -48,10 +50,12 @@ import type {
   InventoryItem,
   MarketOrder,
   PersonalContext,
+  LifeState,
   PlayerState,
   PoliticalParty,
   Proposal,
   PublicCitizen,
+  PublicLifeProfile,
   PublicStatement,
   SocietyState,
   WorldBusiness,
@@ -67,16 +71,15 @@ type Page =
   | "marketplace"
   | "government"
   | "news"
+  | "activities"
+  | "life"
   | "account";
 const navItems: Array<{ page: Page; label: string; icon: typeof Map }> = [
   { page: "overview", label: "Home", icon: LayoutDashboard },
-  { page: "world", label: "World", icon: Map },
-  { page: "society", label: "Society", icon: CircleUserRound },
-  { page: "employment", label: "Work", icon: BriefcaseBusiness },
-  { page: "businesses", label: "Enterprises", icon: Building2 },
-  { page: "marketplace", label: "Market", icon: Store },
-  { page: "government", label: "Politics", icon: Landmark },
-  { page: "news", label: "Stories", icon: Newspaper },
+  { page: "world", label: "Town", icon: Map },
+  { page: "activities", label: "Activities", icon: BriefcaseBusiness },
+  { page: "society", label: "People", icon: CircleUserRound },
+  { page: "life", label: "My Life", icon: House },
 ];
 const money = (cents: number) =>
   `${(cents / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SC`;
@@ -134,6 +137,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
   const [society, setSociety] = useState<SocietyState | null>(null);
   const [personalContext, setPersonalContext] =
     useState<PersonalContext | null>(null);
+  const [lifeState, setLifeState] = useState<LifeState | null>(null);
   const [activitySince] = useState(
     () =>
       window.localStorage.getItem("sovereign:last-seen") ??
@@ -161,11 +165,13 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       { data: worldData, error: worldError },
       { data: societyData, error: societyError },
       { data: contextData, error: contextError },
+      { data: lifeData, error: lifeError },
     ] = await Promise.all([
       client.rpc("get_player_state"),
       client.rpc("get_world_state"),
       client.rpc("get_society_state"),
       client.rpc("get_personal_context", { p_since: activitySince }),
+      client.rpc("get_life_state"),
     ]);
     if (playerError) {
       setNotice({ message: playerError.message, error: true });
@@ -189,6 +195,9 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
     }
     if (nextPlayer && contextError)
       setNotice({ message: contextError.message, error: true });
+    if (nextPlayer && !lifeError) setLifeState(lifeData as LifeState);
+    if (nextPlayer && lifeError)
+      setNotice({ message: lifeError.message, error: true });
     setLoading(false);
   }, [activitySince, client, session]);
 
@@ -203,6 +212,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       setWorld(null);
       setSociety(null);
       setPersonalContext(null);
+      setLifeState(null);
     });
     return () => data.subscription.unsubscribe();
   }, [client]);
@@ -243,7 +253,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
           action(
             "onboard_citizen",
             { p_username: username, p_idempotency_key: actionKey() },
-            "Your citizenship has been ratified.",
+            "Your character is ready. Welcome to Aster.",
           )
         }
         onLogout={() => client.auth.signOut()}
@@ -259,6 +269,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       world,
       society,
       personalContext,
+      lifeState,
       busy,
       action,
       actionKey,
@@ -266,6 +277,14 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
     switch (page) {
       case "overview":
         return <Overview {...shared} navigate={setPage} refresh={refresh} />;
+      case "activities":
+        return <Activities {...shared} navigate={setPage} />;
+      case "life":
+        return lifeState ? (
+          <Life {...shared} lifeState={lifeState} navigate={setPage} />
+        ) : (
+          <LoadingScreen message="Opening your home…" />
+        );
       case "society":
         return society ? (
           <Society
@@ -312,7 +331,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
           </div>
           <div>
             <strong>SOVEREIGN</strong>
-            <span>PERSISTENT SOCIETY</span>
+            <span>A LIVING WORLD</span>
           </div>
         </div>
         <div className="world-status">
@@ -428,6 +447,7 @@ type PageProps = {
   world: WorldState;
   society?: SocietyState | null;
   personalContext?: PersonalContext | null;
+  lifeState?: LifeState | null;
   busy: boolean;
   action: (
     name: string,
@@ -488,7 +508,7 @@ function AuthScreen({ onOpenDemo }: { onOpenDemo: () => void }) {
           </div>
           <div>
             <strong>SOVEREIGN</strong>
-            <span>PERSISTENT SOCIETY</span>
+            <span>A LIVING WORLD</span>
           </div>
         </div>
         <div>
@@ -621,7 +641,7 @@ function OnboardingScreen({
           authenticated account.
         </p>
         <label>
-          Citizen name
+          Character name
           <input
             name="username"
             minLength={3}
@@ -633,14 +653,14 @@ function OnboardingScreen({
           />
         </label>
         <div className="grant-summary">
-          <span>FOUNDING GRANT</span>
+          <span>STARTING MONEY</span>
           <strong>15,000.00 SC</strong>
           <small>
             Plus starter food, wood, stone, and iron from the founding reserve.
           </small>
         </div>
         <button className="button button-gold" disabled={busy}>
-          {busy ? "Ratifying…" : "Ratify citizenship"}
+          {busy ? "Creating…" : "Create my character"}
         </button>
         <button type="button" className="text-link" onClick={onLogout}>
           Sign out {email}
@@ -654,6 +674,7 @@ function Overview({
   player,
   world,
   personalContext,
+  lifeState,
   navigate,
   refresh,
   busy,
@@ -663,11 +684,12 @@ function Overview({
   navigate: (page: Page) => void;
   refresh: () => Promise<void>;
 }) {
-  const food = player.inventory.find((item) => item.code === "food");
-  const wood = player.inventory.find((item) => item.code === "wood");
   const latest = world.events[0];
+  const primaryHome = lifeState?.homes.find((home) => home.is_primary);
+  const nextGoal = lifeState?.goals.find((goal) => !goal.complete);
+  const displayName = lifeState?.profile.display_name ?? player.citizen.username;
   const activityPage = (target: string): Page =>
-    ["employment", "government", "marketplace", "businesses", "society", "news"].includes(target)
+    ["employment", "government", "marketplace", "businesses", "society", "news", "life"].includes(target)
       ? (target as Page)
       : "news";
   return (
@@ -678,8 +700,8 @@ function Overview({
           <h1>
             Welcome home,
             <br />
-            <em className={player.citizen.username.length > 14 ? "long-name" : undefined}>
-              {player.citizen.username}.
+            <em className={displayName.length > 14 ? "long-name" : undefined}>
+              {displayName}.
             </em>
           </h1>
           <p>Citizen of {player.nation.name}</p>
@@ -710,53 +732,46 @@ function Overview({
           <button onClick={() => navigate("account")}>
             <WalletCards />
             <strong>{money(player.account.balance_cents)}</strong>
-            <span>Your purse</span>
+            <span>Your money</span>
           </button>
-          <button onClick={() => navigate("marketplace")}>
-            <Wheat />
-            <strong>{food?.quantity ?? 0}</strong>
-            <span>Food</span>
+          <button onClick={() => navigate("life")}>
+            <House />
+            <strong>{primaryHome?.name ?? "Starter Apartment"}</strong>
+            <span>Your home</span>
           </button>
-          <button onClick={() => navigate("marketplace")}>
-            <Trees />
-            <strong>{wood?.quantity ?? 0}</strong>
-            <span>Timber</span>
+          <button onClick={() => navigate("employment")}>
+            <BriefcaseBusiness />
+            <strong>{player.employment?.business_name ?? "Looking"}</strong>
+            <span>Work</span>
           </button>
           <button onClick={() => navigate("account")}>
             <ShieldCheck />
             <strong>{player.citizen.reputation}</strong>
-            <span>Standing</span>
+            <span>Reputation</span>
           </button>
         </div>
       </section>
       <section className="story-event">
         <div className="story-portrait">
-          <Landmark />
-          <span>The people's assembly</span>
+          <House />
+          <span>Your place in Aster</span>
         </div>
         <div className="story-body">
-          <span className="story-kicker">
-            {latest?.category ?? "National life"}
-          </span>
-          <h2>
-            {latest?.headline ?? "The founding nation awaits its first chapter"}
-          </h2>
-          <p>
-            {latest?.body ??
-              "Meet your neighbours, enter the economy, and help decide what Aster becomes."}
-          </p>
+          <span className="story-kicker">MY NEXT STEP</span>
+          <h2>{nextGoal?.title ?? "You are building a life of your own"}</h2>
+          <p>{nextGoal?.detail ?? `${primaryHome?.name ?? "Your home"}, your work and your collection are all saved in this shared world.`}</p>
           <div>
             <button
               className="button button-gold"
-              onClick={() => navigate("government")}
+              onClick={() => navigate((nextGoal?.target as Page) ?? "life")}
             >
-              <Vote size={18} /> Join the debate
+              <ChevronRight size={18} /> Continue goal
             </button>
             <button
               className="button button-ghost"
-              onClick={() => navigate("news")}
+              onClick={() => navigate("life")}
             >
-              <ScrollText size={18} /> Read the story
+              <House size={18} /> Open My Life
             </button>
           </div>
         </div>
@@ -804,10 +819,10 @@ function Overview({
               <Pickaxe />
             </span>
             <strong>
-              {player.employment ? "Work your shift" : "Find a livelihood"}
+              {player.employment ? "Work your shift" : "Get a job"}
             </strong>
             <small>
-              {player.employment?.business_name ?? "Genuine vacancies await"}
+              {player.employment?.business_name ?? "See who is hiring"}
             </small>
             <ChevronRight />
           </button>
@@ -820,51 +835,44 @@ function Overview({
             </span>
             <strong>
               {player.businesses.length
-                ? "Run your enterprise"
+                ? "Run your business"
                 : "Start a business"}
             </strong>
             <small>
               {player.businesses.length
-                ? `${player.businesses.length} enterprise${player.businesses.length === 1 ? "" : "s"}`
+                ? `${player.businesses.length} business${player.businesses.length === 1 ? "" : "es"}`
                 : "Build, hire and grow"}
             </small>
             <ChevronRight />
           </button>
           <button
             className="quest quest-market"
-            onClick={() => navigate("marketplace")}
+            onClick={() => navigate("life")}
           >
             <span>
               <ShoppingBasket />
             </span>
-            <strong>Visit the market</strong>
-            <small>
-              {world.market_orders.length} live order
-              {world.market_orders.length === 1 ? "" : "s"}
-            </small>
+            <strong>Go shopping</strong>
+            <small>Find furniture, keepsakes and essentials</small>
             <ChevronRight />
           </button>
           <button
             className="quest quest-politics"
-            onClick={() => navigate("government")}
+            onClick={() => navigate("society")}
           >
             <span>
-              <Landmark />
+              <CircleUserRound />
             </span>
-            <strong>Shape the republic</strong>
-            <small>
-              {world.election
-                ? `${world.election.candidates.length} candidates`
-                : "Review national policy"}
-            </small>
+            <strong>Meet people</strong>
+            <small>{world.citizen_count} real citizens share Aster</small>
             <ChevronRight />
           </button>
         </div>
       </section>
       <details className="deep-dive">
         <summary>
-          Open your detailed record{" "}
-          <span>Ledger, inventory and server activity</span>
+          Open My activity{" "}
+          <span>Money, inventory and recent actions</span>
         </summary>
         <div className="overview-grid">
           <Panel>
@@ -1088,6 +1096,226 @@ function ActionRow({
 }
 function Empty({ text }: { text: string }) {
   return <div className="empty-state">{text}</div>;
+}
+
+function Activities({
+  player,
+  world,
+  navigate,
+}: PageProps & { navigate: (page: Page) => void }) {
+  const activities: Array<{
+    page: Page;
+    title: string;
+    detail: string;
+    action: string;
+    icon: typeof Map;
+  }> = [
+    {
+      page: "employment",
+      title: "Jobs",
+      detail: player.employment
+        ? `You work at ${player.employment.business_name}.`
+        : "Find a real vacancy and earn your first wage.",
+      action: player.employment ? "Go to work" : "Get a job",
+      icon: BriefcaseBusiness,
+    },
+    {
+      page: "businesses",
+      title: "Businesses",
+      detail: player.businesses.length
+        ? `You run ${player.businesses.length} business${player.businesses.length === 1 ? "" : "es"}.`
+        : "Save, claim a suitable plot and start producing.",
+      action: player.businesses.length ? "Manage business" : "Start a business",
+      icon: Building2,
+    },
+    {
+      page: "marketplace",
+      title: "Resource market",
+      detail: `${world.market_orders.length} live order${world.market_orders.length === 1 ? "" : "s"} from players and the labelled founding reserve.`,
+      action: "Trade resources",
+      icon: Store,
+    },
+    {
+      page: "government",
+      title: "Town Hall",
+      detail: "Elections and proposed laws are here when you want a civic path.",
+      action: "Visit Town Hall",
+      icon: Landmark,
+    },
+  ];
+  return (
+    <div className="page-stack activities-page">
+      <Header
+        eyebrow="Choose your day"
+        title="Activities"
+        detail="Earn money, build something, trade with other players or take part in town life."
+      />
+      <div className="activity-choice-grid">
+        {activities.map(({ page, title, detail, action: actionLabel, icon: Icon }) => (
+          <button key={page} className={`activity-choice activity-${page}`} onClick={() => navigate(page)}>
+            <span><Icon /></span>
+            <strong>{title}</strong>
+            <small>{detail}</small>
+            <b>{actionLabel} <ChevronRight size={15} /></b>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Life({
+  player,
+  lifeState,
+  busy,
+  action,
+  actionKey,
+  navigate,
+}: PageProps & { lifeState: LifeState; navigate: (page: Page) => void }) {
+  const [displayName, setDisplayName] = useState(lifeState.profile.display_name);
+  const [biography, setBiography] = useState(lifeState.profile.biography ?? "");
+  const [avatarStyle, setAvatarStyle] = useState(lifeState.profile.avatar_style);
+  const [showPossessions, setShowPossessions] = useState(
+    lifeState.profile.show_possessions_publicly,
+  );
+  const primaryHome = lifeState.homes.find((home) => home.is_primary) ?? lifeState.homes[0];
+  const ownedCatalogIds = new Set(
+    lifeState.possessions.map((item) => item.possession_catalog_id),
+  );
+  const homeCatalogIds = new Set(lifeState.homes.map((home) => home.home_catalog_id));
+  const initials = displayName.slice(0, 2).toUpperCase();
+  const saveProfile = (dismissed = lifeState.profile.onboarding_dismissed) =>
+    action(
+      "update_life_profile",
+      {
+        p_display_name: displayName,
+        p_biography: biography,
+        p_avatar_style: avatarStyle,
+        p_show_possessions_publicly: showPossessions,
+        p_onboarding_dismissed: dismissed,
+        p_idempotency_key: actionKey(),
+      },
+      dismissed ? "Your profile has been saved." : "Your look has been saved.",
+    );
+  return (
+    <div className="page-stack life-page">
+      {!lifeState.profile.onboarding_dismissed && (
+        <section className="life-guide">
+          <div>
+            <span>YOUR FIRST DAY</span>
+            <strong>You already have a place to live.</strong>
+            <p>Earn or spend a little money, choose something for your room, then decide what kind of life you want to build.</p>
+          </div>
+          <button className="button button-ghost" onClick={() => void saveProfile(true)} disabled={busy}>Got it</button>
+        </section>
+      )}
+      <Header
+        eyebrow="Your character, home and progress"
+        title="My Life"
+        detail="Make your space feel like yours. Everything here persists in the shared world."
+        aside={<span className="life-reputation"><ShieldCheck size={15} /> {lifeState.profile.reputation} reputation</span>}
+      />
+
+      <section className="life-identity">
+        <div className={`life-avatar avatar-${avatarStyle}`} aria-label={`${displayName}'s avatar`}>
+          <span>{initials}</span><i /><b />
+        </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveProfile();
+          }}
+        >
+          <label>Display name<input value={displayName} minLength={3} maxLength={32} onChange={(event) => setDisplayName(event.target.value)} /></label>
+          <label>Your story<textarea value={biography} maxLength={500} placeholder="Tell other citizens what you care about…" onChange={(event) => setBiography(event.target.value)} /></label>
+          <fieldset className="avatar-picker">
+            <legend>Choose your colours</legend>
+            {(["sunrise", "forest", "ocean", "orchid", "ember", "midnight"] as const).map((style) => (
+              <button key={style} type="button" className={`avatar-swatch avatar-${style} ${avatarStyle === style ? "selected" : ""}`} aria-label={titleCase(style)} onClick={() => setAvatarStyle(style)} />
+            ))}
+          </fieldset>
+          <label className="check-row"><input type="checkbox" checked={showPossessions} onChange={(event) => setShowPossessions(event.target.checked)} /> Show my collection on my public profile</label>
+          <button className="button button-gold" disabled={busy}>Save my profile</button>
+        </form>
+      </section>
+
+      {primaryHome && (
+        <section className="my-room-section">
+          <div className="section-title">
+            <div><p>YOUR HOME · {primaryHome.location}</p><h2>{primaryHome.name}</h2></div>
+            <span>{primaryHome.prestige} prestige</span>
+          </div>
+          <div className={`room-scene room-${primaryHome.visual_style}`}>
+            <div className="room-window"><i /></div>
+            <div className="room-rug" />
+            {primaryHome.allowed_slots.map((slot) => {
+              const placed = lifeState.furnishings.find((item) => item.home_id === primaryHome.id && item.slot_type === slot);
+              return <div key={slot} className={`room-item room-slot-${slot} ${placed ? `item-${placed.visual_style}` : "empty"}`}><span>{placed?.name ?? titleCase(slot)}</span></div>;
+            })}
+          </div>
+          <div className="room-controls">
+            {primaryHome.allowed_slots.map((slot) => {
+              const placed = lifeState.furnishings.find((item) => item.home_id === primaryHome.id && item.slot_type === slot);
+              const choices = lifeState.possessions.filter((item) => item.slot_type === slot);
+              return (
+                <label key={slot}>{titleCase(slot)}
+                  <select value={placed?.possession_id ?? ""} disabled={!choices.length || busy} onChange={(event) => {
+                    if (!event.target.value) return;
+                    void action("furnish_home", { p_home_id: primaryHome.id, p_slot_type: slot, p_citizen_possession_id: Number(event.target.value), p_idempotency_key: actionKey() }, `${titleCase(slot)} updated.`);
+                  }}>
+                    <option value="">{choices.length ? "Choose an item" : "Buy an item first"}</option>
+                    {choices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="life-section">
+        <div className="section-title"><div><p>HOUSING</p><h2>Find your next home</h2></div><span>Government deed office</span></div>
+        <p className="section-intro">Your starter apartment is free. Better homes are long-term goals paid from your money into government funds.</p>
+        <div className="home-catalog-grid">
+          {lifeState.home_catalog.map((home) => {
+            const owned = homeCatalogIds.has(home.id);
+            const ownedHome = lifeState.homes.find((entry) => entry.home_catalog_id === home.id);
+            return (
+              <article key={home.id} className={`home-card home-${home.visual_style}`}>
+                <div className="home-illustration"><House /><i /><b /></div>
+                <span>{home.location} · {home.prestige} prestige</span>
+                <h3>{home.name}</h3><p>{home.description}</p>
+                <strong>{home.price_cents ? money(home.price_cents) : "Included"}</strong>
+                {owned ? (
+                  <button className="button button-ghost" disabled={ownedHome?.is_primary || busy} onClick={() => ownedHome && void action("set_primary_home", { p_home_id: ownedHome.id, p_idempotency_key: actionKey() }, `${home.name} is now your main home.`)}>{ownedHome?.is_primary ? "Current home" : "Make this home"}</button>
+                ) : (
+                  <button className="button button-gold" disabled={busy || player.account.balance_cents < home.price_cents} onClick={() => {
+                    if (window.confirm(`Buy ${home.name} for ${money(home.price_cents)}?`)) void action("purchase_home", { p_home_catalog_id: home.id, p_idempotency_key: actionKey() }, `${home.name} is yours.`);
+                  }}>{player.account.balance_cents < home.price_cents ? "Keep saving" : "Buy home"}</button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="life-section town-shop">
+        <div className="section-title"><div><p>TOWN SHOP · SYSTEM PROVIDED</p><h2>Things for you and your home</h2></div><ShoppingBag /></div>
+        <p className="section-intro">These starter goods come from a clearly labelled town shop while Aster's player-made consumer economy grows.</p>
+        <div className="possession-grid">
+          {lifeState.shop.map((item) => {
+            const owned = ownedCatalogIds.has(item.id);
+            return <article key={item.id} className={`possession-card item-${item.visual_style}`}><div className="possession-picture"><Package /></div><span>{titleCase(item.category)}{item.slot_type ? ` · ${titleCase(item.slot_type)}` : ""}</span><h3>{item.name}</h3><p>{item.description}</p><strong>{money(item.price_cents)}</strong><button className="button button-ghost" disabled={owned || busy || player.account.balance_cents < item.price_cents} onClick={() => { if (window.confirm(`Buy ${item.name} for ${money(item.price_cents)}?`)) void action("purchase_possession", { p_possession_catalog_id: item.id, p_idempotency_key: actionKey() }, `${item.name} added to your collection.`); }}>{owned ? "Owned" : player.account.balance_cents < item.price_cents ? "Not enough money" : "Buy item"}</button></article>;
+          })}
+        </div>
+      </section>
+
+      <section className="life-section goals-section">
+        <div className="section-title"><div><p>OPTIONAL GOALS</p><h2>Choose what comes next</h2></div><span>{lifeState.goals.filter((goal) => goal.complete).length}/{lifeState.goals.length} complete</span></div>
+        <div className="goal-list">{lifeState.goals.map((goal) => <button key={goal.code} className={goal.complete ? "complete" : ""} onClick={() => !goal.complete && navigate(goal.target as Page)}><i>{goal.complete ? "✓" : "○"}</i><span><strong>{goal.title}</strong><small>{goal.detail}</small></span><ChevronRight /></button>)}</div>
+      </section>
+    </div>
+  );
 }
 
 function Marketplace({ player, world, personalContext, busy, action, actionKey }: PageProps) {
@@ -1806,8 +2034,8 @@ function Society({
     <div className="page-stack society-page">
       <Header
         eyebrow="THE PEOPLE OF ASTER"
-        title="A living society"
-        detail="Discover citizens, organise political parties, and take part in the public national conversation."
+        title="People of Aster"
+        detail="Meet real citizens, share what is happening and join a community when you are ready."
         aside={
           <div className="header-stat">
             <span>ACTIVE CITIZENS</span>
@@ -1820,7 +2048,7 @@ function Society({
         <Panel className="citizen-directory">
           <div className="section-title">
             <div>
-              <p>PUBLIC DIRECTORY</p>
+              <p>PEOPLE</p>
               <h2>Find a citizen</h2>
             </div>
           </div>
@@ -2076,6 +2304,21 @@ function CitizenProfile({
   action: PageProps["action"];
   actionKey: () => string;
 }) {
+  const client = requireSupabase();
+  const [lifeProfile, setLifeProfile] = useState<PublicLifeProfile | null>(null);
+  useEffect(() => {
+    setLifeProfile(null);
+    if (!citizen) return;
+    let active = true;
+    void client
+      .rpc("get_public_life_profile", { p_citizen_id: citizen.id })
+      .then(({ data, error }) => {
+        if (active && !error) setLifeProfile(data as PublicLifeProfile);
+      });
+    return () => {
+      active = false;
+    };
+  }, [citizen, client]);
   if (!citizen)
     return (
       <Panel>
@@ -2098,12 +2341,12 @@ function CitizenProfile({
   return (
     <Panel className="public-profile">
       <div className="profile-banner">
-        <span className="avatar identity-avatar">
+        <span className={`avatar identity-avatar public-avatar-${lifeProfile?.avatar_style ?? "sunrise"}`}>
           {citizen.username.slice(0, 2).toUpperCase()}
         </span>
         <div>
           <span className="eyebrow">CITIZEN #{citizen.id}</span>
-          <h2>{citizen.username}</h2>
+          <h2>{lifeProfile?.display_name ?? citizen.username}</h2>
           <p>
             {citizen.title} · {citizen.district}
           </p>
@@ -2143,7 +2386,7 @@ function CitizenProfile({
           </dd>
         </div>
         <div>
-          <dt>Enterprise</dt>
+          <dt>Business</dt>
           <dd>{citizen.business?.name ?? "None registered"}</dd>
         </div>
         <div>
@@ -2151,10 +2394,38 @@ function CitizenProfile({
           <dd>{citizen.party?.name ?? "Independent"}</dd>
         </div>
         <div>
-          <dt>Citizen since</dt>
+          <dt>Player since</dt>
           <dd>{dateTime(citizen.created_at)}</dd>
         </div>
+        <div>
+          <dt>Home</dt>
+          <dd>
+            {lifeProfile?.primary_home
+              ? `${lifeProfile.primary_home.name} · ${lifeProfile.primary_home.location}`
+              : "Starter accommodation"}
+          </dd>
+        </div>
       </dl>
+      {lifeProfile && (
+        <div className="public-collection">
+          <strong>Collection</strong>
+          {lifeProfile.collection_is_public ? (
+            lifeProfile.possessions?.length ? (
+              <div>
+                {lifeProfile.possessions.slice(0, 6).map((item) => (
+                  <span key={item.name} className={`item-${item.visual_style}`}>
+                    <Package size={15} /> {item.name}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <small>No personal items collected yet.</small>
+            )
+          ) : (
+            <small>This player keeps their collection private.</small>
+          )}
+        </div>
+      )}
       <div className="achievements">
         <strong>Accomplishments</strong>
         {citizen.achievements.map((achievement) => (
@@ -2637,7 +2908,7 @@ function Government({
         <div className="section-title">
           <div>
             <p>LEGISLATIVE DOCKET</p>
-            <h2>Policy proposals</h2>
+            <h2>Proposed laws</h2>
           </div>
         </div>
         <div className="proposal-list">
@@ -2774,9 +3045,9 @@ function World({ player, world, busy, action, actionKey }: PageProps) {
   return (
     <div className="page-stack">
       <Header
-        eyebrow="LAND REGISTRY"
-        title="The world of Aster"
-        detail="Twenty persistent plots form the initial nation. Ownership is unique and transferred transactionally."
+        eyebrow="Explore, shop and find your place"
+        title="Town of Aster"
+        detail="Browse the town's scarce land. Homes and personal shopping live in My Life; work, businesses and trade live in Activities."
         aside={
           <div className="seed-chip">
             <span>WORLD SEED</span>

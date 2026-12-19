@@ -2,22 +2,24 @@
 
 ## The promise
 
-Sovereign asks whether players can build a functioning society from scratch. Stories emerge because personal ambition crosses shared systems: a worker's wage is a business expense, output becomes another citizen's input, trade funds the treasury, policy changes incentives, and ballots assign limited authority.
+Sovereign is a living online world where an ordinary citizen can build a home, make friends, earn a fortune, run a business, or even become president. Personal ambition drives the experience; the shared economy and government make each choice matter to other real players.
 
 ## Experience direction
 
-Sovereign presents its systems as a warm, illustrated living republic rather than an administrative dashboard. The home experience answers five player questions in order: who am I, where do I live, what is happening, what can I do, and how do I progress.
+Sovereign is a life and society simulation first. Politics remains a deep optional ambition, not the default task. The warm, illustrated world should be simple to enter and difficult to master. The home experience answers five player questions in order: who am I, where do I live, what can I do now, how am I progressing, and what changed while I was away.
 
 - Place and identity lead: the capital, season, citizen role, and personal resources establish context before statistics.
 - Public events are framed as human stories and decisions, with real multiplayer records kept distinct from simulated local-demo activity.
-- Work, enterprise, trade, and politics are the four primary paths. Technical ledgers and national indicators use progressive disclosure.
+- Work, business, shopping, friendship, home ownership, and public life are overlapping paths rather than character classes. Technical ledgers and national indicators use progressive disclosure.
 - Bricolage Grotesque provides expressive display type and Outfit provides readable interface text; both are self-hosted in the application bundle.
 - The visual language uses warm paper, civic red, republic teal, harvest gold, sky blue, and simple procedural world illustration. It avoids trading-terminal graphs, generic SaaS cards, and decorative controls.
 - Mobile keeps the core destinations thumb-reachable and preserves the same story-first hierarchy as desktop.
 
 ## Persistent founding era
 
-Each authenticated account may claim exactly one unique citizen in the Republic of Aster. In the first minute a player can inspect their grant, buy finite reserve goods, accept a real employer-funded job, register a company, place a player order, inspect public events, declare candidacy, or cast a ballot.
+Each authenticated account may claim exactly one unique citizen in the Republic of Aster. Every citizen receives a basic apartment. Contextual first-day guidance points to a real job, the town shop, home customisation, people, and longer-term ambitions without requiring knowledge of taxes or elections.
+
+The first personal progression loop is complete: earn money through genuine work or business activity, buy an attainable possession or property, furnish a visible room, and see ownership and goals persist across sessions. The system-provided town shop is explicitly labelled; it is a low-population bridge toward future player-produced consumer goods, not fabricated human activity.
 
 There are no fictional citizens, candidates, votes, or presidents in multiplayer. The founding reserve and temporary charter are system institutions and are labelled as such. The local demo still contains simulated fixtures for deterministic experimentation and is visually marked as a demo world.
 
@@ -25,7 +27,11 @@ There are no fictional citizens, candidates, votes, or presidents in multiplayer
 
 ### Citizen loop
 
-Work → earn → consume → trade or save → acquire assets → pursue an economic or civic role.
+Work or run a business → earn → shop or save → improve a home and collection → gain recognition → pursue larger personal, social, economic, or civic ambitions.
+
+### Home loop
+
+Browse homes → purchase with saved money → choose a primary residence → collect personal goods → furnish supported room slots → share selected progress publicly.
 
 ### Producer loop
 
@@ -39,7 +45,7 @@ Declare candidacy → publish a statement → receive one-person-one-ballot vote
 
 Discover citizens → build a public record → form or join a player-defined party → publish a position → discuss and react → turn social support into electoral or economic influence.
 
-Public profiles connect a citizen's occupation, enterprise, affiliation and earned accomplishments without exposing email, authentication identity, balances or private ledger activity. Parties carry no predefined ideology and cannot bind a member's ballot. Discussion is asynchronous, attributable, rate-limited and plain-text only; citizens can report content and hide blocked authors from their own feed.
+Public profiles connect a citizen's chosen display name, avatar, home, occupation, enterprise, affiliation and earned accomplishments without exposing email, authentication identity, balances or private ledger activity. Possessions are shown only when the citizen opts in. Parties carry no predefined ideology and cannot bind a member's ballot. Discussion is asynchronous, attributable, rate-limited and plain-text only; citizens can report content and hide blocked authors from their own feed.
 
 Founders can promote officers, demote or remove members, and succession passes first to an officer and then to the longest-serving member when a founder leaves. Founders and officers may endorse one active presidential candidate for the party. Players retain their own ballot regardless of endorsement.
 
@@ -63,3 +69,5 @@ All authoritative schedules use UTC and continue through Cron while players are 
 - Government authority is limited, public, scheduled, and cannot edit balances.
 - System activity is unmistakable; no fake social proof or fabricated political participation.
 - No paid advantage may create currency, resources, or political power.
+- Goals recognise genuine records such as work, shopping, housing, social participation, and business ownership; there is no artificial XP, streak, energy, or reward currency.
+- Personal goods and property are meaningful currency sinks, never implicit money creation.

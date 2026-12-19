@@ -662,5 +662,5 @@ input, select, textarea, .auth-form input, .gate-card input, .civic-form input, 
 }
 
 @media (max-width: 520px) {
-  .brand-mark span { display: none; }.mode-switch { top: 12px; bottom: auto; right: 58px; padding: 7px 9px; box-shadow: none; font-size: .59rem; }.sidebar nav button:nth-of-type(2), .sidebar nav button:nth-of-type(5), .sidebar nav button:nth-of-type(8) { display: none; }.home-hero { min-height: 520px; }.home-copy p { max-width: 230px; }.season-stamp { transform: scale(.86) rotate(1deg); transform-origin: top right; }.quest-grid { grid-template-columns: 1fr 1fr; }.quest small { padding-right: 13px; }.story-body > div .button { flex: 1; padding-inline: 10px; }.auth-story { min-height: 340px; }.auth-story > div:nth-child(2) { margin: 45px 0 25px; }.auth-story h1 { font-size: 2.5rem; }
+  .brand-mark span { display: none; }.mode-switch { top: 12px; bottom: auto; right: 58px; padding: 7px 9px; box-shadow: none; font-size: .59rem; }.home-hero { min-height: 520px; }.home-copy p { max-width: 230px; }.season-stamp { transform: scale(.86) rotate(1deg); transform-origin: top right; }.quest-grid { grid-template-columns: 1fr 1fr; }.quest small { padding-right: 13px; }.story-body > div .button { flex: 1; padding-inline: 10px; }.auth-story { min-height: 340px; }.auth-story > div:nth-child(2) { margin: 45px 0 25px; }.auth-story h1 { font-size: 2.5rem; }
 }

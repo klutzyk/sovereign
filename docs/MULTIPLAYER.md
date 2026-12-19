@@ -36,7 +36,7 @@ npm run test:multiplayer
 npm run build
 ```
 
-Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`; the authenticated suite creates small, auditable test trades and verifies party formation, membership roles, cross-player discussion, reactions, reports, blocks, and candidate endorsements when an election is open.
+Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`; the authenticated suite creates small, auditable test trades and verifies party formation, membership roles, cross-player discussion, reactions, reports, blocks, candidate endorsements when an election is open, housing ownership, personal shopping, room furnishing, lifestyle privacy, duplicate protection, insufficient funds, and concurrent purchase safety.
 
 For release browser QA, use three isolated Playwright contexts:
 
@@ -45,6 +45,8 @@ For release browser QA, use three isolated Playwright contexts:
 3. Verify idempotency by replaying the winner's key, insufficient funds, self-purchase, direct writes, and cross-account visibility.
 4. Use a staging election (not the shared production election) for candidacy, one-ballot enforcement, finalization, presidential proposal, citizen policy voting, post-enactment tax settlement, welfare claims, and subsidised food purchases.
 5. Inspect every affected screen at desktop and mobile sizes, screenshots, console errors, and failed requests.
+
+The Milestone 5 schema is introduced by `20261219090000_build_a_life.sql` and `20261219093000_public_life_profiles.sql`. The first adds personal-life ownership and transactional actions; the second adds a deliberately narrow cross-player projection. Both were applied to the configured development project through the project-scoped Supabase MCP connection.
 
 ## Scheduling
 
@@ -57,3 +59,6 @@ The `sovereign-simulation-catchup` Cron job runs every ten minutes. Hourly and d
 - Employment is immediate vacancy acceptance rather than employer-reviewed hiring.
 - Read RPCs aggregate a bounded founding-world data set; pagination/aggregation must expand before a large order book or event history.
 - No capacity claim has been established by load testing. Monitor database size, Auth email quotas, Cron duration, JSON read latency, and free-tier limits.
+- Consumer goods are currently fixed, treasury-sold catalogue items. Player production, listing, gifting, resale, clothing equip slots, and richer home layouts remain future work.
+- Homes currently provide identity, room capacity and prestige rather than rent, upkeep, resale, or geographic scarcity.
+- The contextual guide is skippable and goals are record-derived, but there is not yet a dedicated multi-step onboarding quest or a fresh-account browser fixture beyond the existing confirmed QA identities.

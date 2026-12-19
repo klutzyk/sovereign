@@ -299,3 +299,85 @@ export interface PersonalContext {
   managed_party: { id: number; name: string; members: PartyMember[] } | null;
   programs: GovernmentPrograms;
 }
+export interface LifeProfile {
+  display_name: string;
+  biography: string;
+  avatar_style: "sunrise" | "forest" | "ocean" | "orchid" | "ember" | "midnight";
+  show_possessions_publicly: boolean;
+  onboarding_dismissed: boolean;
+  reputation: number;
+}
+export interface HomeCatalogItem {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  location: string;
+  tier: number;
+  price_cents: number;
+  prestige: number;
+  visual_style: "apartment" | "cottage" | "family" | "villa" | "mansion";
+  allowed_slots: string[];
+}
+export interface OwnedHome extends Omit<HomeCatalogItem, "id" | "price_cents"> {
+  id: number;
+  home_catalog_id: number;
+  is_primary: boolean;
+  acquired_at: string;
+}
+export interface PossessionCatalogItem {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  category: "furniture" | "decoration" | "clothing" | "accessory" | "collectible";
+  slot_type: string | null;
+  price_cents: number;
+  prestige: number;
+  visual_style: string;
+}
+export interface OwnedPossession extends PossessionCatalogItem {
+  possession_catalog_id: number;
+  acquired_at: string;
+}
+export interface HomeFurnishing {
+  home_id: number;
+  slot_type: string;
+  possession_id: number;
+  name: string;
+  visual_style: string;
+}
+export interface LifeGoal {
+  code: string;
+  title: string;
+  detail: string;
+  target: string;
+  complete: boolean;
+}
+export interface LifeState {
+  profile: LifeProfile;
+  home_catalog: HomeCatalogItem[];
+  homes: OwnedHome[];
+  shop: PossessionCatalogItem[];
+  possessions: OwnedPossession[];
+  furnishings: HomeFurnishing[];
+  goals: LifeGoal[];
+}
+export interface PublicLifeProfile {
+  citizen_id: number;
+  display_name: string;
+  avatar_style: LifeProfile["avatar_style"];
+  primary_home: {
+    name: string;
+    location: string;
+    visual_style: HomeCatalogItem["visual_style"];
+    prestige: number;
+  } | null;
+  possessions: Array<{
+    name: string;
+    category: PossessionCatalogItem["category"];
+    visual_style: string;
+    prestige: number;
+  }> | null;
+  collection_is_public: boolean;
+}

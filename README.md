@@ -1,6 +1,6 @@
 # Sovereign
 
-Sovereign is a persistent, player-driven society simulation. The default application connects authenticated players to one shared founding nation backed by Supabase. A clearly separated local demo remains available for deterministic experimentation; it is insecure browser state and is never used as a multiplayer fallback.
+Sovereign is a persistent multiplayer life and society simulation: start as an ordinary citizen, work, shop, make a home, meet people, build a business, or pursue public office. The default application connects authenticated players to one shared founding nation backed by Supabase. A clearly separated local demo remains available for deterministic experimentation; it is insecure browser state and is never used as a multiplayer fallback.
 
 ## Quick start
 
@@ -41,6 +41,8 @@ For the authenticated concurrency suite, create and confirm three dedicated test
 - Transactional RPCs for every economic and civic mutation; the browser submits intent only.
 - Player listings with reserved stock, concurrent-purchase locking, cancellation, tax settlement, and a labelled founding market reserve.
 - Player-owned businesses, recipe production, operating expenses, vacancies, employer-funded wages, and income tax.
+- Persistent personal profiles, housing, possessions, room furnishing, privacy-aware public collections, and action-derived goals.
+- Parties, public discussions, reactions, reporting, blocking, candidate endorsements, treasury-funded welfare, and food subsidies.
 - Human candidacy, one ballot per citizen, bounded presidential tax proposals, and citizen policy voting.
 - UTC hourly/daily catch-up through Supabase Cron with advisory locks, unique tick keys, and bounded batches.
 - RLS, explicit grants, rate limits, fixed function search paths, idempotency keys, and private simulation functions.

@@ -32,12 +32,15 @@ Versioned migrations under `supabase/migrations` define:
 - Republic: `government_institutions`, `elections`, `candidates`, `ballots`, `policy_proposals`, `policy_votes`.
 - Time and history: `simulation_ticks`, `world_events`.
 - Society: `citizen_achievements`, `political_parties`, memberships, endorsements, public statements, comments, reactions, reports, and citizen blocks.
+- Personal life: fixed `home_catalog` and `possession_catalog` records plus citizen-owned homes, possessions, primary residence, room furnishings, profile privacy and onboarding state.
 - Public spending: `government_payments` and `essential_subsidy_usage`, tied to ledger transactions and UTC benefit windows.
 - Private control records: action idempotency and rate-limit tables in the non-exposed `private` schema.
 
 Public tables deny mutation to browser roles. Narrow `SECURITY DEFINER` action functions authenticate with `auth.uid()`, validate ownership and limits, lock affected rows, mutate all related records atomically, and complete a caller-scoped idempotency record. Search paths are empty and object names are schema-qualified. Read RPCs are `SECURITY INVOKER` and therefore remain under RLS.
 
-`get_society_state` and `get_personal_context` are deliberate exceptions to the invoker-read rule. They relate public profiles, employment, caller-owned activity, blocks, party controls and program eligibility while the underlying records remain private under RLS. Both use definer rights, an empty search path, authenticated-only execution and fixed projections that exclude user IDs, email, other players' balances, inventories and private ledgers.
+`get_society_state`, `get_personal_context`, `get_life_state`, and `get_public_life_profile` are deliberate exceptions to the invoker-read rule. They relate public profiles, employment, caller-owned activity, blocks, party controls, program eligibility, personal ownership, and public lifestyle presentation while the underlying records remain private under RLS. They use definer rights, an empty search path, authenticated-only execution and fixed projections that exclude user IDs, email, other players' balances, purchase transactions, inventories and private ledgers. Public possession projection additionally honours each citizen's explicit privacy setting.
+
+Life purchases use narrow action RPCs. They lock the citizen and treasury accounts in a stable order, validate fixed active catalogue records, reject duplicate ownership and insufficient funds, then write an exactly balanced citizen-to-treasury ledger transaction before recording ownership. Primary-home and furnishing actions prove ownership inside the same transaction. Caller-scoped idempotency and rate limits protect every mutation.
 
 The deferred ledger trigger runs with definer rights so it reconciles the complete transaction rather than the caller's RLS-visible subset. Signed-in users receive schema resolution plus execute permission only for the identity lookup helper; all simulation and settlement helpers remain non-executable.
 
