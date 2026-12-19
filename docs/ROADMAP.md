@@ -50,6 +50,11 @@ Next deepen the life loop with player-produced consumer goods, gifting/resale, m
 
 Parties, configurable offices, budgets, broader binding legislation, constitutions, courts, contracts, journalism, moderation, and durable archives.
 
-## Milestone 7 — A world of nations
+## Milestone 7 — Wealth, lifestyle and ambition (in progress)
+
+- Complete vehicle vertical slice: seven original models, finite dealership supply, persistent garages, active vehicle, resale, transaction history, public privacy and record-derived accomplishments.
+- Remaining: property resale and rental agreements, luxury collection expansion, business expansion and the wider lifestyle-profile pass.
+
+## Milestone 8 — A world of nations
 
 Migration, citizenship, multiple currencies, trade agreements, tariffs, diplomacy, national founding and collapse, and long-horizon history.

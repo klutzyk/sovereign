@@ -66,6 +66,14 @@ Consumer purchases transfer gross funds from the citizen to the seller business,
 
 ## Progression assumptions and simulated results
 
+### Vehicles
+
+Aster Civic Motors begins with a finite, non-replenishing edition: 40 Aster Pedal bicycles at 350 SC, 25 Wren scooters at 1,600 SC, 16 Morrow compact cars at 6,000 SC, 10 Hearthline family cars at 12,500 SC, six Vesper premium sedans at 28,000 SC, three Kestrel sports cars at 65,000 SC, and two Auric luxury tourers at 140,000 SC. Prices are fixed only for the initial dealership sale. The system shows remaining stock; after an edition sells out, supply can return only through genuine citizen resale.
+
+Dealership purchases move citizen money into the national treasury. Citizen resale moves gross payment from buyer to seller, with the current market tax moved to the treasury. Both paths use locked accounts, integer cents, a balanced ledger, an immutable sale record and caller-scoped idempotency. Listing a vehicle removes it from active use; cancellation restores it to the garage, while settlement transfers the canonical ownership row exactly once.
+
+The 3,000 SC starting fund can buy a bicycle or scooter but not a compact car. At 12% income tax, the compact is approximately 53 ordinary-worker shifts or 31 skilled-worker shifts beyond the starting fund; the 12,500 SC family car is about 167 or 99; the 140,000 SC luxury vehicle is about 2,396 or 1,416. These are deterministic wage-only comparisons, not promises about player behaviour or investment returns. Vehicle resale prices are player-set between 100 SC and 1,000,000 SC and are never guaranteed to appreciate.
+
 `npm run analyze:economy` deterministically evaluates the configured starting fund, reference wages and goal prices. At the current 12% income-tax assumption, net shift pay ranges from 57.20 SC to 96.80 SC. After the 3,000 SC starting fund, an ordinary 65 SC/day worker needs about 79 optional shifts for a cottage; a skilled 110 SC/day worker needs about 47. Business registration takes about 157 and 93 shifts respectively if funded only by wages. A family home is a substantially longer goal, intended to combine career and enterprise income.
 
 The reference pine-table batch assumes founding-reserve input prices and a competitive 280 SC player price per table. Two tables produce 560 SC gross, 28 SC market tax and 56.40 SC of explicit input/operating costs, leaving 475.60 SC before wages and other business costs. This is an analytical scenario, not evidence of actual player demand or enjoyment. Prices remain configurable through versioned catalogue/recipe data and should be revisited after human playtesting.
@@ -74,4 +82,4 @@ Homes have a fixed set of furnishing slots. Furnishing changes ownership present
 
 ## Verification invariants
 
-`supabase/tests/multiplayer_invariants.sql` also rejects duplicate benefits, malformed government transfers, subsidy amounts outside their trade gross, daily subsidy-cap violations, multiple primary homes, unbacked paid homes, and cross-owner or invalid-slot furnishings. `scripts/multiplayer-smoke.mjs` checks anonymous denial and, with three confirmed test accounts, genuine social interaction plus home and personal-item affordability, persistence, concurrency, ownership, privacy, and idempotency behavior.
+`supabase/tests/multiplayer_invariants.sql` also rejects duplicate benefits, malformed government transfers, subsidy amounts outside their trade gross, daily subsidy-cap violations, multiple primary homes, unbacked paid homes, cross-owner furnishings, negative dealership stock, invalid active garages, mismatched resale ownership and unbalanced vehicle sales. `scripts/multiplayer-smoke.mjs` checks anonymous denial and, with three confirmed test accounts, genuine social interaction plus home, possession and vehicle affordability, persistence, concurrency, ownership, privacy, and idempotency behaviour.

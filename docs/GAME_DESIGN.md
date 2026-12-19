@@ -19,7 +19,7 @@ Sovereign is a life and society simulation first. Politics remains a deep option
 
 Each authenticated account may claim exactly one unique citizen in the Republic of Aster. Every citizen receives a basic apartment. Contextual first-day guidance points to a real job, the town shop, home customisation, people, and longer-term ambitions without requiring knowledge of taxes or elections.
 
-The personal progression loop now connects real players: resource producers supply workshops, workshops manufacture consumer goods, player-owned shops sell them, and citizens furnish, resell or gift the resulting possessions. A finite, higher-priced system reserve remains a transparent low-population bridge and cannot replenish itself.
+The personal progression loop now connects real players: resource producers supply workshops, workshops manufacture consumer goods, player-owned shops sell them, and citizens furnish, resell or gift the resulting possessions. Citizens can also save for a finite founding edition of seven original vehicles, choose an active vehicle, display a privacy-aware garage, or pass a vehicle to another citizen through the taxed resale exchange. Finite system reserves remain transparent low-population bridges and cannot replenish themselves.
 
 There are no fictional citizens, candidates, votes, or presidents in multiplayer. The founding reserve and temporary charter are system institutions and are labelled as such. The local demo still contains simulated fixtures for deterministic experimentation and is visually marked as a demo world.
 
@@ -32,6 +32,10 @@ Work or run a business → earn → shop or save → improve a home and collecti
 ### Home loop
 
 Browse homes → purchase with saved money → choose a primary residence → collect personal goods → furnish supported room slots → share selected progress publicly.
+
+### Vehicle loop
+
+Earn or build a business, compare limited dealership editions, purchase a persistent vehicle, choose an active vehicle, collect or resell, then share the garage only when desired.
 
 ### Producer loop
 
@@ -51,7 +55,7 @@ Declare candidacy → publish a statement → receive one-person-one-ballot vote
 
 Discover citizens → build a public record → form or join a player-defined party → publish a position → discuss and react → turn social support into electoral or economic influence.
 
-Public profiles connect a citizen's chosen display name, avatar, home, occupation, enterprise, affiliation and earned accomplishments without exposing email, authentication identity, balances or private ledger activity. Possessions are shown only when the citizen opts in. Parties carry no predefined ideology and cannot bind a member's ballot. Discussion is asynchronous, attributable, rate-limited and plain-text only; citizens can report content and hide blocked authors from their own feed.
+Public profiles connect a citizen's chosen display name, avatar, home, occupation, enterprise, affiliation and earned accomplishments without exposing email, authentication identity, balances or private ledger activity. Possessions and garages have separate opt-in visibility. An active vehicle is presentation, not a hidden speed or income multiplier. Parties carry no predefined ideology and cannot bind a member's ballot. Discussion is asynchronous, attributable, rate-limited and plain-text only; citizens can report content and hide blocked authors from their own feed.
 
 Founders can promote officers, demote or remove members, and succession passes first to an officer and then to the longest-serving member when a founder leaves. Founders and officers may endorse one active presidential candidate for the party. Players retain their own ballot regardless of endorsement.
 
@@ -78,3 +82,4 @@ All authoritative schedules use UTC and continue through Cron while players are 
 - No paid advantage may create currency, resources, or political power.
 - Goals recognise genuine records such as work, shopping, housing, social participation, and business ownership; there is no artificial XP, streak, energy, or reward currency.
 - Personal goods and property are meaningful currency sinks, never implicit money creation.
+- Vehicles establish durable ownership and future travel identity without fuel chores, maintenance timers, driving physics, or non-functional performance statistics.

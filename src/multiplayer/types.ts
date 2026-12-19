@@ -493,3 +493,76 @@ export interface PublicLifeProfile {
   }> | null;
   collection_is_public: boolean;
 }
+
+export type VehicleCategory =
+  | "bicycle"
+  | "scooter"
+  | "compact"
+  | "family"
+  | "premium"
+  | "sports"
+  | "luxury";
+export interface VehicleCatalogItem {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  category: VehicleCategory;
+  tier: number;
+  price_cents: number;
+  prestige: number;
+  visual_style: string;
+  edition_size: number;
+  remaining_quantity: number;
+}
+export interface OwnedVehicle extends Omit<VehicleCatalogItem, "id" | "edition_size" | "remaining_quantity"> {
+  id: number;
+  vehicle_catalog_id: number;
+  is_active: boolean;
+  acquisition_type: "dealership" | "resale";
+  acquired_at: string;
+  transfer_locked: boolean;
+}
+export interface VehicleResaleListing {
+  id: number;
+  vehicle_id: number;
+  seller_citizen_id: number;
+  seller_username: string;
+  vehicle_catalog_id: number;
+  name: string;
+  description: string;
+  category: VehicleCategory;
+  tier: number;
+  prestige: number;
+  visual_style: string;
+  price_cents: number;
+  created_at: string;
+}
+export interface VehicleHistoryItem {
+  id: number;
+  sale_type: "dealership" | "resale";
+  name: string;
+  gross_cents: number;
+  tax_cents: number;
+  created_at: string;
+  counterparty: string;
+  purchased: boolean;
+}
+export interface VehicleState {
+  show_vehicles_publicly: boolean;
+  catalog: VehicleCatalogItem[];
+  vehicles: OwnedVehicle[];
+  resale_market: VehicleResaleListing[];
+  history: VehicleHistoryItem[];
+}
+export interface PublicVehicleProfile {
+  citizen_id: number;
+  collection_is_public: boolean;
+  vehicles: Array<{
+    name: string;
+    category: VehicleCategory;
+    prestige: number;
+    visual_style: string;
+    is_active: boolean;
+  }> | null;
+}

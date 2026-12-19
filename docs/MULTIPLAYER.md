@@ -21,7 +21,7 @@ Email/password Auth is used. Production should keep email confirmation enabled a
 
 The current project has leaked-password protection disabled according to the security advisor. Enable it under Authentication password security when the project plan supports the feature. This is manual project configuration, not a database migration.
 
-Milestone 6 adds browser-callable action RPCs for manufacturing, shop listing and purchase, resale, gifts, friendship and home privacy. Their `SECURITY DEFINER` advisor findings are intentional API-surface warnings: each function authenticates through `private.current_citizen_id`, applies caller-scoped idempotency and rate limits, validates ownership and blocking, locks authoritative rows and has explicit authenticated-only grants. Private helpers remain non-executable.
+Milestone 6 adds browser-callable action RPCs for manufacturing, shop listing and purchase, resale, gifts, friendship and home privacy. Milestone 7 adds the same reviewed boundary for dealership purchase, active-vehicle selection, vehicle resale and garage visibility. Their `SECURITY DEFINER` advisor findings are intentional API-surface warnings: each function authenticates through `private.current_citizen_id`, applies caller-scoped idempotency and rate limits, validates ownership and blocking, locks authoritative rows and has explicit authenticated-only grants. Private helpers remain non-executable.
 
 The `private.action_requests` and `private.action_rate_limits` control tables deliberately sit outside the exposed API schema. Browser roles have no table privileges; only reviewed definer-rights action functions use them. Supabase's broad-schema scanner may still flag their lack of RLS, so treat any future exposure or grant as a release blocker.
 
@@ -38,7 +38,7 @@ npm run test:multiplayer
 npm run build
 ```
 
-Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`; the authenticated suite creates small, auditable test trades and verifies party formation, membership roles, cross-player discussion, reactions, reports, blocks, candidate endorsements when an election is open, housing ownership, personal shopping, room furnishing, lifestyle privacy, duplicate protection, insufficient funds, and concurrent purchase safety.
+Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`; the authenticated suite creates small, auditable test trades and verifies party formation, membership roles, cross-player discussion, reactions, reports, blocks, candidate endorsements when an election is open, housing ownership, personal shopping, room furnishing, vehicle ownership and resale, lifestyle privacy, duplicate protection, insufficient funds, and concurrent purchase safety.
 
 For release browser QA, use three isolated Playwright contexts:
 
@@ -63,4 +63,5 @@ The `sovereign-simulation-catchup` Cron job runs every ten minutes. Hourly and d
 - No capacity claim has been established by load testing. Monitor database size, Auth email quotas, Cron duration, JSON read latency, and free-tier limits.
 - Consumer goods are currently fixed, treasury-sold catalogue items. Player production, listing, gifting, resale, clothing equip slots, and richer home layouts remain future work.
 - Homes currently provide identity, room capacity and prestige rather than rent, upkeep, resale, or geographic scarcity.
+- Vehicles currently provide persistent ownership, collection, active presentation and resale. They intentionally do not yet alter travel time and have no fuel, maintenance or driving simulation.
 - The contextual guide is skippable and goals are record-derived, but there is not yet a dedicated multi-step onboarding quest or a fresh-account browser fixture beyond the existing confirmed QA identities.

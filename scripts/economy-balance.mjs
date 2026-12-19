@@ -8,11 +8,27 @@ const economy = {
   },
   goals: {
     pineTable: 36_000,
+    cityBicycle: 35_000,
+    cityScooter: 160_000,
+    compactCar: 600_000,
     gardenCottage: 750_000,
     businessRegistration: 1_200_000,
+    familyCar: 1_250_000,
     familyHome: 2_500_000,
+    premiumSedan: 2_800_000,
+    sportsCar: 6_500_000,
     hilltopVilla: 7_500_000,
+    luxuryVehicle: 14_000_000,
     mansion: 25_000_000,
+  },
+  vehicleStock: {
+    bicycle: 40,
+    scooter: 25,
+    compact: 16,
+    family: 10,
+    premium: 6,
+    sports: 3,
+    luxury: 2,
   },
 };
 
@@ -32,6 +48,16 @@ const rows = Object.entries(economy.goals).flatMap(([goal, cents]) =>
 
 console.log("Deterministic progression model (one optional shift per UTC day)");
 console.table(rows);
+
+const stockTotal = Object.values(economy.vehicleStock).reduce((total, quantity) => total + quantity, 0);
+console.log("Finite founding vehicle supply (dealership stock is not replenished)");
+console.table([3, 12, 50].map((population) => ({
+  population,
+  totalVehicles: stockTotal,
+  vehiclesPerCitizen: (stockTotal / population).toFixed(2),
+  premiumOrHigher: economy.vehicleStock.premium + economy.vehicleStock.sports + economy.vehicleStock.luxury,
+  note: population <= 3 ? "Low-population founding world" : population <= 12 ? "Early town" : "Scarcity requires resale",
+})));
 
 const furnitureBatch = {
   outputUnits: 2,
@@ -55,5 +81,11 @@ console.table([
 
 if (economy.startingCents >= economy.goals.gardenCottage) {
   throw new Error("Starting money must not immediately buy the first upgraded home.");
+}
+if (economy.startingCents < economy.goals.cityScooter || economy.startingCents >= economy.goals.compactCar) {
+  throw new Error("Starting money should support early mobility without immediately buying a car.");
+}
+if (economy.vehicleStock.luxury >= economy.vehicleStock.compact) {
+  throw new Error("Luxury vehicle supply must remain meaningfully scarcer than everyday cars.");
 }
 if (batchProfit <= 0) throw new Error("Reference consumer batch must remain viable.");

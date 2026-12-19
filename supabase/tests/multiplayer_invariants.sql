@@ -107,6 +107,22 @@ begin
   if exists (select 1 from public.citizen_friendships where citizen_low_id>=citizen_high_id) then
     raise exception 'friendship ordering invariant failed';
   end if;
+  if exists (
+    select nation_id,vehicle_catalog_id from public.vehicle_dealership_stock where remaining_quantity<0
+  ) then raise exception 'negative vehicle dealership stock detected'; end if;
+  if exists (
+    select citizen_id from public.citizen_vehicles where is_active group by citizen_id having count(*)>1
+  ) then raise exception 'citizen has multiple active vehicles'; end if;
+  if exists (
+    select vrl.id from public.vehicle_resale_listings vrl
+    join public.citizen_vehicles cv on cv.id=vrl.vehicle_id
+    where vrl.status='open' and (cv.citizen_id<>vrl.seller_citizen_id or cv.is_active)
+  ) then raise exception 'open vehicle listing has incompatible ownership state'; end if;
+  if exists (
+    select vs.id from public.vehicle_sales vs
+    left join public.ledger_entries le on le.transaction_id=vs.transaction_id
+    group by vs.id having coalesce(sum(le.amount_cents),0)<>0
+  ) then raise exception 'vehicle sale is not ledger balanced'; end if;
 end $$;
 
 select 'multiplayer invariants passed' as result;

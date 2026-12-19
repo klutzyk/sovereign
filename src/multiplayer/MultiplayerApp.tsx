@@ -11,8 +11,10 @@ import type { Session } from "@supabase/supabase-js";
 import {
   Anvil,
   Banknote,
+  Bike,
   BriefcaseBusiness,
   Building2,
+  CarFront,
   ChevronRight,
   CircleUserRound,
   Clock3,
@@ -56,8 +58,10 @@ import type {
   Proposal,
   PublicCitizen,
   PublicLifeProfile,
+  PublicVehicleProfile,
   PublicStatement,
   SocietyState,
+  VehicleState,
   WorldBusiness,
   WorldState,
 } from "./types";
@@ -139,6 +143,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
   const [personalContext, setPersonalContext] =
     useState<PersonalContext | null>(null);
   const [lifeState, setLifeState] = useState<LifeState | null>(null);
+  const [vehicleState, setVehicleState] = useState<VehicleState | null>(null);
   const [activitySince] = useState(
     () =>
       window.localStorage.getItem("sovereign:last-seen") ??
@@ -167,12 +172,14 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       { data: societyData, error: societyError },
       { data: contextData, error: contextError },
       { data: lifeData, error: lifeError },
+      { data: vehicleData, error: vehicleError },
     ] = await Promise.all([
       client.rpc("get_player_state"),
       client.rpc("get_world_state"),
       client.rpc("get_society_state"),
       client.rpc("get_personal_context", { p_since: activitySince }),
       client.rpc("get_life_state"),
+      client.rpc("get_vehicle_state"),
     ]);
     if (playerError) {
       setNotice({ message: playerError.message, error: true });
@@ -199,6 +206,9 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
     if (nextPlayer && !lifeError) setLifeState(lifeData as LifeState);
     if (nextPlayer && lifeError)
       setNotice({ message: lifeError.message, error: true });
+    if (nextPlayer && !vehicleError) setVehicleState(vehicleData as VehicleState);
+    if (nextPlayer && vehicleError)
+      setNotice({ message: vehicleError.message, error: true });
     setLoading(false);
   }, [activitySince, client, session]);
 
@@ -214,6 +224,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       setSociety(null);
       setPersonalContext(null);
       setLifeState(null);
+      setVehicleState(null);
     });
     return () => data.subscription.unsubscribe();
   }, [client]);
@@ -271,6 +282,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       society,
       personalContext,
       lifeState,
+      vehicleState,
       busy,
       action,
       actionKey,
@@ -281,8 +293,8 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       case "activities":
         return <Activities {...shared} navigate={setPage} />;
       case "life":
-        return lifeState ? (
-          <Life {...shared} lifeState={lifeState} navigate={setPage} />
+        return lifeState && vehicleState ? (
+          <Life {...shared} lifeState={lifeState} vehicleState={vehicleState} navigate={setPage} />
         ) : (
           <LoadingScreen message="Opening your home…" />
         );
@@ -450,6 +462,7 @@ type PageProps = {
   society?: SocietyState | null;
   personalContext?: PersonalContext | null;
   lifeState?: LifeState | null;
+  vehicleState?: VehicleState | null;
   busy: boolean;
   action: (
     name: string,
@@ -1169,11 +1182,12 @@ function Activities({
 function Life({
   player,
   lifeState,
+  vehicleState,
   busy,
   action,
   actionKey,
   navigate,
-}: PageProps & { lifeState: LifeState; navigate: (page: Page) => void }) {
+}: PageProps & { lifeState: LifeState; vehicleState: VehicleState; navigate: (page: Page) => void }) {
   const [displayName, setDisplayName] = useState(lifeState.profile.display_name);
   const [biography, setBiography] = useState(lifeState.profile.biography ?? "");
   const [avatarStyle, setAvatarStyle] = useState(lifeState.profile.avatar_style);
@@ -1181,11 +1195,13 @@ function Life({
     lifeState.profile.show_possessions_publicly,
   );
   const [homeAccess, setHomeAccess] = useState(lifeState.profile.home_access);
+  const [showVehicles, setShowVehicles] = useState(vehicleState.show_vehicles_publicly);
   const primaryHome = lifeState.homes.find((home) => home.is_primary) ?? lifeState.homes[0];
   const ownedCatalogIds = new Set(
     lifeState.possessions.map((item) => item.possession_catalog_id),
   );
   const homeCatalogIds = new Set(lifeState.homes.map((home) => home.home_catalog_id));
+  const ownedVehicleCatalogIds = new Set(vehicleState.vehicles.map((vehicle) => vehicle.vehicle_catalog_id));
   const initials = displayName.slice(0, 2).toUpperCase();
   const saveProfile = (dismissed = lifeState.profile.onboarding_dismissed) =>
     action(
@@ -1238,6 +1254,11 @@ function Life({
             ))}
           </fieldset>
           <label className="check-row"><input type="checkbox" checked={showPossessions} onChange={(event) => setShowPossessions(event.target.checked)} /> Show my collection on my public profile</label>
+          <label className="check-row"><input type="checkbox" checked={showVehicles} onChange={(event) => {
+            const visible = event.target.checked;
+            setShowVehicles(visible);
+            void action("set_garage_visibility", { p_show_vehicles_publicly: visible, p_idempotency_key: actionKey() }, visible ? "Your garage is visible on your public profile." : "Your garage is now private.");
+          }} /> Show my garage on my public profile</label>
           <label>Who may visit my home
             <select value={homeAccess} onChange={(event) => {
               const access = event.target.value as LifeState["profile"]["home_access"];
@@ -1289,6 +1310,81 @@ function Life({
           </div>
         </section>
       )}
+
+      <section className="life-section garage-section">
+        <div className="section-title"><div><p>YOUR GARAGE</p><h2>{vehicleState.vehicles.length ? "Choose how you arrive" : "Room for a first set of wheels"}</h2></div><CarFront /></div>
+        <p className="section-intro">Your active vehicle leads your public garage when sharing is enabled. Listed vehicles stay safely locked until sold or withdrawn.</p>
+        <div className="vehicle-grid owned-vehicle-grid">
+          {vehicleState.vehicles.map((vehicle) => {
+            const VehicleIcon = vehicle.category === "bicycle" || vehicle.category === "scooter" ? Bike : CarFront;
+            return <article key={vehicle.id} className={`vehicle-card vehicle-${vehicle.visual_style} ${vehicle.is_active ? "active" : ""}`}>
+              <div className="vehicle-picture"><span /><VehicleIcon /><i /><b /></div>
+              <span>{titleCase(vehicle.category)} · {vehicle.prestige} prestige</span>
+              <h3>{vehicle.name}</h3><p>{vehicle.description}</p>
+              <small>{vehicle.is_active ? "Active vehicle" : vehicle.transfer_locked ? "Listed for resale" : `Acquired ${dateTime(vehicle.acquired_at)}`}</small>
+              <button className="button button-ghost" disabled={busy || vehicle.is_active || vehicle.transfer_locked} onClick={() => void action("set_active_vehicle", { p_vehicle_id: vehicle.id, p_idempotency_key: actionKey() }, `${vehicle.name} is now your active vehicle.`)}>{vehicle.is_active ? "Currently active" : "Make active"}</button>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const price = Number(new FormData(event.currentTarget).get("price"));
+                void action("list_vehicle_for_resale", { p_vehicle_id: vehicle.id, p_price_cents: price, p_idempotency_key: actionKey() }, `${vehicle.name} is listed for resale.`);
+              }}>
+                <label>Resale price (cents)<input name="price" type="number" min="10000" max="100000000" defaultValue={vehicle.price_cents} /></label>
+                <button className="button button-ghost" disabled={busy || vehicle.transfer_locked}>List vehicle</button>
+              </form>
+            </article>;
+          })}
+          {!vehicleState.vehicles.length && <Empty text="Your starter accommodation is secure. A vehicle is an optional ambition, not a participation requirement." />}
+        </div>
+      </section>
+
+      <section className="life-section dealership-section">
+        <div className="section-title"><div><p>ASTER CIVIC MOTORS</p><h2>Founding vehicle editions</h2></div><span>Finite dealership stock</span></div>
+        <p className="section-intro">Seven distinct models form a clear progression from everyday mobility to limited design pieces. Dealership payments move into public funds; sold-out editions remain available only if citizens resell them.</p>
+        <div className="vehicle-grid">
+          {vehicleState.catalog.map((vehicle) => {
+            const owned = ownedVehicleCatalogIds.has(vehicle.id);
+            const soldOut = vehicle.remaining_quantity < 1;
+            const VehicleIcon = vehicle.category === "bicycle" || vehicle.category === "scooter" ? Bike : CarFront;
+            return <article key={vehicle.id} className={`vehicle-card vehicle-${vehicle.visual_style}`}>
+              <div className="vehicle-picture"><span /><VehicleIcon /><i /><b /></div>
+              <span>Tier {vehicle.tier} · {titleCase(vehicle.category)}</span>
+              <h3>{vehicle.name}</h3><p>{vehicle.description}</p>
+              <small>{vehicle.remaining_quantity} of {vehicle.edition_size} remain · {vehicle.prestige} prestige</small>
+              <strong>{money(vehicle.price_cents)}</strong>
+              <button className="button button-gold" disabled={busy || owned || soldOut || player.account.balance_cents < vehicle.price_cents} onClick={() => {
+                if (window.confirm(`Purchase ${vehicle.name} for ${money(vehicle.price_cents)}?`)) void action("purchase_vehicle", { p_vehicle_catalog_id: vehicle.id, p_idempotency_key: actionKey() }, `${vehicle.name} is waiting in your garage.`);
+              }}>{owned ? "In your garage" : soldOut ? "Edition sold out" : player.account.balance_cents < vehicle.price_cents ? "Keep saving" : "Purchase vehicle"}</button>
+            </article>;
+          })}
+        </div>
+      </section>
+
+      <section className="life-section vehicle-resale-section">
+        <div className="section-title"><div><p>VEHICLE EXCHANGE</p><h2>Citizen-owned vehicles</h2></div><RefreshCcw /></div>
+        <p className="section-intro">Each listing is a real owned vehicle. Settlement transfers existing money to the seller and market tax to the treasury.</p>
+        <div className="vehicle-grid">
+          {vehicleState.resale_market.map((listing) => {
+            const mine = listing.seller_citizen_id === player.citizen.id;
+            const owned = ownedVehicleCatalogIds.has(listing.vehicle_catalog_id);
+            const VehicleIcon = listing.category === "bicycle" || listing.category === "scooter" ? Bike : CarFront;
+            return <article key={listing.id} className={`vehicle-card vehicle-${listing.visual_style}`}>
+              <div className="vehicle-picture"><span /><VehicleIcon /><i /><b /></div>
+              <span>{titleCase(listing.category)} · sold by {listing.seller_username}</span>
+              <h3>{listing.name}</h3><p>{listing.description}</p><strong>{money(listing.price_cents)}</strong>
+              {mine ? <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_vehicle_resale_listing", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, `${listing.name} returned to your garage.`)}>Cancel listing</button>
+                : <button className="button button-ghost" disabled={busy || owned || player.account.balance_cents < listing.price_cents} onClick={() => {
+                  if (window.confirm(`Buy ${listing.name} from ${listing.seller_username} for ${money(listing.price_cents)}?`)) void action("buy_vehicle_resale_listing", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, `${listing.name} transferred to your garage.`);
+                }}>{owned ? "Model already owned" : player.account.balance_cents < listing.price_cents ? "Not enough money" : "Buy vehicle"}</button>}
+            </article>;
+          })}
+          {!vehicleState.resale_market.length && <Empty text="No citizens have listed a vehicle right now." />}
+        </div>
+      </section>
+
+      {!!vehicleState.history.length && <section className="life-section vehicle-history">
+        <div className="section-title"><div><p>VEHICLE HISTORY</p><h2>Your recent garage transactions</h2></div><ScrollText /></div>
+        <div className="compact-list">{vehicleState.history.map((entry) => <div key={entry.id}><span><strong>{entry.name}</strong><small>{entry.purchased ? "Purchased from" : "Sold to"} {entry.counterparty} · {dateTime(entry.created_at)}</small></span><strong>{entry.purchased ? "−" : "+"}{money(entry.purchased ? entry.gross_cents : entry.gross_cents - entry.tax_cents)}</strong></div>)}</div>
+      </section>}
 
       <section className="life-section">
         <div className="section-title"><div><p>HOUSING</p><h2>Find your next home</h2></div><span>Government deed office</span></div>
@@ -2481,14 +2577,18 @@ function CitizenProfile({
 }) {
   const client = requireSupabase();
   const [lifeProfile, setLifeProfile] = useState<PublicLifeProfile | null>(null);
+  const [vehicleProfile, setVehicleProfile] = useState<PublicVehicleProfile | null>(null);
   useEffect(() => {
     setLifeProfile(null);
+    setVehicleProfile(null);
     if (!citizen) return;
     let active = true;
-    void client
-      .rpc("get_public_life_profile", { p_citizen_id: citizen.id })
-      .then(({ data, error }) => {
-        if (active && !error) setLifeProfile(data as PublicLifeProfile);
+    void Promise.all([
+      client.rpc("get_public_life_profile", { p_citizen_id: citizen.id }),
+      client.rpc("get_public_vehicle_profile", { p_citizen_id: citizen.id }),
+    ]).then(([lifeResult, vehicleResult]) => {
+        if (active && !lifeResult.error) setLifeProfile(lifeResult.data as PublicLifeProfile);
+        if (active && !vehicleResult.error) setVehicleProfile(vehicleResult.data as PublicVehicleProfile);
       });
     return () => {
       active = false;
@@ -2605,6 +2705,23 @@ function CitizenProfile({
           ) : (
             <small>This player keeps their collection private.</small>
           )}
+        </div>
+      )}
+      {vehicleProfile && (
+        <div className="public-garage">
+          <strong>Garage</strong>
+          {vehicleProfile.collection_is_public || citizen.id === ownId ? (
+            vehicleProfile.vehicles?.length ? (
+              <div>
+                {vehicleProfile.vehicles.slice(0, 7).map((vehicle) => (
+                  <span key={vehicle.name} className={`vehicle-${vehicle.visual_style} ${vehicle.is_active ? "active" : ""}`}>
+                    {vehicle.category === "bicycle" || vehicle.category === "scooter" ? <Bike size={15} /> : <CarFront size={15} />}
+                    {vehicle.name}{vehicle.is_active ? " · active" : ""}
+                  </span>
+                ))}
+              </div>
+            ) : <small>No vehicles collected yet.</small>
+          ) : <small>This player keeps their garage private.</small>}
         </div>
       )}
       {lifeProfile?.can_visit && lifeProfile.primary_home && <div className="visited-home">

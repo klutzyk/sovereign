@@ -24,6 +24,7 @@ const expectError = async (promise, label) => {
 const anonymous = client()
 await expectError(anonymous.rpc('get_world_state'), 'anonymous world read')
 await expectError(anonymous.rpc('get_society_state'), 'anonymous society read')
+await expectError(anonymous.rpc('get_vehicle_state'), 'anonymous vehicle read')
 await expectError(anonymous.from('accounts').select('id').limit(1), 'anonymous account read')
 await expectError(anonymous.from('political_parties').insert({ name: 'Forged party' }), 'anonymous party write')
 await expectError(anonymous.from('accounts').update({ balance_cents: 999_999_999 }).eq('id', 1), 'anonymous balance write')
@@ -46,20 +47,22 @@ for (const credential of credentials) {
   const supabase = client()
   const { error: authError } = await supabase.auth.signInWithPassword({ email: credential.email, password: credential.password })
   assert(!authError, `player ${credential.name} login failed: ${authError?.message}`)
-  const [{ data: playerState, error: playerError }, { data: worldState, error: worldError }, { data: personalContext, error: contextError }, { data: lifeState, error: lifeError }] = await Promise.all([
+  const [{ data: playerState, error: playerError }, { data: worldState, error: worldError }, { data: personalContext, error: contextError }, { data: lifeState, error: lifeError }, { data: vehicleState, error: vehicleError }] = await Promise.all([
     supabase.rpc('get_player_state'), supabase.rpc('get_world_state'),
     supabase.rpc('get_personal_context', { p_since: new Date(Date.now() - 7 * 86_400_000).toISOString() }),
     supabase.rpc('get_life_state'),
+    supabase.rpc('get_vehicle_state'),
   ])
   assert(!playerError && playerState, `player ${credential.name} has no citizen state`)
   assert(!worldError && worldState, `player ${credential.name} has no world state`)
   assert(!contextError && personalContext?.programs, `player ${credential.name} has no personal activity context: ${contextError?.message}`)
   assert(!lifeError && lifeState?.homes?.some(({ code }) => code === 'starter_apartment') && lifeState.homes.some(({ is_primary }) => is_primary), `player ${credential.name} has no starter or primary home: ${lifeError?.message}`)
+  assert(!vehicleError && vehicleState?.catalog?.length === 7, `player ${credential.name} has no founding vehicle catalogue: ${vehicleError?.message}`)
   assert(Number.isSafeInteger(playerState.account.balance_cents) && playerState.account.balance_cents >= 0, `player ${credential.name} has an invalid balance`)
   const { data: societyState, error: societyError } = await supabase.rpc('get_society_state')
   assert(!societyError && societyState, `player ${credential.name} has no public society state: ${societyError?.message}`)
   assert(societyState.citizens.every((citizen) => !('user_id' in citizen) && !('email' in citizen)), 'public citizen projection leaked private identity data')
-  players.push({ supabase, playerState, worldState, societyState, personalContext, lifeState })
+  players.push({ supabase, playerState, worldState, societyState, personalContext, lifeState, vehicleState })
 }
 console.log('✓ three isolated authenticated citizens loaded persistent state')
 
@@ -71,6 +74,52 @@ const publicTallies = players.map(({ worldState }) => ({
 assert(publicTallies.every(({ citizenCount }) => citizenCount >= 3), 'public citizen count must include all active QA citizens')
 assert(publicTallies.every((tally) => JSON.stringify(tally) === JSON.stringify(publicTallies[0])), 'public election and policy totals must be identical across RLS-isolated citizens')
 console.log('✓ public citizen and vote aggregates are consistent across isolated sessions')
+
+const [vehicleSeller, vehicleBuyerB, vehicleBuyerC] = players
+let { data: sellerVehicles, error: sellerVehiclesError } = await vehicleSeller.supabase.rpc('get_vehicle_state')
+assert(!sellerVehiclesError, `seller garage unavailable: ${sellerVehiclesError?.message}`)
+const otherVehicleModels = new Set([...vehicleBuyerB.vehicleState.vehicles, ...vehicleBuyerC.vehicleState.vehicles].map(({ vehicle_catalog_id }) => vehicle_catalog_id))
+let resaleVehicle = sellerVehicles.vehicles.find(({ vehicle_catalog_id, transfer_locked }) => !transfer_locked && !otherVehicleModels.has(vehicle_catalog_id))
+if (!resaleVehicle) {
+  const candidate = sellerVehicles.catalog.find(({ id, price_cents, remaining_quantity }) => remaining_quantity > 0 && price_cents <= vehicleSeller.playerState.account.balance_cents && !sellerVehicles.vehicles.some(({ vehicle_catalog_id }) => vehicle_catalog_id === id) && !otherVehicleModels.has(id))
+  assert(candidate, 'no affordable distinct vehicle remains for the resale concurrency test')
+  const purchaseKey = crypto.randomUUID()
+  const { data: purchase, error: purchaseError } = await vehicleSeller.supabase.rpc('purchase_vehicle', { p_vehicle_catalog_id: candidate.id, p_idempotency_key: purchaseKey })
+  assert(!purchaseError && purchase?.vehicle_id, `vehicle dealership purchase failed: ${purchaseError?.message}`)
+  const { data: purchaseReplay, error: purchaseReplayError } = await vehicleSeller.supabase.rpc('purchase_vehicle', { p_vehicle_catalog_id: candidate.id, p_idempotency_key: purchaseKey })
+  assert(!purchaseReplayError && purchaseReplay.vehicle_id === purchase.vehicle_id, 'vehicle purchase idempotency replay failed')
+  ;({ data: sellerVehicles, error: sellerVehiclesError } = await vehicleSeller.supabase.rpc('get_vehicle_state'))
+  assert(!sellerVehiclesError, `garage refresh failed: ${sellerVehiclesError?.message}`)
+  resaleVehicle = sellerVehicles.vehicles.find(({ id }) => id === purchase.vehicle_id)
+}
+assert(resaleVehicle, 'resale test vehicle is unavailable')
+const { error: activeVehicleError } = await vehicleSeller.supabase.rpc('set_active_vehicle', { p_vehicle_id: resaleVehicle.id, p_idempotency_key: crypto.randomUUID() })
+assert(!activeVehicleError, `active vehicle selection failed: ${activeVehicleError?.message}`)
+const { error: privateGarageError } = await vehicleSeller.supabase.rpc('set_garage_visibility', { p_show_vehicles_publicly: false, p_idempotency_key: crypto.randomUUID() })
+assert(!privateGarageError, `garage privacy update failed: ${privateGarageError?.message}`)
+const { data: privateGarage, error: privateGarageReadError } = await vehicleBuyerB.supabase.rpc('get_public_vehicle_profile', { p_citizen_id: vehicleSeller.playerState.citizen.id })
+assert(!privateGarageReadError && privateGarage?.vehicles === null && privateGarage.collection_is_public === false, 'private garage exposed vehicle ownership')
+const { error: publicGarageError } = await vehicleSeller.supabase.rpc('set_garage_visibility', { p_show_vehicles_publicly: true, p_idempotency_key: crypto.randomUUID() })
+assert(!publicGarageError, `garage visibility restore failed: ${publicGarageError?.message}`)
+const { data: vehicleListing, error: vehicleListingError } = await vehicleSeller.supabase.rpc('list_vehicle_for_resale', { p_vehicle_id: resaleVehicle.id, p_price_cents: 10_000, p_idempotency_key: crypto.randomUUID() })
+assert(!vehicleListingError && vehicleListing?.listing_id, `vehicle resale listing failed: ${vehicleListingError?.message}`)
+const vehicleBuyKeys = [crypto.randomUUID(), crypto.randomUUID()]
+const vehicleBuys = await Promise.all([
+  vehicleBuyerB.supabase.rpc('buy_vehicle_resale_listing', { p_listing_id: vehicleListing.listing_id, p_idempotency_key: vehicleBuyKeys[0] }),
+  vehicleBuyerC.supabase.rpc('buy_vehicle_resale_listing', { p_listing_id: vehicleListing.listing_id, p_idempotency_key: vehicleBuyKeys[1] }),
+])
+assert(vehicleBuys.filter(({ error }) => !error).length === 1, 'exactly one concurrent vehicle buyer must settle the listing')
+assert(vehicleBuys.filter(({ error }) => error).length === 1, 'losing concurrent vehicle buyer was not rejected')
+const vehicleWinnerIndex = vehicleBuys[0].error ? 1 : 0
+const vehicleWinner = vehicleWinnerIndex === 0 ? vehicleBuyerB : vehicleBuyerC
+const vehicleLoser = vehicleWinnerIndex === 0 ? vehicleBuyerC : vehicleBuyerB
+const { data: vehicleReplay, error: vehicleReplayError } = await vehicleWinner.supabase.rpc('buy_vehicle_resale_listing', { p_listing_id: vehicleListing.listing_id, p_idempotency_key: vehicleBuyKeys[vehicleWinnerIndex] })
+assert(!vehicleReplayError && vehicleReplay.vehicle_id === resaleVehicle.id, 'vehicle resale idempotency replay failed')
+const { data: winnerGarage, error: winnerGarageError } = await vehicleWinner.supabase.rpc('get_vehicle_state')
+assert(!winnerGarageError && winnerGarage.vehicles.some(({ id }) => id === resaleVehicle.id) && winnerGarage.history.length > 0, 'vehicle ownership or transaction history did not persist')
+await expectError(vehicleLoser.supabase.rpc('set_active_vehicle', { p_vehicle_id: resaleVehicle.id, p_idempotency_key: crypto.randomUUID() }), 'another citizen vehicle activation')
+await expectError(vehicleLoser.supabase.from('citizen_vehicles').insert({ citizen_id: vehicleLoser.playerState.citizen.id, vehicle_catalog_id: resaleVehicle.vehicle_catalog_id, acquisition_type: 'dealership' }), 'direct vehicle ownership write')
+console.log('✓ dealership purchase, garage persistence, active selection, privacy, resale concurrency, idempotency, and ownership controls work across players')
 
 const [lifeBuyer, homeBuyer, concurrentLifeBuyer] = players
 const affordableHome = homeBuyer.lifeState.home_catalog.find(({ code }) => code === 'garden_cottage')
