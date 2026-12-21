@@ -21,7 +21,7 @@ Email/password Auth is used. Production should keep email confirmation enabled a
 
 The current project has leaked-password protection disabled according to the security advisor. Enable it under Authentication password security when the project plan supports the feature. This is manual project configuration, not a database migration.
 
-Milestone 6 adds browser-callable action RPCs for manufacturing, shop listing and purchase, resale, gifts, friendship and home privacy. Milestone 7 adds the same reviewed boundary for dealership purchase, active-vehicle selection, vehicle resale and garage visibility. Their `SECURITY DEFINER` advisor findings are intentional API-surface warnings: each function authenticates through `private.current_citizen_id`, applies caller-scoped idempotency and rate limits, validates ownership and blocking, locks authoritative rows and has explicit authenticated-only grants. Private helpers remain non-executable.
+Browser-callable action RPCs cover manufacturing, shops, gifts, social controls, vehicles, property deeds, rentals, premium collections and business expansion. Their `SECURITY DEFINER` advisor findings are intentional API-surface warnings: each function authenticates through `private.current_citizen_id`, applies caller-scoped idempotency and rate limits, validates ownership and blocking, locks authoritative rows and has explicit authenticated-only grants. Private simulation and rent processors remain non-executable.
 
 The `private.action_requests` and `private.action_rate_limits` control tables deliberately sit outside the exposed API schema. Browser roles have no table privileges; only reviewed definer-rights action functions use them. Supabase's broad-schema scanner may still flag their lack of RLS, so treat any future exposure or grant as a release blocker.
 
@@ -35,10 +35,12 @@ Copy `.env.example` to ignored `.env.local` and set the project URL and active p
 npm test
 npm run qa:bootstrap
 npm run test:multiplayer
+npm run test:milestone7
+npm run analyze:economy
 npm run build
 ```
 
-Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`; the authenticated suite creates small, auditable test trades and verifies party formation, membership roles, cross-player discussion, reactions, reports, blocks, candidate endorsements when an election is open, housing ownership, personal shopping, room furnishing, vehicle ownership and resale, lifestyle privacy, duplicate protection, insufficient funds, and concurrent purchase safety.
+Run `supabase/tests/multiplayer_invariants.sql` through a linked CLI or reviewed SQL runner. The anonymous portion of `test:multiplayer` always runs. `qa:bootstrap` creates or reuses three confirmed development identities and stores their credentials in ignored `.env.qa.local`. The Milestone 7 suite creates auditable property and rental fixtures, races two buyers for one deed, verifies replay and unauthorized mutation rejection, pays and ends a tenancy, checks insufficient funds and possession retention, completes and showcases a limited collection, and funds a business expansion.
 
 For release browser QA, use three isolated Playwright contexts:
 
@@ -52,7 +54,7 @@ The Milestone 5 schema is introduced by `20261219090000_build_a_life.sql` and `2
 
 ## Scheduling
 
-The `sovereign-simulation-catchup` Cron job runs every ten minutes. Hourly and daily functions are private and inaccessible to browser roles. Development time advancement remains only in the isolated local demo. Inspect `simulation_ticks` and Cron job history when diagnosing missed cycles; rerunning catch-up is safe because tick keys and locks reject duplicates.
+The `sovereign-simulation-catchup` Cron job runs every ten minutes and `sovereign-rent-settlement` runs hourly at minute seven. Hourly, daily and rent processing functions are private and inaccessible to browser roles. Inspect `simulation_ticks`, `rental_payments` and Cron history when diagnosing missed cycles; unique due keys and locks make rent retries safe.
 
 ## Known limitations
 
@@ -61,7 +63,8 @@ The `sovereign-simulation-catchup` Cron job runs every ten minutes. Hourly and d
 - Employment is immediate vacancy acceptance rather than employer-reviewed hiring.
 - Read RPCs aggregate a bounded founding-world data set; pagination/aggregation must expand before a large order book or event history.
 - No capacity claim has been established by load testing. Monitor database size, Auth email quotas, Cron duration, JSON read latency, and free-tier limits.
-- Consumer goods are currently fixed, treasury-sold catalogue items. Player production, listing, gifting, resale, clothing equip slots, and richer home layouts remain future work.
-- Homes currently provide identity, room capacity and prestige rather than rent, upkeep, resale, or geographic scarcity.
+- Property has no mortgages, deposits, courts, upkeep or appreciation model. One tenant may hold one agreement and agreements use intentionally simple termination rules.
+- Business brands are single-owner identities; there is no equity, franchising or shared corporate ownership yet.
+- Premium goods use curated finite editions, but only the initial everyday consumer recipes are player-manufacturable in this milestone.
 - Vehicles currently provide persistent ownership, collection, active presentation and resale. They intentionally do not yet alter travel time and have no fuel, maintenance or driving simulation.
 - The contextual guide is skippable and goals are record-derived, but there is not yet a dedicated multi-step onboarding quest or a fresh-account browser fixture beyond the existing confirmed QA identities.

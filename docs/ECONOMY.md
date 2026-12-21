@@ -58,11 +58,17 @@ Food subsidy is applied automatically at market settlement to at most five food 
 
 ## Homes and personal goods
 
-Every citizen receives the basic Starter Apartment at no charge. Future purchases use the rebalanced prices: Garden Cottage 7,500 SC, Family Home 25,000 SC, Hilltop Villa 75,000 SC, and Aster Mansion 250,000 SC. Existing ownership is untouched. The cottage is a medium worker goal, the family home represents sustained employment or a growing enterprise, and prestige homes are long-term ambitions.
+Every citizen receives the non-transferable Starter Apartment at no charge. The founding deed office has finite, non-replenishing supply: 24 Garden Cottages at 7,500 SC, 14 Family Homes at 25,000 SC, six Hilltop Villas at 75,000 SC, and two Aster Mansions at 250,000 SC. Existing ownership is untouched and deducted from opening supply. Citizen resale transfers the canonical deed and buyer money in one locked settlement; market tax goes to the treasury. Asking prices do not imply appreciation.
+
+An owner may advertise a non-primary, unoccupied property for a seven-day UTC rent. A tenant may hold one active agreement, use the rented home as their primary residence and furnish it with personal possessions. Rent moves existing currency directly from tenant to landlord with a balanced ledger transaction. It is neither guaranteed nor system-funded. A missed due date records one failed attempt and a 24-hour grace retry; a second failure ends occupancy. Starter accommodation is restored and the tenant's possessions never change owner.
 
 The town shop retains only goods without a player recipe. Producible furniture, clothing and decorations are sold through player-business listings. A finite Founding Market Reserve holds six fallback units of each initial product at deliberately higher prices and is never replenished by a tick. This keeps the world usable at low population without permanently undercutting player shops.
 
 Consumer purchases transfer gross funds from the citizen to the seller business, with market tax going to the treasury. Second-hand sales transfer funds from buyer to seller citizen under the same tax rule. Gifts never create currency. Shop settlement, resale and accepted gifts all update the same `citizen_possessions` ownership row used by home furnishing, preventing an item from being equipped and transferred at once.
+
+Eight distinctive fictional premium goods cover watches, jewellery, artwork, clothing, antiques, memorabilia, furniture and decoration. Editions range from eight to 32 units and never replenish. Three intentionally small collection sets cost 3,800 SC, 6,950 SC and 9,450 SC in total. Collection achievements count canonical ownership; they create no reward currency or guaranteed resale value.
+
+Business expansion is paid from business operating cash into the treasury. Level-one costs are 1,400 SC for one employee position, 1,800 SC for two additional simultaneous retail listings and 2,500 SC for one additional recipe batch. Later levels cost two and three times the base. Expanded production consumes proportional inputs and operating expense, so capacity does not create free resources or currency. Revenue still requires a genuine buyer.
 
 ## Progression assumptions and simulated results
 
@@ -76,10 +82,12 @@ The 3,000 SC starting fund can buy a bicycle or scooter but not a compact car. A
 
 `npm run analyze:economy` deterministically evaluates the configured starting fund, reference wages and goal prices. At the current 12% income-tax assumption, net shift pay ranges from 57.20 SC to 96.80 SC. After the 3,000 SC starting fund, an ordinary 65 SC/day worker needs about 79 optional shifts for a cottage; a skilled 110 SC/day worker needs about 47. Business registration takes about 157 and 93 shifts respectively if funded only by wages. A family home is a substantially longer goal, intended to combine career and enterprise income.
 
+The rental reference uses 250 SC per seven days for a cottage. Seven ordinary shifts net 400.40 SC, making reference rent 62.4% of that deliberately intensive wage-only week; manufacturing and skilled paths have more headroom. This is an affordability stress case, not a required work cadence. At populations of three and 12, 46 upgraded founding deeds provide cold-start choice; beyond that, resale and real-tenant rental become increasingly important while starter accommodation keeps entry viable.
+
 The reference pine-table batch assumes founding-reserve input prices and a competitive 280 SC player price per table. Two tables produce 560 SC gross, 28 SC market tax and 56.40 SC of explicit input/operating costs, leaving 475.60 SC before wages and other business costs. This is an analytical scenario, not evidence of actual player demand or enjoyment. Prices remain configurable through versioned catalogue/recipe data and should be revisited after human playtesting.
 
 Homes have a fixed set of furnishing slots. Furnishing changes ownership presentation only: it neither creates goods nor grants passive income. The catalogue is intentionally small so a future migration can connect consumer-good recipes and player sellers without replacing the ownership model.
 
 ## Verification invariants
 
-`supabase/tests/multiplayer_invariants.sql` also rejects duplicate benefits, malformed government transfers, subsidy amounts outside their trade gross, daily subsidy-cap violations, multiple primary homes, unbacked paid homes, cross-owner furnishings, negative dealership stock, invalid active garages, mismatched resale ownership and unbalanced vehicle sales. `scripts/multiplayer-smoke.mjs` checks anonymous denial and, with three confirmed test accounts, genuine social interaction plus home, possession and vehicle affordability, persistence, concurrency, ownership, privacy, and idempotency behaviour.
+`supabase/tests/multiplayer_invariants.sql` also rejects duplicate benefits, malformed transfers, invalid supply, overlapping occupancy, multiple primary residences, unbacked paid homes, unauthorized furnishings, mismatched listings/showcases and unbalanced property, rent, vehicle and expansion settlements. `scripts/milestone7-smoke.mjs` verifies three-player property concurrency, ownership transfer, rental creation/payment/replay/termination, insufficient funds, possession retention, luxury collection achievements, showcases and business expansion.

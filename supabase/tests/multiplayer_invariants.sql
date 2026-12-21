@@ -62,9 +62,11 @@ begin
     where esu.subsidized_quantity>gi.food_subsidy_daily_unit_limit or esu.subsidy_cents<0
   ) then raise exception 'essential subsidy daily cap exceeded'; end if;
   if exists (
-    select c.id from public.citizens c left join public.citizen_homes ch on ch.citizen_id=c.id and ch.is_primary
-    where c.status='active' group by c.id having count(ch.id)<>1
-  ) then raise exception 'active citizen without exactly one primary home detected'; end if;
+    select c.id from public.citizens c
+    left join public.citizen_homes ch on ch.citizen_id=c.id and ch.is_primary
+    left join public.rental_agreements ra on ra.tenant_citizen_id=c.id and ra.is_primary and ra.status in ('active','delinquent')
+    where c.status='active' group by c.id having count(distinct ch.id)+count(distinct ra.id)<>1
+  ) then raise exception 'active citizen without exactly one primary residence detected'; end if;
   if exists (
     select ch.id from public.citizen_homes ch join public.home_catalog hc on hc.id=ch.home_catalog_id
     where (hc.price_cents=0 and ch.purchase_transaction_id is not null)
@@ -76,7 +78,8 @@ begin
     join public.citizen_possessions cp on cp.id=hf.citizen_possession_id
     join public.possession_catalog pc on pc.id=cp.possession_catalog_id
     join public.home_catalog hc on hc.id=ch.home_catalog_id
-    where ch.citizen_id<>cp.citizen_id or pc.slot_type<>hf.slot_type or not (hf.slot_type=any(hc.allowed_slots))
+    where hf.placed_by_citizen_id<>cp.citizen_id or pc.slot_type<>hf.slot_type or not (hf.slot_type=any(hc.allowed_slots))
+      or (ch.citizen_id<>cp.citizen_id and not exists(select 1 from public.rental_agreements ra where ra.citizen_home_id=ch.id and ra.tenant_citizen_id=cp.citizen_id and ra.status in ('active','delinquent')))
   ) then raise exception 'invalid or cross-owner home furnishing detected'; end if;
   if exists (
     select business_id,possession_catalog_id from public.business_product_stock
@@ -123,6 +126,33 @@ begin
     left join public.ledger_entries le on le.transaction_id=vs.transaction_id
     group by vs.id having coalesce(sum(le.amount_cents),0)<>0
   ) then raise exception 'vehicle sale is not ledger balanced'; end if;
+  if exists (select 1 from public.home_catalog where remaining_supply<0 or remaining_supply>founding_supply) then
+    raise exception 'invalid finite property supply detected'; end if;
+  if exists (
+    select pl.id from public.property_listings pl join public.citizen_homes ch on ch.id=pl.citizen_home_id
+    where pl.status='open' and (pl.seller_citizen_id<>ch.citizen_id or ch.is_primary
+      or exists(select 1 from public.rental_agreements ra where ra.citizen_home_id=ch.id and ra.status in ('active','delinquent')))
+  ) then raise exception 'open property listing has incompatible ownership or occupancy'; end if;
+  if exists (
+    select ps.id from public.property_sales ps left join public.ledger_entries le on le.transaction_id=ps.transaction_id
+    group by ps.id having coalesce(sum(le.amount_cents),0)<>0
+  ) then raise exception 'property sale is not ledger balanced'; end if;
+  if exists (
+    select ra.citizen_home_id from public.rental_agreements ra where ra.status in ('active','delinquent') group by ra.citizen_home_id having count(*)>1
+  ) then raise exception 'property has overlapping occupancy'; end if;
+  if exists (
+    select rp.id from public.rental_payments rp left join public.ledger_entries le on le.transaction_id=rp.transaction_id
+    where rp.status='paid' group by rp.id having coalesce(sum(le.amount_cents),0)<>0
+  ) then raise exception 'rental payment is not ledger balanced'; end if;
+  if exists (select 1 from public.possession_catalog where remaining_quantity<0 or remaining_quantity>edition_size) then
+    raise exception 'invalid limited possession supply detected'; end if;
+  if exists (
+    select cs.citizen_id,cs.citizen_possession_id from public.citizen_showcases cs join public.citizen_possessions cp on cp.id=cs.citizen_possession_id where cs.citizen_id<>cp.citizen_id
+  ) then raise exception 'public showcase contains an unowned possession'; end if;
+  if exists (
+    select be.id from public.business_expansions be left join public.ledger_entries le on le.transaction_id=be.transaction_id
+    group by be.id having coalesce(sum(le.amount_cents),0)<>0
+  ) then raise exception 'business expansion is not ledger balanced'; end if;
 end $$;
 
 select 'multiplayer invariants passed' as result;

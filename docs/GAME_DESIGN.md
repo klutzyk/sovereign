@@ -19,7 +19,7 @@ Sovereign is a life and society simulation first. Politics remains a deep option
 
 Each authenticated account may claim exactly one unique citizen in the Republic of Aster. Every citizen receives a basic apartment. Contextual first-day guidance points to a real job, the town shop, home customisation, people, and longer-term ambitions without requiring knowledge of taxes or elections.
 
-The personal progression loop now connects real players: resource producers supply workshops, workshops manufacture consumer goods, player-owned shops sell them, and citizens furnish, resell or gift the resulting possessions. Citizens can also save for a finite founding edition of seven original vehicles, choose an active vehicle, display a privacy-aware garage, or pass a vehicle to another citizen through the taxed resale exchange. Finite system reserves remain transparent low-population bridges and cannot replenish themselves.
+The personal progression loop now connects real players: resource producers supply workshops, workshops manufacture consumer goods, player-owned shops sell them, and citizens furnish, resell or gift the resulting possessions. Citizens can save for finite property deeds and vehicle editions, rent a genuine player's home, build a deliberately small luxury collection, share selected possessions, expand an establishment, or operate several establishments under one brand. Finite system reserves are transparent low-population bridges and cannot replenish themselves.
 
 There are no fictional citizens, candidates, votes, or presidents in multiplayer. The founding reserve and temporary charter are system institutions and are labelled as such. The local demo still contains simulated fixtures for deterministic experimentation and is visually marked as a demo world.
 
@@ -31,7 +31,15 @@ Work or run a business → earn → shop or save → improve a home and collecti
 
 ### Home loop
 
-Browse homes → purchase with saved money → choose a primary residence → collect personal goods → furnish supported room slots → share selected progress publicly.
+Browse finite system deeds and citizen listings → buy or rent → choose a primary residence → furnish with owned possessions → resell or become a landlord → share selected progress publicly.
+
+### Landlord loop
+
+Own a non-primary property → advertise a clear seven-day rent → receive payment only from a real tenant → expand or end the agreement under visible rules. One failed payment gets a 24-hour retry; a second failure ends the agreement without taking a negative balance.
+
+### Collection loop
+
+Discover a limited fictional luxury edition → purchase, resell or receive an owned item → curate up to six public showcase pieces → complete a small ownership-derived collection.
 
 ### Vehicle loop
 
@@ -40,6 +48,10 @@ Earn or build a business, compare limited dealership editions, purchase a persis
 ### Producer loop
 
 Fund a business → pay operating costs → transform or extract resources → list reserved stock → receive taxed settlement → reinvest.
+
+### Entrepreneur loop
+
+Create a brand → describe and specialise an establishment → fund production, retail or staffing capacity from business cash → open additional establishments under the same identity without receiving guaranteed demand or profit.
 
 ### Political loop
 
@@ -66,7 +78,7 @@ Approved welfare and essential-food subsidies make the treasury a visible politi
 - Immediate: onboarding, orders, trades, job changes, shifts, land and business registration, candidacy, ballots, and policy votes.
 - Hourly: business recipe production and operating expenses.
 - Daily: citizen food consumption and wellbeing settlement.
-- Multi-day: at least 24-hour voting windows and 14-day configurable presidential terms.
+- Multi-day: seven-day UTC rent obligations, at least 24-hour voting windows and 14-day configurable presidential terms.
 
 All authoritative schedules use UTC and continue through Cron while players are offline.
 
@@ -83,3 +95,5 @@ All authoritative schedules use UTC and continue through Cron while players are 
 - Goals recognise genuine records such as work, shopping, housing, social participation, and business ownership; there is no artificial XP, streak, energy, or reward currency.
 - Personal goods and property are meaningful currency sinks, never implicit money creation.
 - Vehicles establish durable ownership and future travel identity without fuel chores, maintenance timers, driving physics, or non-functional performance statistics.
+- Starter accommodation can never be sold or rented out, so property scarcity cannot remove a citizen's basic home.
+- Rent is existing tenant money, not simulated passive income; property and luxury resale never guarantee appreciation.

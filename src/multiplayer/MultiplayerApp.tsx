@@ -62,6 +62,7 @@ import type {
   PublicStatement,
   SocietyState,
   VehicleState,
+  WealthState,
   WorldBusiness,
   WorldState,
 } from "./types";
@@ -144,6 +145,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
     useState<PersonalContext | null>(null);
   const [lifeState, setLifeState] = useState<LifeState | null>(null);
   const [vehicleState, setVehicleState] = useState<VehicleState | null>(null);
+  const [wealthState, setWealthState] = useState<WealthState | null>(null);
   const [activitySince] = useState(
     () =>
       window.localStorage.getItem("sovereign:last-seen") ??
@@ -173,6 +175,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       { data: contextData, error: contextError },
       { data: lifeData, error: lifeError },
       { data: vehicleData, error: vehicleError },
+      { data: wealthData, error: wealthError },
     ] = await Promise.all([
       client.rpc("get_player_state"),
       client.rpc("get_world_state"),
@@ -180,6 +183,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       client.rpc("get_personal_context", { p_since: activitySince }),
       client.rpc("get_life_state"),
       client.rpc("get_vehicle_state"),
+      client.rpc("get_wealth_state"),
     ]);
     if (playerError) {
       setNotice({ message: playerError.message, error: true });
@@ -209,6 +213,9 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
     if (nextPlayer && !vehicleError) setVehicleState(vehicleData as VehicleState);
     if (nextPlayer && vehicleError)
       setNotice({ message: vehicleError.message, error: true });
+    if (nextPlayer && !wealthError) setWealthState(wealthData as WealthState);
+    if (nextPlayer && wealthError)
+      setNotice({ message: wealthError.message, error: true });
     setLoading(false);
   }, [activitySince, client, session]);
 
@@ -225,6 +232,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       setPersonalContext(null);
       setLifeState(null);
       setVehicleState(null);
+      setWealthState(null);
     });
     return () => data.subscription.unsubscribe();
   }, [client]);
@@ -283,6 +291,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       personalContext,
       lifeState,
       vehicleState,
+      wealthState,
       busy,
       action,
       actionKey,
@@ -293,8 +302,8 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       case "activities":
         return <Activities {...shared} navigate={setPage} />;
       case "life":
-        return lifeState && vehicleState ? (
-          <Life {...shared} lifeState={lifeState} vehicleState={vehicleState} navigate={setPage} />
+        return lifeState && vehicleState && wealthState ? (
+          <Life {...shared} lifeState={lifeState} vehicleState={vehicleState} wealthState={wealthState} navigate={setPage} />
         ) : (
           <LoadingScreen message="Opening your home…" />
         );
@@ -463,6 +472,7 @@ type PageProps = {
   personalContext?: PersonalContext | null;
   lifeState?: LifeState | null;
   vehicleState?: VehicleState | null;
+  wealthState?: WealthState | null;
   busy: boolean;
   action: (
     name: string,
@@ -1183,11 +1193,12 @@ function Life({
   player,
   lifeState,
   vehicleState,
+  wealthState,
   busy,
   action,
   actionKey,
   navigate,
-}: PageProps & { lifeState: LifeState; vehicleState: VehicleState; navigate: (page: Page) => void }) {
+}: PageProps & { lifeState: LifeState; vehicleState: VehicleState; wealthState: WealthState; navigate: (page: Page) => void }) {
   const [displayName, setDisplayName] = useState(lifeState.profile.display_name);
   const [biography, setBiography] = useState(lifeState.profile.biography ?? "");
   const [avatarStyle, setAvatarStyle] = useState(lifeState.profile.avatar_style);
@@ -1196,7 +1207,17 @@ function Life({
   );
   const [homeAccess, setHomeAccess] = useState(lifeState.profile.home_access);
   const [showVehicles, setShowVehicles] = useState(vehicleState.show_vehicles_publicly);
-  const primaryHome = lifeState.homes.find((home) => home.is_primary) ?? lifeState.homes[0];
+  const primaryRental = wealthState.rental_agreements.find((agreement) => agreement.tenant_citizen_id === player.citizen.id && agreement.is_primary && agreement.status !== "ended");
+  const ownedPrimary = lifeState.homes.find((home) => home.is_primary) ?? lifeState.homes[0];
+  const primaryHome = primaryRental ? {
+    id: primaryRental.home_id,
+    name: primaryRental.name,
+    location: primaryRental.location,
+    prestige: primaryRental.prestige,
+    visual_style: primaryRental.visual_style,
+    allowed_slots: primaryRental.allowed_slots,
+  } : ownedPrimary;
+  const residenceFurnishings = primaryRental ? wealthState.rental_furnishings : lifeState.furnishings;
   const ownedCatalogIds = new Set(
     lifeState.possessions.map((item) => item.possession_catalog_id),
   );
@@ -1284,13 +1305,13 @@ function Life({
             <div className="room-window"><i /></div>
             <div className="room-rug" />
             {primaryHome.allowed_slots.map((slot) => {
-              const placed = lifeState.furnishings.find((item) => item.home_id === primaryHome.id && item.slot_type === slot);
+              const placed = residenceFurnishings.find((item) => item.home_id === primaryHome.id && item.slot_type === slot);
               return <div key={slot} className={`room-item room-slot-${slot} ${placed ? `item-${placed.visual_style}` : "empty"}`}><span>{placed?.name ?? titleCase(slot)}</span></div>;
             })}
           </div>
           <div className="room-controls">
             {primaryHome.allowed_slots.map((slot) => {
-              const placed = lifeState.furnishings.find((item) => item.home_id === primaryHome.id && item.slot_type === slot);
+              const placed = residenceFurnishings.find((item) => item.home_id === primaryHome.id && item.slot_type === slot);
               const choices = lifeState.possessions.filter((item) => item.slot_type === slot);
               return (
                 <label key={slot}>{titleCase(slot)}
@@ -1386,6 +1407,62 @@ function Life({
         <div className="compact-list">{vehicleState.history.map((entry) => <div key={entry.id}><span><strong>{entry.name}</strong><small>{entry.purchased ? "Purchased from" : "Sold to"} {entry.counterparty} · {dateTime(entry.created_at)}</small></span><strong>{entry.purchased ? "−" : "+"}{money(entry.purchased ? entry.gross_cents : entry.gross_cents - entry.tax_cents)}</strong></div>)}</div>
       </section>}
 
+      <section className="life-section property-portfolio">
+        <div className="section-title"><div><p>YOUR PROPERTY</p><h2>Homes, investments and tenancies</h2></div><House /></div>
+        <p className="section-intro">Your starter apartment is always yours to return to. A property must not be your primary home or occupied before you can sell it or advertise it for weekly rent.</p>
+        <div className="home-catalog-grid">
+          {lifeState.homes.map((home) => {
+            const saleListing = wealthState.property_listings.find((listing) => listing.home_id === home.id);
+            const rentalListing = wealthState.rental_listings.find((listing) => listing.home_id === home.id);
+            const tenancy = wealthState.rental_agreements.find((agreement) => agreement.home_id === home.id && agreement.status !== "ended");
+            const starter = home.code === "starter_apartment";
+            return <article key={home.id} className={`home-card home-${home.visual_style}`}>
+              <div className="home-illustration"><House /><i /><b /></div>
+              <span>{home.is_primary ? "PRIMARY RESIDENCE" : tenancy ? `RENTED TO ${tenancy.tenant_name}` : saleListing ? "FOR SALE" : rentalListing ? "FOR RENT" : "OWNED"}</span>
+              <h3>{home.name}</h3><p>{home.location} · acquired {dateTime(home.acquired_at)}</p>
+              {!home.is_primary && !starter && !saleListing && !rentalListing && !tenancy && <div className="property-actions">
+                <form onSubmit={(event) => { event.preventDefault(); const price = Number(new FormData(event.currentTarget).get("price")); void action("list_property_for_sale", { p_home_id: home.id, p_asking_price_cents: price, p_idempotency_key: actionKey() }, `${home.name} is listed for sale.`); }}>
+                  <label>Asking price (cents)<input name="price" type="number" min="10000" max="1000000000" defaultValue="1000000" required /></label><button className="button button-ghost" disabled={busy}>List for sale</button>
+                </form>
+                <form onSubmit={(event) => { event.preventDefault(); const rent = Number(new FormData(event.currentTarget).get("rent")); void action("list_property_for_rent", { p_home_id: home.id, p_weekly_rent_cents: rent, p_idempotency_key: actionKey() }, `${home.name} is available for weekly rent.`); }}>
+                  <label>Weekly rent (cents)<input name="rent" type="number" min="100" max="10000000" defaultValue="25000" required /></label><button className="button button-ghost" disabled={busy}>Advertise rental</button>
+                </form>
+              </div>}
+              {saleListing && <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_property_listing", { p_listing_id: saleListing.id, p_idempotency_key: actionKey() }, "Property sale listing cancelled.")}>Cancel sale listing</button>}
+              {rentalListing && <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_rental_listing", { p_listing_id: rentalListing.id, p_idempotency_key: actionKey() }, "Rental advertisement cancelled.")}>Cancel rental listing</button>}
+            </article>;
+          })}
+        </div>
+      </section>
+
+      <section className="life-section property-market">
+        <div className="section-title"><div><p>CITIZEN PROPERTY EXCHANGE</p><h2>Homes offered by real owners</h2></div><Landmark /></div>
+        <p className="section-intro">Each deed is unique. Settlement locks the listing, ownership and accounts together; market tax is recorded in the public ledger.</p>
+        <div className="home-catalog-grid">
+          {wealthState.property_listings.map((listing) => {
+            const mine = listing.seller_citizen_id === player.citizen.id;
+            return <article key={listing.id} className={`home-card home-${listing.visual_style}`}><div className="home-illustration"><House /><i /><b /></div><span>PLAYER LISTING · {listing.location}</span><h3>{listing.name}</h3><p>{listing.description}</p><small>Sold by {listing.seller_name}</small><strong>{money(listing.asking_price_cents)}</strong>{mine ? <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_property_listing", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, "Property sale listing cancelled.")}>Cancel listing</button> : <button className="button button-gold" disabled={busy || player.account.balance_cents < listing.asking_price_cents} onClick={() => { if (window.confirm(`Buy ${listing.name} from ${listing.seller_name} for ${money(listing.asking_price_cents)}?`)) void action("buy_property_listing", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, `${listing.name} deed transferred to you.`); }}>{player.account.balance_cents < listing.asking_price_cents ? "Keep saving" : "Buy property"}</button>}</article>;
+          })}
+          {!wealthState.property_listings.length && <Empty text="No citizen-owned property is for sale right now." />}
+        </div>
+      </section>
+
+      <section className="life-section rental-market">
+        <div className="section-title"><div><p>RENTAL MARKET</p><h2>A home without buying a deed</h2></div><Building2 /></div>
+        <p className="section-intro">Rent is due every seven days in UTC. There is no deposit. A missed payment receives one 24-hour retry; a second failed attempt ends the agreement and your possessions return to your collection.</p>
+        <div className="home-catalog-grid">
+          {wealthState.rental_listings.map((listing) => {
+            const mine = listing.landlord_citizen_id === player.citizen.id;
+            return <article key={listing.id} className={`home-card home-${listing.visual_style}`}><div className="home-illustration"><House /><i /><b /></div><span>{listing.location} · {listing.prestige} prestige</span><h3>{listing.name}</h3><p>{listing.description}</p><small>Landlord: {listing.landlord_name}</small><strong>{money(listing.weekly_rent_cents)} / 7 days</strong>{mine ? <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_rental_listing", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, "Rental advertisement cancelled.")}>Cancel advertisement</button> : <button className="button button-gold" disabled={busy} onClick={() => { if (window.confirm(`Rent ${listing.name} for ${money(listing.weekly_rent_cents)} every seven days?`)) void action("rent_property", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, `${listing.name} is now your rented home.`); }}>Rent this home</button>}</article>;
+          })}
+          {!wealthState.rental_listings.length && <Empty text="No player-owned homes are available for rent right now." />}
+        </div>
+        <div className="compact-list rental-obligations">{wealthState.rental_agreements.filter((agreement) => agreement.status !== "ended").map((agreement) => {
+          const tenant = agreement.tenant_citizen_id === player.citizen.id;
+          return <div key={agreement.id}><span><strong>{agreement.name} · {agreement.status === "delinquent" ? "Payment retry due" : tenant ? "Your tenancy" : `Tenant: ${agreement.tenant_name}`}</strong><small>{money(agreement.weekly_rent_cents)} due {dateTime(agreement.next_due_at)} · {tenant ? `landlord ${agreement.landlord_name}` : "income depends on this real tenant paying"}</small></span><span className="button-stack">{tenant && <button className="button button-gold" disabled={busy || player.account.balance_cents < agreement.weekly_rent_cents} onClick={() => void action("pay_rent", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, `Paid ${money(agreement.weekly_rent_cents)} rent to ${agreement.landlord_name}.`)}>{player.account.balance_cents < agreement.weekly_rent_cents ? "Not enough money" : "Pay upcoming rent"}</button>}{tenant && !agreement.is_primary && <button className="button button-ghost" disabled={busy} onClick={() => void action("set_primary_residence", { p_residence_type: "rental", p_residence_id: agreement.id, p_idempotency_key: actionKey() }, `${agreement.name} is now your primary residence.`)}>Make primary</button>}<button className="button button-ghost" disabled={busy} onClick={() => void action("end_rental_agreement", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, "Rental agreement ended; personal possessions remain yours.")}>End agreement</button></span></div>;
+        })}</div>
+      </section>
+
       <section className="life-section">
         <div className="section-title"><div><p>HOUSING</p><h2>Find your next home</h2></div><span>Government deed office</span></div>
         <p className="section-intro">Your starter apartment is free. Better homes are long-term goals paid from your money into government funds.</p>
@@ -1399,12 +1476,13 @@ function Life({
                 <span>{home.location} · {home.prestige} prestige</span>
                 <h3>{home.name}</h3><p>{home.description}</p>
                 <strong>{home.price_cents ? money(home.price_cents) : "Included"}</strong>
+                {home.price_cents > 0 && <small>{home.remaining_supply ?? 0} of {home.founding_supply ?? 0} system-owned deeds remain</small>}
                 {owned ? (
                   <button className="button button-ghost" disabled={ownedHome?.is_primary || busy} onClick={() => ownedHome && void action("set_primary_home", { p_home_id: ownedHome.id, p_idempotency_key: actionKey() }, `${home.name} is now your main home.`)}>{ownedHome?.is_primary ? "Current home" : "Make this home"}</button>
                 ) : (
-                  <button className="button button-gold" disabled={busy || player.account.balance_cents < home.price_cents} onClick={() => {
+                  <button className="button button-gold" disabled={busy || (home.remaining_supply ?? 0) < 1 || player.account.balance_cents < home.price_cents} onClick={() => {
                     if (window.confirm(`Buy ${home.name} for ${money(home.price_cents)}?`)) void action("purchase_home", { p_home_catalog_id: home.id, p_idempotency_key: actionKey() }, `${home.name} is yours.`);
-                  }}>{player.account.balance_cents < home.price_cents ? "Keep saving" : "Buy home"}</button>
+                  }}>{(home.remaining_supply ?? 0) < 1 ? "System deeds sold out" : player.account.balance_cents < home.price_cents ? "Keep saving" : "Buy home"}</button>
                 )}
               </article>
             );
@@ -1475,8 +1553,10 @@ function Life({
               <label>Message<input name="message" maxLength={160} placeholder="A short note" /></label>
               <button className="button button-ghost" disabled={busy || item.furnished || item.transfer_locked || !lifeState.friends.length}>Offer gift</button>
             </form>
+            {wealthState.showcases.some((entry) => entry.possession_id === item.id) ? <button className="button button-ghost" disabled={busy} onClick={() => void action("set_possession_showcase", { p_possession_id: item.id, p_position: 1, p_show: false, p_idempotency_key: actionKey() }, `${item.name} removed from your public showcase.`)}>Remove from showcase</button> : <button className="button button-ghost" disabled={busy || wealthState.showcases.length >= 6} onClick={() => void action("set_possession_showcase", { p_possession_id: item.id, p_position: wealthState.showcases.length + 1, p_show: true, p_idempotency_key: actionKey() }, `${item.name} added to your public showcase.`)}>Show on profile</button>}
           </details>)}
         </div>
+        <div className="compact-list collection-progress">{wealthState.collections.map((collection) => <div key={collection.collection_code}><span><strong>{titleCase(collection.collection_code)}</strong><small>{collection.item_names.join(" · ")}</small></span><strong>{collection.owned_count}/{collection.item_count}</strong></div>)}</div>
         <div className="gift-inbox">
           {lifeState.gifts.filter((gift) => gift.recipient_citizen_id === player.citizen.id && gift.status === "pending").map((gift) => <article key={gift.id}>
             <span><strong>{gift.sender_username} offered {gift.product_name}</strong><small>{gift.message || "No message included."}</small></span>
@@ -1492,7 +1572,7 @@ function Life({
         <div className="possession-grid">
           {lifeState.shop.map((item) => {
             const owned = ownedCatalogIds.has(item.id);
-            return <article key={item.id} className={`possession-card item-${item.visual_style}`}><div className="possession-picture"><Package /></div><span>{titleCase(item.category)}{item.slot_type ? ` · ${titleCase(item.slot_type)}` : ""}</span><h3>{item.name}</h3><p>{item.description}</p><strong>{money(item.price_cents)}</strong><button className="button button-ghost" disabled={owned || busy || player.account.balance_cents < item.price_cents} onClick={() => { if (window.confirm(`Buy ${item.name} for ${money(item.price_cents)}?`)) void action("purchase_possession", { p_possession_catalog_id: item.id, p_idempotency_key: actionKey() }, `${item.name} added to your collection.`); }}>{owned ? "Owned" : player.account.balance_cents < item.price_cents ? "Not enough money" : "Buy item"}</button></article>;
+            return <article key={item.id} className={`possession-card item-${item.visual_style}`}><div className="possession-picture"><Package /></div><span>{titleCase(item.category)}{item.slot_type ? ` · ${titleCase(item.slot_type)}` : ""}</span><h3>{item.name}</h3><p>{item.description}</p>{item.edition_size != null && <small>Limited edition · {item.remaining_quantity} of {item.edition_size} remain</small>}<strong>{money(item.price_cents)}</strong><button className="button button-ghost" disabled={owned || busy || item.remaining_quantity === 0 || player.account.balance_cents < item.price_cents} onClick={() => { if (window.confirm(`Buy ${item.name} for ${money(item.price_cents)}?`)) void action("purchase_possession", { p_possession_catalog_id: item.id, p_idempotency_key: actionKey() }, `${item.name} added to your collection.`); }}>{owned ? "Owned" : item.remaining_quantity === 0 ? "Edition sold out" : player.account.balance_cents < item.price_cents ? "Not enough money" : "Buy item"}</button></article>;
           })}
         </div>
       </section>
@@ -1769,7 +1849,7 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
   );
 }
 
-function Businesses({ player, world, lifeState, busy, action, actionKey }: PageProps) {
+function Businesses({ player, world, lifeState, wealthState, busy, action, actionKey }: PageProps) {
   const register = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -1844,6 +1924,7 @@ function Businesses({ player, world, lifeState, busy, action, actionKey }: PageP
               <BusinessCard
                 key={business.id}
                 business={business}
+                wealth={wealthState?.businesses.find((entry) => entry.id === business.id)}
                 recipes={lifeState?.consumer_recipes.filter((recipe) => recipe.business_type === business.business_type) ?? []}
                 products={lifeState?.business_products.filter((product) => product.business_id === business.id) ?? []}
                 playerInventory={player.inventory}
@@ -1885,6 +1966,16 @@ function Businesses({ player, world, lifeState, busy, action, actionKey }: PageP
                   "transfer_resources_to_business",
                   { p_business_id: business.id, p_resource_code: resource, p_quantity: quantity, p_idempotency_key: actionKey() },
                   `${quantity} ${titleCase(resource)} moved into ${business.name}.`,
+                )}
+                onIdentity={(brand, description, emblem, colour, specialisation) => action(
+                  "configure_business_identity",
+                  { p_business_id: business.id, p_brand_name: brand, p_description: description, p_emblem: emblem, p_colour: colour, p_specialisation: specialisation, p_idempotency_key: actionKey() },
+                  `${business.name} now carries the ${brand} identity.`,
+                )}
+                onExpand={(type) => action(
+                  "expand_business",
+                  { p_business_id: business.id, p_expansion_type: type, p_idempotency_key: actionKey() },
+                  `${business.name} expanded its ${type} capability.`,
                 )}
               />
             ))
@@ -1940,6 +2031,7 @@ function Businesses({ player, world, lifeState, busy, action, actionKey }: PageP
 
 function BusinessCard({
   business,
+  wealth,
   recipes,
   products,
   playerInventory,
@@ -1949,8 +2041,11 @@ function BusinessCard({
   onManufacture,
   onListProduct,
   onDeposit,
+  onIdentity,
+  onExpand,
 }: {
   business: Business;
+  wealth: WealthState["businesses"][number] | undefined;
   recipes: LifeState["consumer_recipes"];
   products: LifeState["business_products"];
   playerInventory: InventoryItem[];
@@ -1964,6 +2059,8 @@ function BusinessCard({
   onManufacture: (recipeId: number) => Promise<boolean>;
   onListProduct: (productId: number, quantity: number, price: number) => Promise<boolean>;
   onDeposit: (resource: string, quantity: number) => Promise<boolean>;
+  onIdentity: (brand: string, description: string, emblem: string, colour: string, specialisation: string) => Promise<boolean>;
+  onExpand: (type: "production" | "retail" | "staffing") => Promise<boolean>;
 }) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1985,6 +2082,7 @@ function BusinessCard({
       <p>
         {titleCase(business.business_type)} · Plot {business.plot_id}
       </p>
+      {wealth?.brand_name && <p className="business-brand"><strong>{wealth.brand_name}</strong> · {wealth.description || "Independent Aster establishment"}{wealth.establishment_count > 1 ? ` · ${wealth.establishment_count} establishments` : ""}</p>}
       <dl>
         <div>
           <dt>Operating cash</dt>
@@ -1999,6 +2097,24 @@ function BusinessCard({
           <dd>{dateTime(business.last_produced_at)}</dd>
         </div>
       </dl>
+      <details className="business-expansion">
+        <summary>Brand and expansion</summary>
+        <form className="mini-listing" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void onIdentity(String(data.get("brand")), String(data.get("description")), String(data.get("emblem")), String(data.get("colour")), String(data.get("specialisation"))); }}>
+          <strong>Shared business identity</strong>
+          <input name="brand" minLength={3} maxLength={60} defaultValue={wealth?.brand_name ?? business.name} aria-label="Brand name" required />
+          <textarea name="description" maxLength={240} defaultValue={wealth?.description ?? ""} aria-label="Business description" placeholder="What makes this establishment distinctive?" />
+          <div><select name="emblem" defaultValue={wealth?.emblem ?? "wheat"} aria-label="Business emblem"><option value="wheat">Wheat</option><option value="oak">Oak</option><option value="hammer">Hammer</option><option value="loom">Loom</option><option value="sun">Sun</option><option value="river">River</option></select><input name="colour" type="color" defaultValue={wealth?.brand_colour ?? "#2f7668"} aria-label="Brand colour" /></div>
+          <input name="specialisation" maxLength={60} defaultValue={wealth?.specialisation ?? ""} aria-label="Business specialisation" placeholder="Optional specialisation" />
+          <button className="button button-ghost" disabled={busy}>Save identity</button>
+        </form>
+        <div className="expansion-options">
+          {(["production", "retail", "staffing"] as const).map((type) => {
+            const level = type === "production" ? wealth?.production_level ?? 0 : type === "retail" ? wealth?.retail_level ?? 0 : wealth?.staffing_level ?? 0;
+            const base = type === "production" ? 250000 : type === "retail" ? 180000 : 140000;
+            return <button key={type} className="button button-ghost" disabled={busy || level >= 3} onClick={() => void onExpand(type)}><span>{titleCase(type)} · level {level}/3</span><small>{level >= 3 ? "Fully expanded" : `${money(base * (level + 1))} from operating cash · ${type === "staffing" ? "adds one employee position" : type === "retail" ? "adds shop listing capacity" : "adds production capacity"}`}</small></button>;
+          })}
+        </div>
+      </details>
       <form className="mini-listing" onSubmit={(event) => {
         event.preventDefault(); const data = new FormData(event.currentTarget);
         void onDeposit(String(data.get("resource")), Number(data.get("quantity")));

@@ -323,6 +323,8 @@ export interface HomeCatalogItem {
   prestige: number;
   visual_style: "apartment" | "cottage" | "family" | "villa" | "mansion";
   allowed_slots: string[];
+  founding_supply?: number | null;
+  remaining_supply?: number | null;
 }
 export interface OwnedHome extends Omit<HomeCatalogItem, "id" | "price_cents"> {
   id: number;
@@ -335,11 +337,14 @@ export interface PossessionCatalogItem {
   code: string;
   name: string;
   description: string;
-  category: "furniture" | "decoration" | "clothing" | "accessory" | "collectible";
+  category: "furniture" | "decoration" | "clothing" | "accessory" | "collectible" | "watch" | "jewellery" | "artwork" | "antique" | "memorabilia";
   slot_type: string | null;
   price_cents: number;
   prestige: number;
   visual_style: string;
+  collection_code?: string | null;
+  edition_size?: number | null;
+  remaining_quantity?: number | null;
 }
 export interface OwnedPossession extends PossessionCatalogItem {
   possession_catalog_id: number;
@@ -469,6 +474,59 @@ export interface LifeState {
   friend_requests: FriendRequest[];
   purchase_history: PurchaseHistoryItem[];
   goals: LifeGoal[];
+}
+export interface PropertyListing {
+  id: number;
+  home_id: number;
+  seller_citizen_id: number;
+  seller_name: string;
+  asking_price_cents: number;
+  created_at: string;
+  name: string;
+  description: string;
+  location: string;
+  prestige: number;
+  visual_style: HomeCatalogItem["visual_style"];
+  allowed_slots: string[];
+}
+export interface RentalListing {
+  id: number;
+  home_id: number;
+  landlord_citizen_id: number;
+  landlord_name: string;
+  weekly_rent_cents: number;
+  created_at: string;
+  name: string;
+  description: string;
+  location: string;
+  prestige: number;
+  visual_style: HomeCatalogItem["visual_style"];
+  allowed_slots: string[];
+}
+export interface RentalAgreement extends Omit<RentalListing, "id" | "landlord_name" | "description" | "created_at"> {
+  id: number;
+  landlord_name: string;
+  tenant_citizen_id: number;
+  tenant_name: string;
+  status: "active" | "delinquent" | "ended";
+  is_primary: boolean;
+  started_at: string;
+  next_due_at: string;
+  missed_attempts: number;
+  ended_at: string | null;
+  end_reason: string | null;
+}
+export interface WealthState {
+  system_properties: Array<HomeCatalogItem & { founding_supply: number; remaining_supply: number }>;
+  property_listings: PropertyListing[];
+  property_history: Array<{ id: number; home_id: number; name: string; sale_type: "system" | "resale"; gross_cents: number; tax_cents: number; created_at: string; purchased: boolean; counterparty: string }>;
+  rental_listings: RentalListing[];
+  rental_agreements: RentalAgreement[];
+  rental_payments: Array<{ id: number; agreement_id: number; due_at: string; amount_cents: number; status: "paid" | "missed"; created_at: string }>;
+  rental_furnishings: HomeFurnishing[];
+  showcases: Array<{ possession_id: number; position: number }>;
+  businesses: Array<{ id: number; brand_id: number | null; brand_name: string | null; brand_colour: string | null; description: string; emblem: string; specialisation: string | null; production_level: number; retail_level: number; staffing_level: number; establishment_count: number }>;
+  collections: Array<{ collection_code: string; owned_count: number; item_count: number; item_names: string[] }>;
 }
 export interface PublicLifeProfile {
   citizen_id: number;

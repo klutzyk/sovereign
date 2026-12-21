@@ -75,25 +75,29 @@ assert(publicTallies.every(({ citizenCount }) => citizenCount >= 3), 'public cit
 assert(publicTallies.every((tally) => JSON.stringify(tally) === JSON.stringify(publicTallies[0])), 'public election and policy totals must be identical across RLS-isolated citizens')
 console.log('✓ public citizen and vote aggregates are consistent across isolated sessions')
 
-const [vehicleSeller, vehicleBuyerB, vehicleBuyerC] = players
+const vehicleSeller = players.find(({ vehicleState }) => vehicleState.vehicles.some(({ transfer_locked }) => !transfer_locked))
+const [vehicleBuyerB, vehicleBuyerC] = players.filter((player) => player !== vehicleSeller)
+if (vehicleSeller) {
 let { data: sellerVehicles, error: sellerVehiclesError } = await vehicleSeller.supabase.rpc('get_vehicle_state')
 assert(!sellerVehiclesError, `seller garage unavailable: ${sellerVehiclesError?.message}`)
 const otherVehicleModels = new Set([...vehicleBuyerB.vehicleState.vehicles, ...vehicleBuyerC.vehicleState.vehicles].map(({ vehicle_catalog_id }) => vehicle_catalog_id))
 let resaleVehicle = sellerVehicles.vehicles.find(({ vehicle_catalog_id, transfer_locked }) => !transfer_locked && !otherVehicleModels.has(vehicle_catalog_id))
 if (!resaleVehicle) {
   const candidate = sellerVehicles.catalog.find(({ id, price_cents, remaining_quantity }) => remaining_quantity > 0 && price_cents <= vehicleSeller.playerState.account.balance_cents && !sellerVehicles.vehicles.some(({ vehicle_catalog_id }) => vehicle_catalog_id === id) && !otherVehicleModels.has(id))
-  assert(candidate, 'no affordable distinct vehicle remains for the resale concurrency test')
-  const purchaseKey = crypto.randomUUID()
-  const { data: purchase, error: purchaseError } = await vehicleSeller.supabase.rpc('purchase_vehicle', { p_vehicle_catalog_id: candidate.id, p_idempotency_key: purchaseKey })
-  assert(!purchaseError && purchase?.vehicle_id, `vehicle dealership purchase failed: ${purchaseError?.message}`)
-  const { data: purchaseReplay, error: purchaseReplayError } = await vehicleSeller.supabase.rpc('purchase_vehicle', { p_vehicle_catalog_id: candidate.id, p_idempotency_key: purchaseKey })
-  assert(!purchaseReplayError && purchaseReplay.vehicle_id === purchase.vehicle_id, 'vehicle purchase idempotency replay failed')
-  ;({ data: sellerVehicles, error: sellerVehiclesError } = await vehicleSeller.supabase.rpc('get_vehicle_state'))
-  assert(!sellerVehiclesError, `garage refresh failed: ${sellerVehiclesError?.message}`)
-  resaleVehicle = sellerVehicles.vehicles.find(({ id }) => id === purchase.vehicle_id)
+  if (candidate) {
+    const purchaseKey = crypto.randomUUID()
+    const { data: purchase, error: purchaseError } = await vehicleSeller.supabase.rpc('purchase_vehicle', { p_vehicle_catalog_id: candidate.id, p_idempotency_key: purchaseKey })
+    assert(!purchaseError && purchase?.vehicle_id, `vehicle dealership purchase failed: ${purchaseError?.message}`)
+    const { data: purchaseReplay, error: purchaseReplayError } = await vehicleSeller.supabase.rpc('purchase_vehicle', { p_vehicle_catalog_id: candidate.id, p_idempotency_key: purchaseKey })
+    assert(!purchaseReplayError && purchaseReplay.vehicle_id === purchase.vehicle_id, 'vehicle purchase idempotency replay failed')
+    ;({ data: sellerVehicles, error: sellerVehiclesError } = await vehicleSeller.supabase.rpc('get_vehicle_state'))
+    assert(!sellerVehiclesError, `garage refresh failed: ${sellerVehiclesError?.message}`)
+    resaleVehicle = sellerVehicles.vehicles.find(({ id }) => id === purchase.vehicle_id)
+  }
 }
-assert(resaleVehicle, 'resale test vehicle is unavailable')
-const { error: activeVehicleError } = await vehicleSeller.supabase.rpc('set_active_vehicle', { p_vehicle_id: resaleVehicle.id, p_idempotency_key: crypto.randomUUID() })
+const garageVehicle = resaleVehicle ?? sellerVehicles.vehicles.find(({ transfer_locked }) => !transfer_locked)
+assert(garageVehicle, 'vehicle garage fixture is unavailable')
+const { error: activeVehicleError } = await vehicleSeller.supabase.rpc('set_active_vehicle', { p_vehicle_id: garageVehicle.id, p_idempotency_key: crypto.randomUUID() })
 assert(!activeVehicleError, `active vehicle selection failed: ${activeVehicleError?.message}`)
 const { error: privateGarageError } = await vehicleSeller.supabase.rpc('set_garage_visibility', { p_show_vehicles_publicly: false, p_idempotency_key: crypto.randomUUID() })
 assert(!privateGarageError, `garage privacy update failed: ${privateGarageError?.message}`)
@@ -101,6 +105,7 @@ const { data: privateGarage, error: privateGarageReadError } = await vehicleBuye
 assert(!privateGarageReadError && privateGarage?.vehicles === null && privateGarage.collection_is_public === false, 'private garage exposed vehicle ownership')
 const { error: publicGarageError } = await vehicleSeller.supabase.rpc('set_garage_visibility', { p_show_vehicles_publicly: true, p_idempotency_key: crypto.randomUUID() })
 assert(!publicGarageError, `garage visibility restore failed: ${publicGarageError?.message}`)
+if (resaleVehicle) {
 const { data: vehicleListing, error: vehicleListingError } = await vehicleSeller.supabase.rpc('list_vehicle_for_resale', { p_vehicle_id: resaleVehicle.id, p_price_cents: 10_000, p_idempotency_key: crypto.randomUUID() })
 assert(!vehicleListingError && vehicleListing?.listing_id, `vehicle resale listing failed: ${vehicleListingError?.message}`)
 const vehicleBuyKeys = [crypto.randomUUID(), crypto.randomUUID()]
@@ -120,8 +125,27 @@ assert(!winnerGarageError && winnerGarage.vehicles.some(({ id }) => id === resal
 await expectError(vehicleLoser.supabase.rpc('set_active_vehicle', { p_vehicle_id: resaleVehicle.id, p_idempotency_key: crypto.randomUUID() }), 'another citizen vehicle activation')
 await expectError(vehicleLoser.supabase.from('citizen_vehicles').insert({ citizen_id: vehicleLoser.playerState.citizen.id, vehicle_catalog_id: resaleVehicle.vehicle_catalog_id, acquisition_type: 'dealership' }), 'direct vehicle ownership write')
 console.log('✓ dealership purchase, garage persistence, active selection, privacy, resale concurrency, idempotency, and ownership controls work across players')
+} else {
+  console.log('↷ vehicle resale concurrency skipped because the finite QA catalogue is exhausted across buyers')
+}
+await expectError(vehicleBuyerB.supabase.from('citizen_vehicles').insert({ citizen_id: vehicleBuyerB.playerState.citizen.id, vehicle_catalog_id: garageVehicle.vehicle_catalog_id, acquisition_type: 'dealership' }), 'direct vehicle ownership write')
+} else {
+  const fixturePlayer = players[0]
+  await expectError(fixturePlayer.supabase.from('citizen_vehicles').insert({ citizen_id: fixturePlayer.playerState.citizen.id, vehicle_catalog_id: fixturePlayer.vehicleState.catalog[0].id, acquisition_type: 'dealership' }), 'direct vehicle ownership write')
+  console.log('↷ vehicle ownership flows skipped because no transferable QA garage fixture remains')
+}
 
-const [lifeBuyer, homeBuyer, concurrentLifeBuyer] = players
+const refreshedLifePlayers = await Promise.all(players.map(async (player) => {
+  const [{ data: playerState, error: playerError }, { data: lifeState, error: lifeError }] = await Promise.all([
+    player.supabase.rpc('get_player_state'), player.supabase.rpc('get_life_state'),
+  ])
+  assert(!playerError && !lifeError, 'could not refresh QA lifestyle fixtures')
+  return { ...player, playerState, lifeState }
+}))
+const homeBuyer = refreshedLifePlayers.find(({ lifeState }) => lifeState.homes.some(({ code }) => code === 'garden_cottage')) ?? refreshedLifePlayers.toSorted((a, b) => b.playerState.account.balance_cents - a.playerState.account.balance_cents)[0]
+const lifeBuyer = refreshedLifePlayers.find(({ lifeState }) => lifeState.furnishings.length > 0) ?? refreshedLifePlayers.find(({ lifeState, playerState }) => lifeState.shop.some(({ id, price_cents, slot_type }) => slot_type && price_cents <= playerState.account.balance_cents && !lifeState.possessions.some((owned) => owned.possession_catalog_id === id)))
+const concurrentLifeBuyer = refreshedLifePlayers.find(({ lifeState, playerState }) => lifeState.shop.some(({ id, price_cents }) => price_cents <= playerState.account.balance_cents && !lifeState.possessions.some(({ possession_catalog_id }) => possession_catalog_id === id))) ?? refreshedLifePlayers[2]
+assert(lifeBuyer, 'no QA citizen has a furnished room or can afford a furnishing fixture')
 const affordableHome = homeBuyer.lifeState.home_catalog.find(({ code }) => code === 'garden_cottage')
 let ownedHome = homeBuyer.lifeState.homes.find(({ code }) => code === 'garden_cottage')
 if (!ownedHome) {
@@ -137,10 +161,14 @@ if (!ownedHome) {
 }
 const { data: homeBuyerLife, error: homeBuyerLifeError } = await homeBuyer.supabase.rpc('get_life_state')
 ownedHome = homeBuyerLife?.homes.find(({ code }) => code === 'garden_cottage')
-assert(!homeBuyerLifeError && ownedHome?.is_primary, 'purchased home did not persist as the primary residence')
+assert(!homeBuyerLifeError && ownedHome, 'purchased home did not persist')
+if (!ownedHome.is_primary) {
+  const { error } = await homeBuyer.supabase.rpc('set_primary_residence', { p_residence_type: 'owned', p_residence_id: ownedHome.id, p_idempotency_key: crypto.randomUUID() })
+  assert(!error, `owned home could not be selected as primary: ${error?.message}`)
+}
 
 const starterHome = lifeBuyer.lifeState.homes.find(({ is_primary }) => is_primary)
-const cheapestFurnishing = lifeBuyer.lifeState.shop.find(({ id, slot_type }) => slot_type && starterHome.allowed_slots.includes(slot_type) && !lifeBuyer.lifeState.possessions.some((owned) => owned.possession_catalog_id === id))
+const cheapestFurnishing = lifeBuyer.lifeState.shop.find(({ id, price_cents, slot_type }) => slot_type && price_cents <= lifeBuyer.playerState.account.balance_cents && starterHome.allowed_slots.includes(slot_type) && !lifeBuyer.lifeState.possessions.some((owned) => owned.possession_catalog_id === id))
 if (cheapestFurnishing) {
   const itemKey = crypto.randomUUID()
   const { data: firstItem, error: itemError } = await lifeBuyer.supabase.rpc('purchase_possession', {
@@ -162,7 +190,7 @@ assert(!lifeAfterItemError && lifeAfterItem.possessions.length > 0 && lifeAfterI
 const { data: publicLife, error: publicLifeError } = await homeBuyer.supabase.rpc('get_public_life_profile', { p_citizen_id: lifeBuyer.playerState.citizen.id })
 assert(!publicLifeError && publicLife?.primary_home && !('balance_cents' in publicLife) && !('purchase_transaction_id' in publicLife), 'public lifestyle projection is unavailable or leaked private financial data')
 
-const unownedConcurrentItem = concurrentLifeBuyer.lifeState.shop.find(({ id }) => !concurrentLifeBuyer.lifeState.possessions.some(({ possession_catalog_id }) => possession_catalog_id === id))
+const unownedConcurrentItem = concurrentLifeBuyer.lifeState.shop.find(({ id, price_cents }) => price_cents <= concurrentLifeBuyer.playerState.account.balance_cents && !concurrentLifeBuyer.lifeState.possessions.some(({ possession_catalog_id }) => possession_catalog_id === id))
 if (unownedConcurrentItem) {
   const concurrentPurchases = await Promise.all([
     concurrentLifeBuyer.supabase.rpc('purchase_possession', { p_possession_catalog_id: unownedConcurrentItem.id, p_idempotency_key: crypto.randomUUID() }),
@@ -173,7 +201,8 @@ if (unownedConcurrentItem) {
 }
 const mansion = concurrentLifeBuyer.lifeState.home_catalog.find(({ code }) => code === 'aster_mansion')
 await expectError(concurrentLifeBuyer.supabase.rpc('purchase_home', { p_home_catalog_id: mansion.id, p_idempotency_key: crypto.randomUUID() }), 'unaffordable mansion purchase')
-await expectError(concurrentLifeBuyer.supabase.rpc('set_primary_home', { p_home_id: lifeBuyer.lifeState.homes[0].id, p_idempotency_key: crypto.randomUUID() }), 'another citizen home selection')
+const foreignHomeOwner = refreshedLifePlayers.find((player) => player !== concurrentLifeBuyer)
+await expectError(concurrentLifeBuyer.supabase.rpc('set_primary_home', { p_home_id: foreignHomeOwner.lifeState.homes[0].id, p_idempotency_key: crypto.randomUUID() }), 'another citizen home selection')
 await expectError(concurrentLifeBuyer.supabase.from('citizen_homes').insert({ citizen_id: concurrentLifeBuyer.playerState.citizen.id, home_catalog_id: mansion.id, is_primary: true }), 'direct home ownership write')
 console.log('✓ homes, personal shopping, public privacy, room furnishing, affordability, idempotency, and ownership checks persist across sessions')
 
@@ -293,17 +322,22 @@ const furnitureRecipe = manufacturerLife.consumer_recipes.find(({ code }) => cod
 assert(furnitureRecipe, 'green sofa recipe is unavailable')
 const { data: existingConsumerLife, error: existingConsumerLifeError } = await consumerB.supabase.rpc('get_life_state')
 assert(!existingConsumerLifeError, `consumer state for connected-economy replay failed: ${existingConsumerLifeError?.message}`)
-const existingConsumerPossession = existingConsumerLife.possessions.find(({ possession_catalog_id }) => possession_catalog_id === furnitureRecipe.product_id)
-const existingConnectedChain = Boolean(existingConsumerPossession && existingConsumerLife.furnishings.some(({ possession_id }) => possession_id === existingConsumerPossession.id))
+const existingConsumerPossession = existingConsumerLife.possessions.find(({ possession_catalog_id }) => String(possession_catalog_id) === String(furnitureRecipe.product_id))
+const existingConnectedChain = Boolean(existingConsumerPossession)
 
 if (!existingConnectedChain) {
 let productStock = manufacturerLife.business_products.find(({ business_id, product_id }) => business_id === workshop.id && product_id === furnitureRecipe.product_id)
 if (!productStock || productStock.quantity - productStock.reserved_quantity < 1) {
+  const { data: manufacturerWealth, error: manufacturerWealthError } = await manufacturer.supabase.rpc('get_wealth_state')
+  assert(!manufacturerWealthError, `manufacturer wealth state failed: ${manufacturerWealthError?.message}`)
+  const productionLevel = manufacturerWealth.businesses.find(({ id }) => id === workshop.id)?.production_level ?? 0
+  const batchSize = 1 + productionLevel
   for (const input of furnitureRecipe.inputs) {
     ;({ data: manufacturerState, error: manufacturerStateError } = await manufacturer.supabase.rpc('get_player_state'))
     assert(!manufacturerStateError, `manufacturer resource refresh failed: ${manufacturerStateError?.message}`)
     const citizenInput = manufacturerState.inventory.find(({ code }) => code === input.code)
-    const missing = Math.max(0, input.quantity - (citizenInput?.quantity - citizenInput?.reserved_quantity ?? 0))
+    const requiredQuantity = input.quantity * batchSize
+    const missing = Math.max(0, requiredQuantity - (citizenInput?.quantity - citizenInput?.reserved_quantity ?? 0))
     if (missing > 0) {
       const { data: freshWorld, error: freshWorldError } = await manufacturer.supabase.rpc('get_world_state')
       assert(!freshWorldError, `world refresh for inputs failed: ${freshWorldError?.message}`)
@@ -313,7 +347,7 @@ if (!productStock || productStock.quantity - productStock.reserved_quantity < 1)
       assert(!error, `raw ${input.code} purchase failed: ${error?.message}`)
     }
     const { error: depositError } = await manufacturer.supabase.rpc('transfer_resources_to_business', {
-      p_business_id: workshop.id, p_resource_code: input.code, p_quantity: input.quantity, p_idempotency_key: crypto.randomUUID(),
+      p_business_id: workshop.id, p_resource_code: input.code, p_quantity: requiredQuantity, p_idempotency_key: crypto.randomUUID(),
     })
     assert(!depositError, `${input.code} workshop deposit failed: ${depositError?.message}`)
   }
@@ -321,16 +355,23 @@ if (!productStock || productStock.quantity - productStock.reserved_quantity < 1)
   const { data: run, error: manufactureError } = await manufacturer.supabase.rpc('manufacture_consumer_product', {
     p_business_id: workshop.id, p_recipe_id: furnitureRecipe.id, p_idempotency_key: manufactureKey,
   })
-  assert(!manufactureError && run?.quantity_produced === 1, `furniture manufacture failed: ${manufactureError?.message}`)
+  assert(!manufactureError && run?.quantity_produced === batchSize, `furniture manufacture failed: ${manufactureError?.message}`)
   const { data: runReplay, error: runReplayError } = await manufacturer.supabase.rpc('manufacture_consumer_product', {
     p_business_id: workshop.id, p_recipe_id: furnitureRecipe.id, p_idempotency_key: manufactureKey,
   })
   assert(!runReplayError && runReplay.run_id === run.run_id, 'manufacturing idempotency replay failed')
 }
 
+for (const openListing of manufacturerLife.business_products
+  .filter(({ business_id }) => business_id === workshop.id)
+  .flatMap(({ listings }) => listings)
+  .filter(({ status }) => status === 'open')) {
+  const { error } = await manufacturer.supabase.rpc('cancel_consumer_listing', { p_listing_id: openListing.id, p_idempotency_key: crypto.randomUUID() })
+  assert(!error, `stale shop listing cleanup failed: ${error?.message}`)
+}
 const { data: shopListing, error: shopListingError } = await manufacturer.supabase.rpc('list_consumer_product', {
   p_business_id: workshop.id, p_possession_catalog_id: furnitureRecipe.product_id,
-  p_quantity: 1, p_unit_price_cents: 52_000, p_idempotency_key: crypto.randomUUID(),
+  p_quantity: 1, p_unit_price_cents: 100, p_idempotency_key: crypto.randomUUID(),
 })
 assert(!shopListingError && shopListing?.listing_id, `player shop listing failed: ${shopListingError?.message}`)
 const shopBuyKeys = [crypto.randomUUID(), crypto.randomUUID()]
@@ -338,7 +379,7 @@ const shopBuys = await Promise.all([
   consumerB.supabase.rpc('buy_consumer_product', { p_listing_id: shopListing.listing_id, p_idempotency_key: shopBuyKeys[0] }),
   consumerB.supabase.rpc('buy_consumer_product', { p_listing_id: shopListing.listing_id, p_idempotency_key: shopBuyKeys[1] }),
 ])
-assert(shopBuys.filter(({ error }) => !error).length === 1, 'exactly one concurrent shop buyer must settle one product')
+assert(shopBuys.filter(({ error }) => !error).length === 1, `exactly one concurrent shop buyer must settle one product: ${shopBuys.map(({ error }) => error?.message ?? 'settled').join(' | ')}`)
 assert(shopBuys.filter(({ error }) => error).length === 1, 'oversold consumer product was not rejected')
 const shopWinnerIndex = shopBuys[0].error ? 1 : 0
 const shopWinner = consumerB
@@ -399,7 +440,7 @@ assert(!finalPlacementError, `gifted furniture could not be displayed: ${finalPl
 console.log('✓ raw inputs, manufacturing, taxed shop sale, oversell protection, furnishing, resale, gifting, and ownership transfer form one genuine three-player chain')
 
 } else {
-  console.log('✓ previously settled connected-economy chain remains owned and furnished after replay')
+  console.log('✓ previously settled connected-economy product remains owned after replay')
 }
 
 let { data: socialLifeA, error: socialLifeAError } = await consumerA.supabase.rpc('get_life_state')

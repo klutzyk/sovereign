@@ -30,6 +30,14 @@ const economy = {
     sports: 3,
     luxury: 2,
   },
+  propertyStock: { cottage: 24, family: 14, villa: 6, mansion: 2 },
+  weeklyRentCents: { cottage: 25_000, family: 65_000, villa: 150_000 },
+  luxuryCollections: {
+    asterAtelier: [95_000, 180_000, 420_000],
+    foundingCurios: [70_000, 310_000],
+    eveningSet: [145_000, 260_000, 540_000],
+  },
+  expansionBaseCents: { staffing: 140_000, retail: 180_000, production: 250_000 },
 };
 
 const netWage = (gross) => gross - Math.ceil((gross * economy.incomeTaxBps) / 10_000);
@@ -59,6 +67,32 @@ console.table([3, 12, 50].map((population) => ({
   note: population <= 3 ? "Low-population founding world" : population <= 12 ? "Early town" : "Scarcity requires resale",
 })));
 
+const referenceNetWeekly = Object.fromEntries(Object.entries(economy.wages).map(([career, gross]) => [career, netWage(gross) * 7]));
+console.log("Weekly rental affordability (seven optional shifts; actual income still depends on real work)");
+console.table(Object.entries(economy.weeklyRentCents).flatMap(([home, rent]) => Object.entries(referenceNetWeekly).map(([career, income]) => ({
+  home,
+  career,
+  weeklyRentSC: (rent / 100).toFixed(0),
+  sevenShiftIncomeSC: (income / 100).toFixed(2),
+  incomeSharePct: ((rent / income) * 100).toFixed(1),
+}))));
+
+const propertyTotal = Object.values(economy.propertyStock).reduce((sum, value) => sum + value, 0);
+console.log("Finite founding property supply and low-population viability");
+console.table([3, 12, 50].map((population) => ({
+  population,
+  upgradedDeeds: propertyTotal,
+  deedsPerCitizen: (propertyTotal / population).toFixed(2),
+  starterAccommodation: "unlimited and non-transferable",
+  marketPath: population > propertyTotal ? "resale and rental become essential" : "system deeds bridge initial population",
+})));
+
+console.log("Collector and entrepreneur capital goals");
+console.table([
+  ...Object.entries(economy.luxuryCollections).map(([name, prices]) => ({ ambition: name, totalSC: (prices.reduce((sum, value) => sum + value, 0) / 100).toFixed(0), rule: "finite stock; no appreciation promise" })),
+  ...Object.entries(economy.expansionBaseCents).map(([name, cost]) => ({ ambition: `${name} level 1`, totalSC: (cost / 100).toFixed(0), rule: "paid by business to treasury" })),
+]);
+
 const furnitureBatch = {
   outputUnits: 2,
   operatingCostCents: 1_800,
@@ -87,5 +121,14 @@ if (economy.startingCents < economy.goals.cityScooter || economy.startingCents >
 }
 if (economy.vehicleStock.luxury >= economy.vehicleStock.compact) {
   throw new Error("Luxury vehicle supply must remain meaningfully scarcer than everyday cars.");
+}
+if (economy.weeklyRentCents.cottage / referenceNetWeekly.agriculture > 0.65) {
+  throw new Error("Reference cottage rent is not viable for an ordinary worker completing seven shifts.");
+}
+if (economy.propertyStock.mansion >= economy.propertyStock.cottage) {
+  throw new Error("Prestige property must remain scarcer than ordinary upgraded homes.");
+}
+if (economy.expansionBaseCents.production >= 350_000) {
+  throw new Error("A first production expansion must fit inside founding business operating cash before other expenses.");
 }
 if (batchProfit <= 0) throw new Error("Reference consumer batch must remain viable.");
