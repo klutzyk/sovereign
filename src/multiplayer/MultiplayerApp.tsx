@@ -12,12 +12,14 @@ import {
   Anvil,
   Banknote,
   Bike,
+  BusFront,
   BriefcaseBusiness,
   Building2,
   CarFront,
   ChevronRight,
   CircleUserRound,
   Clock3,
+  CalendarDays,
   Factory,
   Flag,
   Gavel,
@@ -27,6 +29,7 @@ import {
   LayoutDashboard,
   LogOut,
   Map,
+  MapPin,
   Menu,
   MessageCircle,
   Newspaper,
@@ -37,6 +40,7 @@ import {
   ShieldCheck,
   ShoppingBasket,
   ShoppingBag,
+  Ship,
   Sprout,
   Store,
   Trees,
@@ -64,6 +68,7 @@ import type {
   VehicleState,
   WealthState,
   WorldBusiness,
+  GeographyState,
   WorldState,
 } from "./types";
 
@@ -146,6 +151,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
   const [lifeState, setLifeState] = useState<LifeState | null>(null);
   const [vehicleState, setVehicleState] = useState<VehicleState | null>(null);
   const [wealthState, setWealthState] = useState<WealthState | null>(null);
+  const [geography, setGeography] = useState<GeographyState | null>(null);
   const [activitySince] = useState(
     () =>
       window.localStorage.getItem("sovereign:last-seen") ??
@@ -176,6 +182,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       { data: lifeData, error: lifeError },
       { data: vehicleData, error: vehicleError },
       { data: wealthData, error: wealthError },
+      { data: geographyData, error: geographyError },
     ] = await Promise.all([
       client.rpc("get_player_state"),
       client.rpc("get_world_state"),
@@ -184,6 +191,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       client.rpc("get_life_state"),
       client.rpc("get_vehicle_state"),
       client.rpc("get_wealth_state"),
+      client.rpc("get_geography_state"),
     ]);
     if (playerError) {
       setNotice({ message: playerError.message, error: true });
@@ -216,6 +224,9 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
     if (nextPlayer && !wealthError) setWealthState(wealthData as WealthState);
     if (nextPlayer && wealthError)
       setNotice({ message: wealthError.message, error: true });
+    if (nextPlayer && !geographyError) setGeography(geographyData as GeographyState);
+    if (nextPlayer && geographyError)
+      setNotice({ message: geographyError.message, error: true });
     setLoading(false);
   }, [activitySince, client, session]);
 
@@ -233,6 +244,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       setLifeState(null);
       setVehicleState(null);
       setWealthState(null);
+      setGeography(null);
     });
     return () => data.subscription.unsubscribe();
   }, [client]);
@@ -292,6 +304,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       lifeState,
       vehicleState,
       wealthState,
+      geography,
       busy,
       action,
       actionKey,
@@ -331,7 +344,7 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
       case "government":
         return <Government {...shared} />;
       case "world":
-        return <World {...shared} />;
+        return geography ? <World {...shared} geography={geography} /> : <LoadingScreen message="Charting Aster's regionsâ€¦" />;
       case "news":
         return <News world={world} />;
       case "account":
@@ -473,6 +486,7 @@ type PageProps = {
   lifeState?: LifeState | null;
   vehicleState?: VehicleState | null;
   wealthState?: WealthState | null;
+  geography?: GeographyState | null;
   busy: boolean;
   action: (
     name: string,
@@ -1420,6 +1434,7 @@ function Life({
               <div className="home-illustration"><House /><i /><b /></div>
               <span>{home.is_primary ? "PRIMARY RESIDENCE" : tenancy ? `RENTED TO ${tenancy.tenant_name}` : saleListing ? "FOR SALE" : rentalListing ? "FOR RENT" : "OWNED"}</span>
               <h3>{home.name}</h3><p>{home.location} · acquired {dateTime(home.acquired_at)}</p>
+              {!home.is_primary && !saleListing && !rentalListing && !tenancy && <button className="button button-gold" disabled={busy} onClick={() => void action("relocate_primary_residence", { p_home_id: home.id, p_idempotency_key: actionKey() }, `${home.name} is now your primary residence; your current location is unchanged.`)}>Make primary residence</button>}
               {!home.is_primary && !starter && !saleListing && !rentalListing && !tenancy && <div className="property-actions">
                 <form onSubmit={(event) => { event.preventDefault(); const price = Number(new FormData(event.currentTarget).get("price")); void action("list_property_for_sale", { p_home_id: home.id, p_asking_price_cents: price, p_idempotency_key: actionKey() }, `${home.name} is listed for sale.`); }}>
                   <label>Asking price (cents)<input name="price" type="number" min="10000" max="1000000000" defaultValue="1000000" required /></label><button className="button button-ghost" disabled={busy}>List for sale</button>
@@ -1459,7 +1474,7 @@ function Life({
         </div>
         <div className="compact-list rental-obligations">{wealthState.rental_agreements.filter((agreement) => agreement.status !== "ended").map((agreement) => {
           const tenant = agreement.tenant_citizen_id === player.citizen.id;
-          return <div key={agreement.id}><span><strong>{agreement.name} · {agreement.status === "delinquent" ? "Payment retry due" : tenant ? "Your tenancy" : `Tenant: ${agreement.tenant_name}`}</strong><small>{money(agreement.weekly_rent_cents)} due {dateTime(agreement.next_due_at)} · {tenant ? `landlord ${agreement.landlord_name}` : "income depends on this real tenant paying"}</small></span><span className="button-stack">{tenant && <button className="button button-gold" disabled={busy || player.account.balance_cents < agreement.weekly_rent_cents} onClick={() => void action("pay_rent", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, `Paid ${money(agreement.weekly_rent_cents)} rent to ${agreement.landlord_name}.`)}>{player.account.balance_cents < agreement.weekly_rent_cents ? "Not enough money" : "Pay upcoming rent"}</button>}{tenant && !agreement.is_primary && <button className="button button-ghost" disabled={busy} onClick={() => void action("set_primary_residence", { p_residence_type: "rental", p_residence_id: agreement.id, p_idempotency_key: actionKey() }, `${agreement.name} is now your primary residence.`)}>Make primary</button>}<button className="button button-ghost" disabled={busy} onClick={() => void action("end_rental_agreement", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, "Rental agreement ended; personal possessions remain yours.")}>End agreement</button></span></div>;
+          return <div key={agreement.id}><span><strong>{agreement.name} · {agreement.status === "delinquent" ? "Payment retry due" : tenant ? "Your tenancy" : `Tenant: ${agreement.tenant_name}`}</strong><small>{money(agreement.weekly_rent_cents)} due {dateTime(agreement.next_due_at)} · {tenant ? `landlord ${agreement.landlord_name}` : "income depends on this real tenant paying"}</small></span><span className="button-stack">{tenant && <button className="button button-gold" disabled={busy || player.account.balance_cents < agreement.weekly_rent_cents} onClick={() => void action("pay_rent", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, `Paid ${money(agreement.weekly_rent_cents)} rent to ${agreement.landlord_name}.`)}>{player.account.balance_cents < agreement.weekly_rent_cents ? "Not enough money" : "Pay upcoming rent"}</button>}{tenant && !agreement.is_primary && <button className="button button-ghost" disabled={busy} onClick={() => void action("relocate_primary_residence", { p_home_id: agreement.home_id, p_idempotency_key: actionKey() }, `${agreement.name} is now your primary residence; your current location is unchanged.`)}>Make primary</button>}<button className="button button-ghost" disabled={busy} onClick={() => void action("end_rental_agreement", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, "Rental agreement ended; personal possessions remain yours.")}>End agreement</button></span></div>;
         })}</div>
       </section>
 
@@ -3464,93 +3479,121 @@ function ProposalCard({
   );
 }
 
-function World({ player, world, busy, action, actionKey }: PageProps) {
-  const [selectedId, setSelectedId] = useState(world.plots[0]?.id ?? 0);
-  const plot = world.plots.find((item) => item.id === selectedId);
+function World({ player, busy, action, actionKey, geography, vehicleState }: PageProps & { geography: GeographyState }) {
+  const current = geography.regions.find((region) => region.id === geography.location.current_region_id) ?? geography.regions[0];
+  const residence = geography.regions.find((region) => region.id === geography.location.residence_region_id);
+  const [selectedId, setSelectedId] = useState(current?.id ?? 0);
+  const [clock, setClock] = useState(() => Date.now());
+  const [sourceInventoryId, setSourceInventoryId] = useState(geography.logistics_inventories[0]?.id ?? 0);
+  useEffect(() => {
+    if (!geography.active_journey) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [geography.active_journey]);
+  const region = geography.regions.find((item) => item.id === selectedId) ?? current;
+  const regionName = (id: number) => geography.regions.find((item) => item.id === id)?.name ?? "Unknown region";
+  const connection = current && region ? geography.connections.find((item) =>
+    (item.origin_region_id === current.id && item.destination_region_id === region.id) ||
+    (item.destination_region_id === current.id && item.origin_region_id === region.id)) : undefined;
+  const sourceInventory = geography.logistics_inventories.find((item) => item.id === sourceInventoryId);
+  const destinations = sourceInventory ? geography.logistics_inventories.filter((item) => item.id !== sourceInventory.id && item.resource_id === sourceInventory.resource_id && item.region_id !== sourceInventory.region_id) : [];
+  const hasBicycle = vehicleState?.vehicles.some((vehicle) => vehicle.is_active && vehicle.category === "bicycle");
+  const activeMotorVehicle = vehicleState?.vehicles.find((vehicle) => vehicle.is_active && vehicle.category !== "bicycle");
+  const journeySeconds = geography.active_journey ? Math.max(0, Math.ceil((new Date(geography.active_journey.arrives_at).getTime() - clock) / 1000)) : 0;
+  const localBusinesses = geography.businesses.filter((item) => item.region_id === region?.id);
+  const localProperties = geography.properties.filter((item) => item.region_id === region?.id);
+  const localOrders = geography.market_orders.filter((item) => item.region_id === region?.id);
+  const localEvents = geography.events.filter((item) => item.region_id === region?.id);
+  const localProjects = geography.projects.filter((item) => item.region_id === region?.id);
   return (
     <div className="page-stack">
       <Header
-        eyebrow="Explore, shop and find your place"
-        title="Town of Aster"
-        detail="Browse the town's scarce land. Homes and personal shopping live in My Life; work, businesses and trade live in Activities."
+        eyebrow="One nation, five distinct regions"
+        title="The living world of Aster"
+        detail={`You are in ${current?.name ?? "Aster"}. Your primary home is in ${residence?.name ?? "the capital"}. Visit without giving up your residence.`}
         aside={
           <div className="seed-chip">
-            <span>WORLD SEED</span>
-            <strong>{player.world.seed}</strong>
+            <span>CURRENT LOCATION</span>
+            <strong>{current?.name}</strong>
           </div>
         }
       />
-      <div className="world-browser">
-        <Panel className="plot-grid">
-          {world.plots.map((item) => (
+      {geography.active_journey && <Panel className="journey-banner">
+        <div className="journey-vehicle"><BusFront /><i /></div>
+        <div><span className="eyebrow">JOURNEY IN PROGRESS</span><h2>{regionName(geography.active_journey.origin_region_id)} → {regionName(geography.active_journey.destination_region_id)}</h2><p>{titleCase(geography.active_journey.method)} · {journeySeconds ? `${Math.floor(journeySeconds / 60)}:${String(journeySeconds % 60).padStart(2, "0")} remaining` : "Ready to arrive"}</p></div>
+        <button className="button button-gold" disabled={busy || journeySeconds > 0} onClick={() => void action("finish_travel", { p_idempotency_key: actionKey() }, `Arrived in ${regionName(geography.active_journey!.destination_region_id)}.`)}>{journeySeconds > 0 ? "Travelling" : "Arrive"}</button>
+      </Panel>}
+      <div className="living-world-layout">
+        <Panel className="illustrated-region-map">
+          <div className="map-sky"><i /><i /><i /></div>
+          <svg viewBox="0 0 100 100" role="img" aria-label="Map of Aster's five connected regions">
+            <path className="map-river" d="M8 82 C28 70 33 47 52 48 C70 48 70 78 96 88" />
+            {geography.connections.map((route) => {
+              const from = geography.regions.find((item) => item.id === route.origin_region_id);
+              const to = geography.regions.find((item) => item.id === route.destination_region_id);
+              return from && to ? <line key={route.id} x1={from.map_x} y1={from.map_y} x2={to.map_x} y2={to.map_y} className={route.improvement_level ? "improved" : ""} /> : null;
+            })}
+          </svg>
+          {geography.regions.map((item) => (
             <button
               key={item.id}
-              className={`${selectedId === item.id ? "selected" : ""} ${item.owner_citizen_id ? "owned" : ""} terrain-${item.terrain}`}
+              className={`region-pin region-${item.visual_style} ${selectedId === item.id ? "selected" : ""} ${item.id === current?.id ? "current" : ""}`}
+              style={{ "--map-x": `${item.map_x}%`, "--map-y": `${item.map_y}%` } as CSSProperties}
               onClick={() => setSelectedId(item.id)}
             >
-              <Map size={16} />
-              <strong>{item.plot_key}</strong>
-              <span>{item.name}</span>
-              <small>
-                {item.public_trust
-                  ? "Public trust"
-                  : item.owner_citizen_id
-                    ? "Owned"
-                    : money(item.price_cents)}
-              </small>
+              {item.visual_style === "agricultural" ? <Wheat /> : item.visual_style === "forest" ? <Trees /> : item.visual_style === "industrial" ? <Factory /> : item.visual_style === "coastal" ? <Ship /> : <Landmark />}
+              <span>{item.name}</span>{item.id === current?.id && <small>YOU ARE HERE</small>}
             </button>
           ))}
+          <div className="map-legend"><span><i className="you" /> Your location</span><span><i className="route" /> Travel connection</span></div>
         </Panel>
-        {plot && (
-          <Panel className="plot-detail multiplayer-plot">
-            <div className={`plot-hero plot-${plot.terrain}`}>
-              <Map size={34} />
-              <span>{titleCase(plot.terrain)}</span>
+        {region && <Panel className={`region-detail region-detail-${region.visual_style}`}>
+          <div className="region-landmark"><span>{region.landmark}</span><i /><b /></div>
+          <div className="region-copy"><span className="eyebrow">{region.identity}</span><h2>{region.name}</h2><p>{region.description}</p>
+            <div className="region-tags">{region.specialisations.map((item) => <span key={item}>{item}</span>)}</div>
+            <dl className="opportunity-counts"><div><dt>Open jobs</dt><dd>{region.job_count}</dd></div><div><dt>Businesses</dt><dd>{region.business_count}</dd></div><div><dt>Homes</dt><dd>{region.property_count}</dd></div><div><dt>Market lots</dt><dd>{region.market_count}</dd></div></dl>
+            {region.id === current?.id ? <div className="location-stamp"><MapPin /> You are here now</div> : connection ? <div className="travel-choices">
+              <span className="eyebrow">TRAVEL VIA {connection.route_name} · {connection.distance_km} KM</span>
+              <button disabled={busy || !!geography.active_journey} onClick={() => void action("begin_travel", { p_destination_region_id: region.id, p_method: "public_coach", p_idempotency_key: actionKey() }, `Coach departed for ${region.name}.`)}><BusFront /><span><strong>Public coach</strong><small>{Math.max(2, connection.public_minutes - connection.improvement_level)} min · {money(Math.max(200, connection.public_cost_cents - connection.improvement_level * 100))}</small></span></button>
+              <button disabled={busy || !hasBicycle || !!geography.active_journey} onClick={() => void action("begin_travel", { p_destination_region_id: region.id, p_method: "bicycle", p_idempotency_key: actionKey() }, `Cycling to ${region.name}.`)}><Bike /><span><strong>Active bicycle</strong><small>{hasBicycle ? `${connection.cycle_minutes} min · free` : "Select a bicycle in My Life"}</small></span></button>
+              <button disabled={busy || !activeMotorVehicle || !!geography.active_journey} onClick={() => void action("begin_travel", { p_destination_region_id: region.id, p_method: "personal_vehicle", p_idempotency_key: actionKey() }, `Driving to ${region.name}.`)}><CarFront /><span><strong>{activeMotorVehicle?.name ?? "Personal vehicle"}</strong><small>{activeMotorVehicle ? `${connection.vehicle_minutes} min · ${money(connection.vehicle_cost_cents)}` : "Select an eligible vehicle in My Life"}</small></span></button>
             </div>
-            <div className="plot-content">
-              <span className="eyebrow">{plot.plot_key}</span>
-              <h2>{plot.name}</h2>
-              <p>
-                Yield index {plot.yield_index}. Ownership and use are recorded
-                in the shared national registry.
-              </p>
-              <dl>
-                <div>
-                  <dt>Price</dt>
-                  <dd>{money(plot.price_cents)}</dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>
-                    {plot.public_trust
-                      ? "Public trust"
-                      : plot.owner_citizen_id === player.citizen.id
-                        ? "Owned by you"
-                        : plot.owner_citizen_id
-                          ? "Privately owned"
-                          : "Available"}
-                  </dd>
-                </div>
-              </dl>
-              {!plot.public_trust && !plot.owner_citizen_id && (
-                <button
-                  className="button button-gold"
-                  disabled={busy}
-                  onClick={() =>
-                    void action(
-                      "purchase_land",
-                      { p_plot_id: plot.id, p_idempotency_key: actionKey() },
-                      `${plot.name} is now recorded in your name.`,
-                    )
-                  }
-                >
-                  Purchase plot
-                </button>
-              )}
-            </div>
-          </Panel>
-        )}
+            : <small>Reach this region through a connected neighbour.</small>}
+          </div>
+        </Panel>}
       </div>
+      {region && <div className="regional-discovery">
+        <Panel><div className="section-heading"><div><span className="eyebrow">WORK & TRADE</span><h2>Opportunities in {region.name}</h2></div><BriefcaseBusiness /></div>
+          <div className="regional-columns"><div><h3>Businesses and jobs</h3>{localBusinesses.length ? localBusinesses.slice(0, 5).map((business) => <article key={business.id}><span><strong>{business.name}</strong><small>{titleCase(business.business_type)} · {business.vacancies} vacancies</small></span><b>{money(business.wage_cents)}</b></article>) : <Empty text="No local establishments are hiring yet." />}</div>
+          <div><h3>Regional market</h3>{localOrders.length ? localOrders.slice(0, 5).map((order) => <article key={order.id}><span><strong>{order.resource_name}</strong><small>{order.remaining_quantity} units available</small></span><b>{money(order.unit_price_cents)}</b></article>) : <Empty text="No player listings in this region yet." />}</div>
+          <div><h3>Homes</h3>{localProperties.map((home) => <article key={home.id}><span><strong>{home.name}</strong><small>{home.prestige} prestige · {titleCase(home.visual_style)}</small></span><b>{home.price_cents ? money(home.price_cents) : "Starter"}</b></article>)}</div></div>
+        </Panel>
+        <Panel><div className="section-heading"><div><span className="eyebrow">LOCAL CHARACTER</span><h2>Resources and public life</h2></div><Sprout /></div>
+          <div className="resource-ribbons">{region.resources.map((resource) => <article key={resource.code} className={`availability-${resource.availability}`}><strong>{resource.name}</strong><span>{resource.availability}</span><p>{resource.note}</p></article>)}</div>
+          <h3>Public services</h3><div className="region-tags">{region.public_services.map((service) => <span key={service}>{service}</span>)}</div>
+        </Panel>
+      </div>}
+      <div className="world-systems-grid">
+        <Panel className="logistics-board"><div className="section-heading"><div><span className="eyebrow">REGIONAL LOGISTICS</span><h2>Move your goods</h2><p>Stock leaves saleable inventory while it is in transit.</p></div><Package /></div>
+          <form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("create_shipment", { p_source_inventory_id: Number(data.get("source")), p_destination_inventory_id: Number(data.get("destination")), p_quantity: Number(data.get("quantity")), p_method: String(data.get("method")), p_idempotency_key: actionKey() }, "Shipment is in transit."); }}>
+            <label>From<select name="source" value={sourceInventoryId} onChange={(event) => setSourceInventoryId(Number(event.target.value))}>{geography.logistics_inventories.filter((item) => item.quantity > 0).map((item) => <option key={item.id} value={item.id}>{item.label} · {regionName(item.region_id)} · {item.resource_name} ({item.quantity})</option>)}</select></label>
+            <label>To<select name="destination" required>{destinations.map((item) => <option key={item.id} value={item.id}>{item.label} · {regionName(item.region_id)}</option>)}</select></label>
+            <label>Units<input name="quantity" type="number" min="1" max={sourceInventory?.quantity ?? 1} defaultValue="1" required /></label>
+            <label>Transport<select name="method"><option value="system_freight">System freight · up to 500</option><option value="personal_vehicle" disabled={!activeMotorVehicle}>Active vehicle · category capacity</option></select></label>
+            <button className="button button-gold" disabled={busy || !destinations.length}>Create shipment</button>
+          </form>
+          {!!geography.shipments.length && <div className="shipment-timeline">{geography.shipments.slice(0, 6).map((shipment) => <article key={shipment.id}><i className={shipment.status} /><span><strong>{shipment.quantity} {shipment.resource_name}</strong><small>{regionName(shipment.origin_region_id)} → {regionName(shipment.destination_region_id)} · {titleCase(shipment.status)}</small></span><b>{money(shipment.delivery_cost_cents)}</b></article>)}</div>}
+          {geography.shipments.some((shipment) => shipment.status === "in_transit" && new Date(shipment.arrives_at).getTime() <= clock) && <button className="button button-ghost" disabled={busy} onClick={() => void action("finish_shipments", { p_idempotency_key: actionKey() }, "Due shipments delivered.")}>Process due deliveries</button>}
+        </Panel>
+        <Panel className="community-board"><div className="section-heading"><div><span className="eyebrow">COMMUNITY NOTICEBOARD</span><h2>{region?.name} events</h2><p>Attendance comes only from real citizens.</p></div><CalendarDays /></div>
+          {localEvents.length ? <div className="event-posters">{localEvents.map((event) => <article key={event.id}><span>{titleCase(event.event_type)}</span><h3>{event.title}</h3><p>{event.description}</p><small>{dateTime(event.starts_at)} · {event.attendance_count} attending</small>{!event.attending && <button className="button button-ghost" disabled={busy || current?.id !== event.region_id} onClick={() => void action("attend_community_event", { p_event_id: event.id, p_idempotency_key: actionKey() }, `You are attending ${event.title}.`)}>{current?.id === event.region_id ? "Attend" : "Travel here to attend"}</button>}</article>)}</div> : <Empty text="No citizen-organised events are scheduled here." />}
+          <details className="event-creator"><summary>Host a local event</summary><form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("create_community_event", { p_region_id: region?.id, p_event_type: String(data.get("type")), p_title: String(data.get("title")), p_description: String(data.get("description")), p_starts_at: new Date(String(data.get("starts"))).toISOString(), p_ends_at: new Date(String(data.get("ends"))).toISOString(), p_idempotency_key: actionKey() }, "Your event is on the regional noticeboard."); }}><label>Event type<select name="type"><option value="local_market">Local market</option><option value="art_exhibition">Art exhibition</option><option value="vehicle_showcase">Vehicle showcase</option><option value="home_exhibition">Home exhibition</option><option value="business_fair">Business fair</option><option value="community_festival">Community festival</option></select></label><label>Title<input name="title" minLength={4} maxLength={80} required /></label><label>Poster text<textarea name="description" minLength={12} maxLength={400} required /></label><label>Starts (your local time)<input name="starts" type="datetime-local" required /></label><label>Ends<input name="ends" type="datetime-local" required /></label><button className="button button-gold" disabled={busy}>Publish event</button></form></details>
+        </Panel>
+      </div>
+      <Panel className="projects-strip"><div className="section-heading"><div><span className="eyebrow">VISIBLE PUBLIC WORKS</span><h2>Projects in {region?.name}</h2><p>Voluntary contributions and authorised treasury spending are both conserved in the ledger.</p></div><Landmark /></div>
+        <div className="project-cards">{localProjects.map((project) => { const funded = project.citizen_funding_cents + project.government_funding_cents; const percent = Math.round(funded / project.target_cents * 100); const isPresident = player.government.president_citizen_id === player.citizen.id; return <article key={project.id} className={project.status === "complete" ? "complete" : ""}><span>{titleCase(project.project_type)}</span><h3>{project.name}</h3><p>{project.description}</p><div className="project-progress"><i style={{ width: `${percent}%` }} /></div><small>{money(funded)} of {money(project.target_cents)} · {percent}%</small>{project.status === "funding" && <form onSubmit={(event) => { event.preventDefault(); const amount = Number(new FormData(event.currentTarget).get("amount")); void action(isPresident ? "fund_public_project" : "contribute_to_project", { p_project_id: project.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, isPresident ? "Treasury funding authorised." : "Voluntary contribution recorded."); }}><input name="amount" type="number" min={isPresident ? 10000 : 100} step="100" placeholder="Amount in cents" required /><button className="button button-ghost" disabled={busy}>{isPresident ? "Fund from treasury" : "Contribute"}</button></form>}{project.status === "complete" && <strong>Open to the community</strong>}</article>; })}</div>
+      </Panel>
+      {!!geography.journey_history.length && <Panel><div className="section-heading"><div><span className="eyebrow">PRIVATE TRAVEL RECORD</span><h2>Your recent journeys</h2></div><MapPin /></div><div className="compact-list">{geography.journey_history.map((journey) => <div key={journey.id}><span><strong>{regionName(journey.origin_region_id)} → {regionName(journey.destination_region_id)}</strong><small>{titleCase(journey.method)} · {dateTime(journey.departed_at)}</small></span><b>{money(journey.cost_cents)}</b></div>)}</div></Panel>}
     </div>
   );
 }

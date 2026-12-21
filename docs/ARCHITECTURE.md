@@ -64,3 +64,11 @@ Reads are bounded: player ledgers, trades, events, and tick histories have limit
 ## Deployment
 
 The Vite output is a static Cloudflare Pages-compatible bundle. Supabase provides Auth, PostgreSQL, PostgREST RPCs, and Cron. No paid infrastructure or deployed frontend is included here.
+
+## Living-world authority
+
+Five deterministic `regions` and undirected `region_connections` locate plots, businesses, home catalogue entries and market listings. Private `citizen_locations` distinguish current location from residence. Persistent `travel_journeys`, reserved-inventory `shipments`, citizen-authored `community_events` with genuine attendance, and ledger-backed `public_projects` extend the existing canonical ownership records rather than duplicating them.
+
+`get_geography_state` is a narrow authenticated definer projection. It exposes the caller's current location, residence, journeys, shipments and eligible inventories plus public regional opportunities, events and project totals. It never exposes another citizen's current location or travel history. Its definer rights, empty search path, fixed projection and authenticated-only grant are intentional; all underlying geography tables keep RLS enabled and no browser table grants.
+
+Travel and shipment arrival processors run every minute. They select only due rows, lock with `FOR UPDATE SKIP LOCKED`, change a one-way status exactly once and move canonical location/inventory state in the same transaction. The public finish RPCs invoke the same private processors for a responsive arrival button. Unique active-journey and action-idempotency constraints prevent incompatible concurrent travel or replayed dispatch.

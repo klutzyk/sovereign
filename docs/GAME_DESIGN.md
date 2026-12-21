@@ -97,3 +97,31 @@ All authoritative schedules use UTC and continue through Cron while players are 
 - Vehicles establish durable ownership and future travel identity without fuel chores, maintenance timers, driving physics, or non-functional performance statistics.
 - Starter accommodation can never be sold or rented out, so property scarcity cannot remove a citizen's basic home.
 - Rent is existing tenant money, not simulated passive income; property and luxury resale never guarantee appreciation.
+
+## A living geography
+
+Aster is one nation with five connected regions, not five cosmetic copies or separate countries:
+
+- **Aster Crown** is the capital for government, professional careers, commerce and prestige retail.
+- **Willowmere** is the agricultural valley for food, fibre, practical work and affordable family housing.
+- **Greenweald** is the managed forest region for timber, furniture and craft communities.
+- **Ironvale** is the industrial highland for stone, iron, manufacturing and skilled employment.
+- **Saltmere Coast** is the working harbour for logistics, trade and coastal property.
+
+Town is the geographical home of play. Its illustrated map shows the citizen's private current location, primary residence, roads, landmarks and meaningful local opportunities. Inspecting a region reveals its genuine jobs, businesses, market listings, homes, resources, events and public works. Other citizens' live locations and private travel histories are never published.
+
+Current location and primary residence are deliberately separate. A visit does not silently move a citizen's home, and changing primary residence requires an owned deed or active tenancy. Legacy citizens, businesses, plots and homes begin in deterministic sensible regions; starter accommodation remains in Aster Crown and is never removed.
+
+### Travel and vehicles
+
+Connected regions are minutes apart in browser-game time. An affordable public coach is always available, an active bicycle provides free slower travel, and an active motor vehicle provides a faster convenient journey. Higher-tier vehicles may save one additional minute; vehicle categories used for cargo have real capacity limits. There are no fuel chores, driving physics, maintenance timers or mandatory online waiting. Server timestamps and replay-safe arrival processing let a citizen sign out in transit and arrive later.
+
+### Regional trade and logistics
+
+Market listings keep their origin region so price and availability differences are understandable. A citizen may reserve owned personal or business inventory for a shipment between directly connected regions. Reserved goods cannot also be sold, consumed or shipped again. System freight is a clearly labelled, finite-cost low-population fallback; an eligible active vehicle is cheaper for smaller loads. Delivery moves the same resource units into the chosen destination inventory and never creates replacement stock.
+
+### Communities and public works
+
+Citizens can announce a small, moderated set of regional markets, exhibitions, fairs, showcases and festivals. Events have real organisers, times, places and attendance; the game never invents a crowd. Attendance requires being in the region.
+
+Each region begins with one legible public project. Voluntary contributions are explicit, and only a serving president may authorise treasury expenditure. Completed transport works improve actual route time/cost within strict bounds; other projects visibly establish regional civic facilities without arbitrary permanent wealth multipliers. Project completion, event announcements and major regional changes may enter the public world feed, while routine travel remains private.

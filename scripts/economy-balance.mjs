@@ -38,6 +38,19 @@ const economy = {
     eveningSet: [145_000, 260_000, 540_000],
   },
   expansionBaseCents: { staffing: 140_000, retail: 180_000, production: 250_000 },
+  regionalTravel: {
+    orchardRoad: { kilometres: 28, coachCents: 800, carCents: 500, coachMinutes: 5 },
+    cedarWay: { kilometres: 34, coachCents: 900, carCents: 600, coachMinutes: 6 },
+    foundryLine: { kilometres: 38, coachCents: 1_000, carCents: 700, coachMinutes: 6 },
+    coastRoad: { kilometres: 42, coachCents: 1_100, carCents: 800, coachMinutes: 7 },
+  },
+  regionalSupply: {
+    asterCrown: ["professional work", "consumer demand", "luxury retail"],
+    willowmere: ["food", "fibre", "affordable homes"],
+    greenweald: ["wood", "furniture"],
+    ironvale: ["stone", "iron", "manufacturing"],
+    saltmere: ["logistics", "trade", "coastal homes"],
+  },
 };
 
 const netWage = (gross) => gross - Math.ceil((gross * economy.incomeTaxBps) / 10_000);
@@ -93,6 +106,30 @@ console.table([
   ...Object.entries(economy.expansionBaseCents).map(([name, cost]) => ({ ambition: `${name} level 1`, totalSC: (cost / 100).toFixed(0), rule: "paid by business to treasury" })),
 ]);
 
+console.log("Regional travel affordability (public transport remains the universal fallback)");
+console.table(Object.entries(economy.regionalTravel).map(([route, values]) => ({
+  route,
+  kilometres: values.kilometres,
+  coachSC: (values.coachCents / 100).toFixed(2),
+  ordinaryNetShiftSharePct: ((values.coachCents / netWage(economy.wages.agriculture)) * 100).toFixed(1),
+  browserMinutes: values.coachMinutes,
+})));
+
+const shipmentScenarios = [
+  { route: "Willowmere → Aster Crown", distanceKm: 28, units: 12, inputValueCents: 1_200, destinationPriceCents: 1_650 },
+  { route: "Greenweald → Aster Crown", distanceKm: 34, units: 8, inputValueCents: 2_000, destinationPriceCents: 2_650 },
+  { route: "Ironvale → Saltmere", distanceKm: 30, units: 10, inputValueCents: 2_400, destinationPriceCents: 2_850 },
+];
+console.log("Illustrative system-freight scenarios (not guaranteed market profits)");
+console.table(shipmentScenarios.map((item) => {
+  const freight = 500 + item.distanceKm * item.units * 8;
+  const margin = item.units * (item.destinationPriceCents - item.inputValueCents) - freight;
+  return { route: item.route, units: item.units, freightSC: (freight / 100).toFixed(2), assumedMarginSC: (margin / 100).toFixed(2), warning: "prices are assumptions, not system bids" };
+}));
+
+console.log("Deterministic regional identities and low-population fallbacks");
+console.table(Object.entries(economy.regionalSupply).map(([region, strengths]) => ({ region, strengths: strengths.join(", "), fallback: region === "saltmere" ? "system freight" : "public coach + existing founding services" })));
+
 const furnitureBatch = {
   outputUnits: 2,
   operatingCostCents: 1_800,
@@ -132,3 +169,7 @@ if (economy.expansionBaseCents.production >= 350_000) {
   throw new Error("A first production expansion must fit inside founding business operating cash before other expenses.");
 }
 if (batchProfit <= 0) throw new Error("Reference consumer batch must remain viable.");
+if (Math.max(...Object.values(economy.regionalTravel).map((route) => route.coachCents)) / netWage(economy.wages.agriculture) > 0.2) {
+  throw new Error("A one-way public journey exceeds 20% of an entry-level net shift.");
+}
+if (Object.keys(economy.regionalSupply).length !== 5) throw new Error("The founding geography must retain exactly five distinct regions.");

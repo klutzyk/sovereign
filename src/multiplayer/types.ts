@@ -207,6 +207,66 @@ export interface WorldState {
   events: WorldEvent[];
   ticks: SimulationTick[];
 }
+export interface RegionResource {
+  code: string;
+  name: string;
+  availability: "abundant" | "local" | "imported";
+  note: string;
+}
+export interface Region {
+  id: number;
+  code: string;
+  name: string;
+  identity: string;
+  description: string;
+  visual_style: "capital" | "agricultural" | "forest" | "industrial" | "coastal";
+  map_x: number;
+  map_y: number;
+  landmark: string;
+  specialisations: string[];
+  public_services: string[];
+  resources: RegionResource[];
+  business_count: number;
+  job_count: number;
+  property_count: number;
+  market_count: number;
+}
+export interface RegionConnection {
+  id: number;
+  origin_region_id: number;
+  destination_region_id: number;
+  route_name: string;
+  distance_km: number;
+  public_minutes: number;
+  vehicle_minutes: number;
+  cycle_minutes: number;
+  public_cost_cents: number;
+  vehicle_cost_cents: number;
+  methods: string[];
+  improvement_level: number;
+}
+export interface GeographyState {
+  location: { current_region_id: number; residence_region_id: number };
+  active_journey: null | {
+    id: number;
+    origin_region_id: number;
+    destination_region_id: number;
+    method: string;
+    cost_cents: number;
+    departed_at: string;
+    arrives_at: string;
+  };
+  regions: Region[];
+  connections: RegionConnection[];
+  businesses: Array<{ id: number; name: string; business_type: string; region_id: number; wage_cents: number; vacancies: number }>;
+  properties: Array<{ id: number; name: string; region_id: number; price_cents: number; prestige: number; visual_style: string }>;
+  market_orders: Array<{ id: number; region_id: number; resource_name: string; remaining_quantity: number; unit_price_cents: number }>;
+  logistics_inventories: Array<{ id: number; label: string; region_id: number; resource_id: number; resource_name: string; quantity: number; reserved_quantity: number }>;
+  journey_history: Array<{ id: number; origin_region_id: number; destination_region_id: number; method: string; cost_cents: number; departed_at: string; arrived_at: string | null }>;
+  shipments: Array<{ id: number; origin_region_id: number; destination_region_id: number; resource_name: string; quantity: number; method: string; delivery_cost_cents: number; status: string; created_at: string; arrives_at: string; delivered_at: string | null }>;
+  events: Array<{ id: number; region_id: number; organiser_citizen_id: number; organiser_name: string; event_type: string; title: string; description: string; starts_at: string; ends_at: string; status: string; attendance_count: number; attending: boolean }>;
+  projects: Array<{ id: number; region_id: number; name: string; description: string; project_type: string; target_cents: number; citizen_funding_cents: number; government_funding_cents: number; status: string; completed_at: string | null }>;
+}
 export interface PublicAchievement {
   title: string;
   description: string;

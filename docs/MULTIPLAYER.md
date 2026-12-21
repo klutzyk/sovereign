@@ -66,5 +66,13 @@ The `sovereign-simulation-catchup` Cron job runs every ten minutes and `sovereig
 - Property has no mortgages, deposits, courts, upkeep or appreciation model. One tenant may hold one agreement and agreements use intentionally simple termination rules.
 - Business brands are single-owner identities; there is no equity, franchising or shared corporate ownership yet.
 - Premium goods use curated finite editions, but only the initial everyday consumer recipes are player-manufacturable in this milestone.
-- Vehicles currently provide persistent ownership, collection, active presentation and resale. They intentionally do not yet alter travel time and have no fuel, maintenance or driving simulation.
+- Vehicles now alter regional travel time and eligible cargo capacity. They intentionally have no fuel, maintenance or driving simulation.
 - The contextual guide is skippable and goals are record-derived, but there is not yet a dedicated multi-step onboarding quest or a fresh-account browser fixture beyond the existing confirmed QA identities.
+
+## Milestone 8 migration assumptions
+
+`20261221021807_milestone_8_living_world.sql` preserves every existing row. The single founding nation receives exactly five deterministic regions. Existing citizens and starter homes begin in Aster Crown; farms and food plots move to Willowmere, forestry and furniture to Greenweald, quarry/iron industry to Ironvale, river plots to Saltmere, and other legacy civic assets remain in the capital. A visit never changes a primary residence. Existing market orders inherit the seller business region or seller current location. No asset is deleted, no deed changes owner, and no inventory or balance is reset.
+
+Before applying, confirm the linked project URL is exactly `https://nlnazhnuqsyigmqisrco.supabase.co`. After applying, run all invariant SQL and credentialed Milestone 8 scenarios before relying on the new Town view. The new `get_geography_state` definer warning is intentional for the same reasons as the other reviewed aggregate read RPCs; private arrival processors must never receive browser execute grants.
+
+The migration adds minute-level `sovereign-travel-arrivals` and `sovereign-shipment-arrivals` Cron jobs. Both private processors are replay-safe and inaccessible to browser roles.

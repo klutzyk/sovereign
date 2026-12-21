@@ -91,3 +91,15 @@ Homes have a fixed set of furnishing slots. Furnishing changes ownership present
 ## Verification invariants
 
 `supabase/tests/multiplayer_invariants.sql` also rejects duplicate benefits, malformed transfers, invalid supply, overlapping occupancy, multiple primary residences, unbacked paid homes, unauthorized furnishings, mismatched listings/showcases and unbalanced property, rent, vehicle and expansion settlements. `scripts/milestone7-smoke.mjs` verifies three-player property concurrency, ownership transfer, rental creation/payment/replay/termination, insufficient funds, possession retention, luxury collection achievements, showcases and business expansion.
+
+## Regional economy and transport
+
+The founding economy has five deterministic specialisations: consumer and government demand in Aster Crown; food and fibre in Willowmere; wood and furniture in Greenweald; stone, iron and manufacturing in Ironvale; and logistics at Saltmere Coast. These are discoverability and production-context differences, not hidden price multipliers. Player supply, demand, asking prices and finite stock still determine whether a trade is worthwhile, so the geography does not hardcode an arbitrage profit.
+
+Public coach fares are 8–11 SC on the four capital routes and take five to seven minutes before public improvements. The most expensive founding coach trip is about 19% of a 57.20 SC net entry-level shift, keeping every region accessible without a vehicle. Bicycles trade time for a zero fare. Personal vehicles cost 4.50–8 SC on founding routes and take three to five minutes; premium tiers can save at most one further minute.
+
+System freight costs `500 + distance_km × units × 8` cents and carries up to 500 whole resource units. Eligible personal vehicles cost the route charge plus `distance_km × units × 3` cents, with real category capacities from 12 to 80 units. Goods move from available quantity into reserved quantity at dispatch and leave the reservation only on delivery. Consequently the same unit cannot remain for sale, consumption or another shipment. These costs can erase a thin regional price difference and therefore do not guarantee profitable hauling.
+
+The deterministic analysis prints three illustrative freight margins, explicitly labelled as assumed prices rather than observed human behaviour. Low-population viability comes from public coaches, system freight and the existing finite founding services, not fake citizens or companies. The founding services create no free trade proceeds and do not replenish player stock.
+
+Public-project contributions and government appropriations use integer cents and balanced ledger entries. Citizen funding moves voluntarily to the treasury as earmarked funding; authorised construction expenditure moves treasury money to the founding reserve as the system counterparty. Project totals cannot exceed their target. Transport completion improves a connected route by at most one minute and 1 SC per level rather than applying an opaque national multiplier.

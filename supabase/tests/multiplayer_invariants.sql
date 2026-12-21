@@ -153,6 +153,49 @@ begin
     select be.id from public.business_expansions be left join public.ledger_entries le on le.transaction_id=be.transaction_id
     group by be.id having coalesce(sum(le.amount_cents),0)<>0
   ) then raise exception 'business expansion is not ledger balanced'; end if;
+  if exists (
+    select n.id from public.nations n left join public.regions r on r.nation_id=n.id
+    group by n.id having count(r.id)<>5
+  ) then raise exception 'nation does not have exactly five founding regions'; end if;
+  if exists (
+    select cl.citizen_id from public.citizen_locations cl
+    join public.citizens c on c.id=cl.citizen_id
+    join public.regions current_region on current_region.id=cl.current_region_id
+    join public.regions residence_region on residence_region.id=cl.residence_region_id
+    where current_region.nation_id<>c.nation_id or residence_region.nation_id<>c.nation_id
+  ) then raise exception 'citizen location crosses a national boundary'; end if;
+  if exists (
+    select j.id from public.travel_journeys j join public.region_connections rc on rc.id=j.connection_id
+    where not ((j.origin_region_id=rc.origin_region_id and j.destination_region_id=rc.destination_region_id)
+      or (j.origin_region_id=rc.destination_region_id and j.destination_region_id=rc.origin_region_id))
+      or (j.status='arrived' and j.arrived_at is null)
+  ) then raise exception 'journey route or arrival state is inconsistent'; end if;
+  if exists (
+    select s.source_inventory_id from public.shipments s where s.status='in_transit'
+    group by s.source_inventory_id
+    having sum(s.quantity)>(select i.reserved_quantity from public.inventories i where i.id=s.source_inventory_id)
+  ) then raise exception 'shipment reservations exceed reserved inventory'; end if;
+  if exists (
+    select s.id from public.shipments s
+    join public.inventories source on source.id=s.source_inventory_id
+    join public.inventories destination on destination.id=s.destination_inventory_id
+    where source.resource_id<>s.resource_id or destination.resource_id<>s.resource_id
+      or (s.status='delivered' and s.delivered_at is null)
+  ) then raise exception 'shipment inventory or delivery state is inconsistent'; end if;
+  if exists (
+    select p.id from public.public_projects p
+    where p.citizen_funding_cents+p.government_funding_cents>p.target_cents
+      or (p.status='complete' and p.completed_at is null)
+  ) then raise exception 'public project funding state is inconsistent'; end if;
+  if exists (
+    select pc.id from public.public_project_contributions pc
+    left join public.ledger_entries le on le.transaction_id=pc.transaction_id
+    group by pc.id having coalesce(sum(le.amount_cents),0)<>0
+  ) then raise exception 'public project contribution is not ledger balanced'; end if;
+  if exists (
+    select e.id from public.community_events e where e.ends_at<=e.starts_at
+      or e.ends_at>e.starts_at+interval '2 days'
+  ) then raise exception 'community event schedule is invalid'; end if;
 end $$;
 
 select 'multiplayer invariants passed' as result;
