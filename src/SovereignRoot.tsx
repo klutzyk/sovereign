@@ -1,17 +1,33 @@
 import { useState } from 'react'
 import { ShieldAlert, ShieldCheck } from 'lucide-react'
 import App from './App'
+import { PreviewApp } from './PreviewApp'
 import { MultiplayerApp } from './multiplayer/MultiplayerApp'
 import { multiplayerConfigured } from './multiplayer/supabase'
+import type { PreviewState } from './domain/preview'
 
 export default function SovereignRoot() {
-  const [mode, setMode] = useState<'multiplayer' | 'demo'>(() => window.location.search.includes('mode=demo') ? 'demo' : 'multiplayer')
+  const [mode, setMode] = useState<'preview' | 'multiplayer' | 'sandbox'>(() => {
+    const requested = new URLSearchParams(window.location.search).get('mode')
+    if (requested === 'sandbox') return 'sandbox'
+    if (requested === 'multiplayer') return 'multiplayer'
+    return 'preview'
+  })
+  const [authIntent, setAuthIntent] = useState<'register' | 'signin'>('signin')
+  const [previewPreferences, setPreviewPreferences] = useState<PreviewState | undefined>()
 
-  if (mode === 'demo') {
-    return <><button className="mode-switch" onClick={() => setMode('multiplayer')}><ShieldCheck size={15} /> Enter persistent world</button><App /></>
+  if (mode === 'sandbox') {
+    return <><button className="mode-switch" onClick={() => setMode('preview')}><ShieldCheck size={15} /> Return to player preview</button><App /></>
+  }
+  if (mode === 'preview') {
+    return <PreviewApp
+      onStartPersistent={(preferences) => { setPreviewPreferences(preferences); setAuthIntent('register'); setMode('multiplayer') }}
+      onReturning={() => { setAuthIntent('signin'); setMode('multiplayer') }}
+      onOpenSandbox={() => setMode('sandbox')}
+    />
   }
   if (!multiplayerConfigured) {
-    return <main className="connection-gate"><div className="gate-card"><div className="crest"><ShieldAlert size={18} /></div><p className="eyebrow">MULTIPLAYER CONNECTION REQUIRED</p><h1>The founding nation awaits its connection.</h1><p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to <code>.env.local</code>, then restart Vite. Sovereign will never substitute demo balances for a failed multiplayer connection.</p><button className="button button-ghost" onClick={() => setMode('demo')}>Open isolated local demo</button></div></main>
+    return <main className="connection-gate"><div className="gate-card"><div className="crest"><ShieldAlert size={18} /></div><p className="eyebrow">PERSISTENT WORLD UNAVAILABLE</p><h1>The shared nation cannot be reached.</h1><p>The playable preview remains available, but its money and possessions never substitute for a persistent character.</p><button className="button button-ghost" onClick={() => setMode('preview')}>Return to playable preview</button></div></main>
   }
-  return <MultiplayerApp onOpenDemo={() => setMode('demo')} />
+  return <MultiplayerApp initialAuthMode={authIntent} previewPreferences={previewPreferences} onOpenDemo={() => setMode('preview')} />
 }

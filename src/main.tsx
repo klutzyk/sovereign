@@ -5,6 +5,7 @@ import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/outfit'
 import './multiplayer/multiplayer.css'
 import './styles.css'
+import './preview.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><SovereignRoot /></StrictMode>,

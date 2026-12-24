@@ -50,6 +50,8 @@ import {
   X,
 } from "lucide-react";
 import { requireSupabase } from "./supabase";
+import { CitizenAvatar } from "../CitizenAvatar";
+import type { PreviewState } from "../domain/preview";
 import type {
   Business,
   Candidate,
@@ -139,7 +141,7 @@ function Header({
   );
 }
 
-export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
+export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", previewPreferences }: { onOpenDemo: () => void; initialAuthMode?: "register" | "signin"; previewPreferences?: PreviewState }) {
   const client = requireSupabase();
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -275,12 +277,13 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
   const actionKey = () => crypto.randomUUID();
 
   if (!authReady || (loading && session && !player)) return <LoadingScreen />;
-  if (!session) return <AuthScreen onOpenDemo={onOpenDemo} />;
+  if (!session) return <AuthScreen onOpenDemo={onOpenDemo} initialMode={initialAuthMode} />;
   if (!player)
     return (
       <OnboardingScreen
         email={session.user.email ?? ""}
         busy={busy}
+        previewPreferences={previewPreferences}
         onSubmit={(username) =>
           action(
             "onboard_citizen",
@@ -457,12 +460,12 @@ export function MultiplayerApp({ onOpenDemo }: { onOpenDemo: () => void }) {
         <div className="live-badge">
           <ShieldCheck size={14} />
           <div>
-            <strong>SERVER AUTHORITATIVE</strong>
+            <strong>PERSISTENT SHARED WORLD</strong>
             <span>Supabase · shared world</span>
           </div>
         </div>
         <button className="demo-link" onClick={onOpenDemo}>
-          Open isolated local demo
+          Return to playable preview
         </button>
       </aside>
       <main className="content">{renderPage()}</main>
@@ -512,9 +515,9 @@ function LoadingScreen({
   );
 }
 
-function AuthScreen({ onOpenDemo }: { onOpenDemo: () => void }) {
+function AuthScreen({ onOpenDemo, initialMode }: { onOpenDemo: () => void; initialMode: "register" | "signin" }) {
   const client = requireSupabase();
-  const [register, setRegister] = useState(false);
+  const [register, setRegister] = useState(initialMode === "register");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{
     text: string;
@@ -551,29 +554,27 @@ function AuthScreen({ onOpenDemo }: { onOpenDemo: () => void }) {
           </div>
         </div>
         <div>
-          <p className="eyebrow">A SHARED, LIVING NATION</p>
-          <h1>Build wealth. Employ citizens. Shape the republic.</h1>
+          <p className="eyebrow">YOUR LIFE IN A SHARED NATION</p>
+          <h1>Your ambitions belong in a living world.</h1>
           <p>
-            Every Crown, resource, business, ballot, and law belongs to the same
-            persistent world. Your actions meet real players through a
-            server-authoritative economy.
+            Build a home, find your calling, make friends and become part of a
+            nation shaped by real players.
           </p>
           <ol>
             <li>
-              <strong>Claim citizenship</strong>
+              <strong>Create your citizen</strong>
               <span>
-                Choose a unique public identity and receive a one-time founding
-                grant.
+                Bring your name and personal style into the persistent world.
               </span>
             </li>
             <li>
-              <strong>Enter the economy</strong>
-              <span>Work, produce, trade, and establish an enterprise.</span>
+              <strong>Make a life</strong>
+              <span>Find work, build a home, collect and explore at your pace.</span>
             </li>
             <li>
-              <strong>Share power</strong>
+              <strong>Join real people</strong>
               <span>
-                Campaign, vote, and govern within constitutional limits.
+                Make friends, trade, gather and take part in public life.
               </span>
             </li>
           </ol>
@@ -589,12 +590,12 @@ function AuthScreen({ onOpenDemo }: { onOpenDemo: () => void }) {
             {register ? "NEW CITIZEN ACCOUNT" : "RETURNING CITIZEN"}
           </p>
           <h2>
-            {register ? "Request citizenship" : "Enter the national record"}
+            {register ? "Start a persistent life" : "Welcome back"}
           </h2>
           <p>
             {register
-              ? "Create a secure account. Your public citizen identity comes next."
-              : "Resume your persistent citizen, assets, and obligations."}
+              ? "Create a secure account. Your citizen, starter home and first aspiration come next."
+              : "Resume your citizen, home, relationships and ambitions."}
           </p>
           <label>
             Email address
@@ -635,14 +636,14 @@ function AuthScreen({ onOpenDemo }: { onOpenDemo: () => void }) {
               : "Need an account? Register"}
           </button>
           <div className="auth-divider">
-            <span>DEVELOPMENT</span>
+            <span>NOT READY YET?</span>
           </div>
           <button
             type="button"
             className="button button-ghost"
             onClick={onOpenDemo}
           >
-            Open isolated local demo
+            Return to the no-account preview
           </button>
         </form>
       </section>
@@ -653,11 +654,13 @@ function AuthScreen({ onOpenDemo }: { onOpenDemo: () => void }) {
 function OnboardingScreen({
   email,
   busy,
+  previewPreferences,
   onSubmit,
   onLogout,
 }: {
   email: string;
   busy: boolean;
+  previewPreferences?: PreviewState;
   onSubmit: (username: string) => Promise<boolean>;
   onLogout: () => void;
 }) {
@@ -672,13 +675,13 @@ function OnboardingScreen({
         <div className="crest">
           <ScrollText size={18} />
         </div>
-        <p className="eyebrow">FOUNDING REGISTER</p>
-        <h1>Name your citizen.</h1>
+        <p className="eyebrow">CREATE YOUR CITIZEN</p>
+        <h1>Make this life yours.</h1>
         <p>
-          This unique name is public on orders, businesses, campaigns, and
-          national events. The founding grant is issued exactly once to your
-          authenticated account.
+          Your unique character name appears in public activity. Email, private
+          balances and travel history are never shown to other citizens.
         </p>
+        {previewPreferences?.name && <div className="onboarding-preview"><CitizenAvatar compact avatar={previewPreferences.avatar} name={previewPreferences.name} /><span><small>From your local preview</small><strong>{previewPreferences.name}</strong><em>Your biography and closest matching colour style can be saved after entry.</em></span></div>}
         <label>
           Character name
           <input
@@ -687,15 +690,17 @@ function OnboardingScreen({
             maxLength={24}
             pattern="[A-Za-z0-9_]+"
             placeholder="e.g. Ada_Stone"
+            defaultValue={previewPreferences?.name.replace(/[^A-Za-z0-9_]/g, "_").slice(0, 24)}
             required
             autoFocus
           />
         </label>
         <div className="grant-summary">
           <span>STARTING MONEY</span>
-          <strong>15,000.00 SC</strong>
+          <strong>3,000.00 SC</strong>
           <small>
-            Plus starter food, wood, stone, and iron from the founding reserve.
+            Plus a permanent starter apartment and founding resources. This is
+            transferred once from the finite founding reserve.
           </small>
         </div>
         <button className="button button-gold" disabled={busy}>
@@ -2746,6 +2751,13 @@ function CitizenProfile({
   const blocked = blockedIds.includes(citizen.id);
   const friendship = friends.find((friend) => friend.citizen_id === citizen.id);
   const pendingRequest = requests.find((request) => request.sender_citizen_id === citizen.id || request.recipient_citizen_id === citizen.id);
+  const accomplishments = Array.from(
+    citizen.achievements.reduce((unique, achievement) => {
+      const current = unique.get(achievement.title);
+      unique.set(achievement.title, current ? { ...current, count: current.count + 1 } : { ...achievement, count: 1 });
+      return unique;
+    }, new globalThis.Map<string, PublicCitizen["achievements"][number] & { count: number }>()),
+  ).map(([, achievement]) => achievement);
   return (
     <Panel className="public-profile">
       <div className="profile-banner">
@@ -2868,12 +2880,12 @@ function CitizenProfile({
       {lifeProfile && !lifeProfile.can_visit && citizen.id !== ownId && <small className="privacy-note">This home is open to {lifeProfile.home_access === "friends" ? "friends only" : "nobody right now"}.</small>}
       <div className="achievements">
         <strong>Accomplishments</strong>
-        {citizen.achievements.map((achievement) => (
-          <span key={`${achievement.title}-${achievement.awarded_at}`}>
+        {accomplishments.map((achievement) => (
+          <span key={achievement.title}>
             <ShieldCheck size={15} />
             <span>
-              <b>{achievement.title}</b>
-              <small>{achievement.description}</small>
+              <b>{achievement.title}{achievement.count > 1 ? ` · ${achievement.count} moments` : ""}</b>
+              <small>{achievement.description}{achievement.count > 1 ? " Repeat history is preserved without duplicating the badge." : ""}</small>
             </span>
           </span>
         ))}

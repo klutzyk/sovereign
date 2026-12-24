@@ -211,6 +211,8 @@ This roadmap prioritises player comprehension, attachment and repeatable enjoyme
 
 ## Proposed milestones
 
+> **PX-0 implementation status — 24 December 2026:** The bounded no-account preview, composable character moment, aspiration, first work/pay/purchase/furnishing/discovery loop, player-facing entry language, explicit preview trust boundary, five-destination responsive navigation, and displayed accomplishment deduplication are implemented. The misleading consumer demo has moved behind an explicit development-sandbox route. Persistent fresh-account email confirmation and the full multiplayer character schema/parity journey remain verification blockers and are tracked in `PX0_IMPLEMENTATION_REPORT.md`; the milestone is therefore a coherent first slice rather than claimed fully closed.
+
 ### Milestone PX-0 — Trustworthy first hour
 
 P0.1–P0.4. Exit when fresh players can enter, understand, act and see a personal reward on desktop/mobile without contradictory demo state or obstructed UI.

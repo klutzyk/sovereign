@@ -15,6 +15,12 @@ Sovereign is a life and society simulation first. Politics remains a deep option
 - The visual language uses warm paper, civic red, republic teal, harvest gold, sky blue, and simple procedural world illustration. It avoids trading-terminal graphs, generic SaaS cards, and decorative controls.
 - Mobile keeps the core destinations thumb-reachable and preserves the same story-first hierarchy as desktop.
 
+### PX-0 first experience
+
+The public entry point now leads with the life-and-society fantasy and offers three explicit paths: a no-account playable preview, persistent character registration, and returning-character sign-in. The preview is a deliberately bounded first-day scenario rather than the established Alex Rowan sandbox. It begins with the same documented 3,000 SC founding fund and starter apartment, then connects identity, an aspiration, a consequential job choice, one integer-cent wage/tax settlement, an affordable possession, room furnishing, regional discovery, and a next ambition.
+
+Preview balances and possessions remain local to one browser and can never enter multiplayer. The preview creates no fictional citizens, demand or attendance. Its composable avatar and non-economic preferences may guide registration, while authoritative multiplayer ownership still begins only after confirmed authentication and citizen onboarding. The older deterministic systems sandbox remains available through the explicit `?mode=sandbox` development route and is not presented as ordinary consumer play.
+
 ## Persistent founding era
 
 Each authenticated account may claim exactly one unique citizen in the Republic of Aster. Every citizen receives a basic apartment. Contextual first-day guidance points to a real job, the town shop, home customisation, people, and longer-term ambitions without requiring knowledge of taxes or elections.
