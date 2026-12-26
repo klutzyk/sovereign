@@ -4,6 +4,7 @@ import { CitizenAvatar, avatarOptions } from "./CitizenAvatar"
 import { applyPreviewAction, initialPreviewState, previewItems, previewJobs, previewProfessions, type PreviewAction, type PreviewAspiration, type PreviewAvatar, type PreviewItem, type PreviewJob, type PreviewState } from "./domain/preview"
 import { Workplace } from "./Workplace"
 import { ObjectArt } from "./WorkplaceArt"
+import { FishingJournal, PreviewFishing } from "./Fishing"
 
 type PreviewPage = "landing" | "character" | "home" | "town" | "activities" | "people" | "life"
 const STORAGE_KEY = "sovereign:px0-preview"
@@ -123,6 +124,8 @@ function PreviewActivities({ state, navigate, act }: { state: PreviewState; navi
   const wage = state.job ? previewJobs[state.job].wageCents : 0
   const tax = Math.ceil(wage * 1200 / 10000)
   return <section className="preview-page"><PageIntro eyebrow="THINGS TO DO" title="Choose how to spend your day" detail="Work is one part of life. In the persistent world, activities, trade, business and public life all connect." />
+    <div className="preview-fishing-intro"><span className="eyebrow">PLAYABLE LEISURE</span><h2>Fish the Crown River</h2><p>Choose a place in the water, watch the float, read the fish and decide whether to keep your discovery.</p></div>
+    <PreviewFishing avatar={state.avatar} name={state.name} discovered={state.fishingDiscovered} kept={state.fishingKept} onCatch={(speciesId, keep) => act({ type: "fish", speciesId, keep }, keep ? "Catch kept in your preview inventory." : "Fish released; discovery recorded.")} />
     {!state.worked && <div className="job-grid" aria-label="Simulated workplace training">
       {(Object.keys(previewJobs) as PreviewJob[]).map((job) => <button key={job} aria-pressed={state.job === job} className={state.job === job ? "selected" : ""} onClick={() => act({ type: "job", job })}>
         <span>Preview training</span><strong>{previewJobs[job].role}</strong><small>{money(previewJobs[job].wageCents)} gross · {previewJobs[job].note}</small>
@@ -139,6 +142,7 @@ function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; ac
   return <section className="preview-page"><PageIntro eyebrow="CHARACTER, HOME & GOALS" title="My Life" detail="Your home, identity and chosen direction come first. Advanced property and collection management stays out of the way until it matters." />
     <div className="life-summary"><CitizenAvatar compact avatar={state.avatar} name={state.name} /><div><span className="eyebrow">{state.name}</span><h2>{aspirations.find((item) => item.id === state.aspiration)?.title}</h2><p>{state.biography || "A new citizen deciding what comes next."}</p></div><div><small>Your money</small><strong>{money(state.balanceCents)}</strong></div></div>
     <section className="life-focus"><div><p className="eyebrow">MY HOME</p><h2>Choose one affordable first piece</h2><p>Useful options lead. The larger catalogue can wait until you want it.</p></div><div className="shop-grid">{(Object.keys(previewItems) as PreviewItem[]).map((item) => { const owned = state.ownedItems.includes(item); return <article key={item}><PossessionArt item={item} /><span>{previewItems[item].slot}</span><h3>{previewItems[item].name}</h3><strong>{money(previewItems[item].priceCents)}</strong><button className="button button-ghost" disabled={!state.worked || owned} onClick={() => act({ type: "buy", item }, `${previewItems[item].name} is now yours.`)}>{owned ? "Yours" : !state.worked ? "Earn your first pay" : "Choose this"}</button></article> })}</div>{state.ownedItems.length > 0 && <div className="room-workshop"><Room item={state.furnishedItem} /><div><h3>Place an item</h3>{state.ownedItems.map((item) => <button key={item} className="button button-ghost" disabled={state.furnishedItem === item} onClick={() => act({ type: "furnish", item }, `${previewItems[item].name} placed in your home.`)}>{state.furnishedItem === item ? "Placed" : `Place ${previewItems[item].name.toLowerCase()}`}</button>)}</div></div>}</section>
+    {state.fishingDiscovered.length > 0 && <FishingJournal collection={state.fishingDiscovered.map((speciesId) => ({ species_id: speciesId, first_discovered_at: new Date(0).toISOString(), catches: 1, kept: state.fishingKept.includes(speciesId) ? 1 : 0, best_quality: 100 }))} />}
     {state.furnishedItem && <section className="next-ambition"><Sparkles /><div><span className="eyebrow">A REASON TO CONTINUE</span><h2>{aspirations.find((item) => item.id === state.aspiration)?.title}</h2><p>Your preview has reached its first personal reward. A persistent citizen begins with the same founding fund and starter home, then joins a world of real ownership and real people.</p></div><button className="button button-gold" onClick={onStart}>Carry my look into registration</button></section>}
     <button className="text-link reset-preview" onClick={onReset}><RotateCcw size={14} /> Reset local preview</button>
   </section>

@@ -14,6 +14,12 @@ This roadmap prioritises player comprehension, attachment and repeatable enjoyme
 
 P1.1 now includes three illustrated work drills in Activities and the no-account preview. Each drill changes the player's skill mix. Standard shifts preserve access to the same pay and contract promotions. Live rollout and parallel multi-session verification remain pending. PX-1C can reuse the illustrated activity shell, control patterns and server receipt presentation while giving fishing its own inventory and discovery rules.
 
+## PX-1C progress note
+
+Leisure now has one complete visual activity: five regional locations, direct scene casting, visible water and float state, a forgiving hook, varied reel patterns, a fish reveal, keep/release settlement and a 15-species journal. Activities, My Life and the playable preview share presentation and catalogue rules. Persistent sessions use transactional RPCs and existing travel authority.
+
+Employment's illustrated workplaces remain mostly backgrounds around numeric or sequential controls. PX-1D should refine one workplace at a time using direct environmental interaction. Other candidates are fish transfers through common market/gift architecture, public journal presentation, richer landmarks and moderated human testing. The room editor remains outside PX-1C.
+
 ## P0 — Critical participation and comprehension
 
 ### P0.1 — Build a representative fresh-citizen first session

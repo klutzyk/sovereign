@@ -2,6 +2,31 @@
 
 Date: 26 December 2026
 
+## PX-1C fishing, discovery and exploration
+
+Fishing is now a complete illustrated leisure loop rather than a form beneath decorative art. Five selectable locations reuse Aster Crown, Willowmere, Greenweald, Ironvale and Saltmere Coast. Each has three in-scene cast positions, visible water movement, fish shadows, line, float, ripple and bite states, the citizen's actual avatar, and equivalent keyboard-accessible controls. The player casts, hooks without a reaction deadline, reads a two-to-four-step species pattern, reveals the catch, then keeps or releases it. Reduced motion disables ornamental animation.
+
+The 15-species catalogue uses distinct dart, round, long, spined and winged silhouettes, regional habitats, common/uncommon/rare bands and original descriptions. The permanent field journal shows undiscovered silhouettes, region progress, catch count, retained count and best line condition. Preview discovery and inventory stay in the versioned local reducer and never transfer.
+
+Persistent authority is migration `20261226110000_px1c_fishing.sql`. The database validates current region, active travel, ownership, lifecycle, cue choice, expiry and idempotency. It selects the hidden outcome, returns only the current cue, prevents concurrent active sessions, records discovery once and settles a catch once. Keeping explicitly adds one species unit; releasing adds none. Six kept catches per UTC day bound resource extraction while release practice stays open. Collection visibility is opt-in and the public read omits private times, locations and catch history. Browser animation timing is not authoritative. Cue-following automation remains possible and is documented rather than described as bot-proof.
+
+The deterministic economy sensitivity uses a 58/30/12 rarity mix and non-guaranteed player asks. Six expected sales gross 44.52 SC before travel and tax, below the 57.20 SC reference net entry shift; zero demand produces zero proceeds. There is no buyback. Market listing, gifting, cooking and recipes are clean follow-on extensions but were not added as a parallel economy during PX-1C.
+
+### PX-1C verification and migration status
+
+- Unit tests cover catalogue completeness, deterministic habitat selection, cue mapping, discovery independence and preview isolation. `npm test`, `npm run build` and `npm run analyze:economy` pass; Vite retains the existing bundle-size advisory.
+- All migrations and multiplayer invariants load in isolated PGlite 0.3.14. `scripts/fishing-sql-check.mjs` exercises authenticated location/travel eligibility, hidden outcome, caller ownership, lifecycle, cue decisions, discovery, explicit inventory creation, replay and expiry. This is not equivalent to hosted Supabase verification.
+- The configured client identifies the expected project, but the CLI has no linked project ref or access token. Hosted history, migration application, authenticated fishing, advisors and separate-connection hosted concurrency are blocked and the shared project was not changed.
+- Playwright completed the preview loop with pointer and keyboard spot selection at 390 × 844, 768 × 1024, 1440 × 900 and 1920 × 1080. It inspected location selection, bite, reeling, reveal, journal, mobile layout, a second regional scene, reduced motion, navigation, console and network state. Evidence is stored in `artifacts/px1/fishing/`.
+
+### PX-1C player-perspective assessment
+
+The water itself communicates the next action: marked spots become the cast target, the float and rings announce a bite, and the scene caption mirrors the accessible instruction. There is meaningful observation and a small decision sequence beyond claiming a reward. Pattern length and direction vary by species without adding a tutorial wall. Regional silhouettes and progress create a collecting reason to travel even when catches are released.
+
+The preview journeys were implementation-informed and do not constitute human feedback, measured enjoyment or typical completion time. Likely repetition risks are the fixed three-choice vocabulary and shared landscape composition across regions. The current journal is motivating as a checklist but lacks specimen size records and public showcase presentation. Employment still looks like illustrated forms by comparison and should be revisited later, not folded into this milestone.
+
+Recommended PX-1D review: hosted rollout and concurrency first; then shared fish listing/gift contracts, optional public journal showcase, stronger region-specific landmarks and moderated first-time playtests. Stop before the room editor.
+
 ## PX-1B interactive employment
 
 Activities now offers three illustrated workplaces. Agriculture spends four effort across harvest, crop care and seed saving. Joinery arranges three operations, favouring precision with measure-first or pace with saw-first. Retail packs limited practice stock and chooses how much to wrap. In browser tests, the two field plans produced +2/+6 and +7/+2 in crop care/harvesting. The final joinery plans produced +6/+6 and +4/+8, and the retail plans produced +2/+7 and +6/+4. Pay stays at the contract rate in both work modes. Completion shows simulated output, gross, tax, net and contract XP. Each profession's combined skill at 30 points opens a new decision. Both skill tracks cap at 100.

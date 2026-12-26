@@ -77,6 +77,14 @@ Before applying, confirm the linked project URL is exactly `https://nlnazhnuqsyi
 
 The migration adds minute-level `sovereign-travel-arrivals` and `sovereign-shipment-arrivals` Cron jobs. Both private processors are replay-safe and inaccessible to browser roles.
 
+## Fishing sessions
+
+Fishing uses `begin_fishing`, `hook_fish`, `reel_fish`, `settle_fishing`, `cancel_fishing` and `set_fishing_collection_visibility`. Mutations use caller-scoped idempotency and rate limits. A partial unique index prevents active sessions across tabs. Sessions expire after ten minutes, and only the current reel cue is returned.
+
+Location comes from `citizen_locations`, never a browser region parameter, and active travel blocks starting. Settlement locks the session, enforces the six-kept-catches UTC bound, creates one catch and increments inventory only when kept. Public collection reads require opt-in and omit timestamps, location history and private catches.
+
+This limits replay, multiple-tab settlement and catch manipulation. It does not claim bot-proof browser play: automation can follow exposed cues. Economic extraction is bounded while release play remains available.
+
 ## Repeatable QA reporting
 
 `npm run test:milestone8` completes legitimately due travel and shipments through authenticated RPCs, uses run-specific action identifiers, verifies duplicate delivery processing is inert, and reports passed, failed and unavailable coverage separately. `npm run test:logistics` validates three-account access control and checks the forestry/carrier/furniture prerequisites. Unavailable coverage exits with code 2 and must not be described as verified.

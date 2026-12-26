@@ -113,3 +113,11 @@ Public-project contributions and government appropriations use integer cents and
 Player carriers acquire commercial vehicles for 4,500 SC (120 units), 11,000 SC (400), or 26,000 SC (1,000). Quotes are `base + distance_km × per_km + units × per_unit`; the quote must cover at least twice the selected base operating cost. Settlement pays `price - market tax - effective operating cost` to the carrier and sends tax plus operating cost to the treasury. Funded escrow accounts remain part of total currency, so requests, refunds and settlement conserve money.
 
 The deterministic analysis models carriers at 3, 12 and 50-player populations. Profit requires genuine demand and is never guaranteed. Three-player worlds have acute demand and concentration risk, so system freight remains necessary. Regional rebates are treasury-funded transfers: 10% for matched raw industries, 5% for forest furniture, and at most 20% for coastal logistics plus route improvements. Human demand and pricing remain outside the deterministic model.
+
+## Fishing resources and sustainability
+
+Fishing creates no currency. A free starter rod removes the entry-cost barrier. Completing a catch records discovery; keeping explicitly adds one species-specific unit to citizen fish inventory, while releasing adds none. A citizen may retain at most six economically useful catches per UTC day. Discovery and release practice continue after that bound. Sessions expire after ten minutes and one citizen may hold only one active session.
+
+The analyser uses a 58% common, 30% uncommon and 12% rare distribution and sensitivity-only player asks of 4, 9 and 20 SC. If all six expected catches found real buyers, the model grosses 44.52 SC before tax and travel, below the 57.20 SC net entry shift. With no demand, proceeds are zero. These are projections, not observed behaviour or guaranteed value. There is no system buyer.
+
+Fish inventory is prepared for later recipes and common ownership, but PX-1C does not add cooking, fish listings or gifting settlement. Those require reviewed extensions to existing contracts, not a parallel economy.

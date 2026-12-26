@@ -240,3 +240,25 @@ begin
 end $$;
 
 select 'multiplayer invariants passed' as result;
+-- PX-1C fishing catalogue and settled ownership invariants.
+do $$
+begin
+  if (select count(*) from public.fishing_species) <> 15 then
+    raise exception 'fishing catalogue must contain exactly 15 stable species';
+  end if;
+  if exists(select 1 from public.fishing_species where cardinality(habitat_codes)<1 or cardinality(reel_pattern) not between 2 and 4) then
+    raise exception 'fishing species habitat or reel pattern is malformed';
+  end if;
+  if exists(select citizen_id from private.fishing_sessions where status in ('bite','reeling','caught') group by citizen_id having count(*)>1) then
+    raise exception 'citizen has concurrent fishing sessions';
+  end if;
+  if exists(select session_id from private.fishing_catches group by session_id having count(*)>1) then
+    raise exception 'fishing session settled more than once';
+  end if;
+  if exists(select 1 from private.fish_inventory where quantity<0) then
+    raise exception 'fish inventory is negative';
+  end if;
+  if exists(select 1 from private.fishing_catches c where not exists(select 1 from private.fishing_discoveries d where d.citizen_id=c.citizen_id and d.species_id=c.species_id)) then
+    raise exception 'settled catch lacks permanent discovery';
+  end if;
+end $$;

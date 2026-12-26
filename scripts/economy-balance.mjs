@@ -56,6 +56,12 @@ const economy = {
     lightTruck: { capacity: 400, priceCents: 1_100_000, operatingCostCents: 2_800 },
     heavyTruck: { capacity: 1_000, priceCents: 2_600_000, operatingCostCents: 6_500 },
   },
+  fishing: {
+    dailyKeepLimit: 6,
+    starterRodCents: 0,
+    probability: { common: 0.58, uncommon: 0.30, rare: 0.12 },
+    assumedPlayerAskCents: { common: 400, uncommon: 900, rare: 2_000 },
+  },
 };
 
 const netWage = (gross) => gross - Math.ceil((gross * economy.incomeTaxBps) / 10_000);
@@ -134,6 +140,16 @@ console.table([
   ...Object.entries(economy.luxuryCollections).map(([name, prices]) => ({ ambition: name, totalSC: (prices.reduce((sum, value) => sum + value, 0) / 100).toFixed(0), rule: "finite stock; no appreciation promise" })),
   ...Object.entries(economy.expansionBaseCents).map(([name, cost]) => ({ ambition: `${name} level 1`, totalSC: (cost / 100).toFixed(0), rule: "paid by business to treasury" })),
 ]);
+
+const expectedFishAsk = Object.entries(economy.fishing.probability).reduce((total, [rarity, probability]) => total + probability * economy.fishing.assumedPlayerAskCents[rarity], 0);
+const maximumAssumedDailyFishingGross = expectedFishAsk * economy.fishing.dailyKeepLimit;
+console.log("PX-1C fishing sustainability (player asking prices are sensitivity assumptions; there is no system buyer or guaranteed demand)");
+console.table([
+  { case: "Expected mix", commonPct: 58, uncommonPct: 30, rarePct: 12, keptUnits: 6, assumedGrossSC: (maximumAssumedDailyFishingGross / 100).toFixed(2), demand: "requires six real buyers" },
+  { case: "No player demand", commonPct: 58, uncommonPct: 30, rarePct: 12, keptUnits: 6, assumedGrossSC: "0.00", demand: "inventory remains owned; release play continues" },
+  { case: "Saltmere round trip", commonPct: 58, uncommonPct: 30, rarePct: 12, keptUnits: 6, assumedGrossSC: ((maximumAssumedDailyFishingGross - economy.regionalTravel.coastRoad.coachCents * 2) / 100).toFixed(2), demand: "illustrative before any market tax" },
+]);
+console.log(`At the sensitivity prices, six sold catches would gross ${(maximumAssumedDailyFishingGross / 100).toFixed(2)} SC before tax and travel, below the ${ (netWage(economy.wages.agriculture) / 100).toFixed(2)} SC entry-work net shift. Practice and catch-and-release remain available after the extraction cap.`);
 
 console.log("Regional travel affordability (public transport remains the universal fallback)");
 console.table(Object.entries(economy.regionalTravel).map(([route, values]) => ({
@@ -218,3 +234,5 @@ if (Math.max(...Object.values(economy.regionalTravel).map((route) => route.coach
   throw new Error("A one-way public journey exceeds 20% of an entry-level net shift.");
 }
 if (Object.keys(economy.regionalSupply).length !== 5) throw new Error("The founding geography must retain exactly five distinct regions.");
+if (maximumAssumedDailyFishingGross >= netWage(economy.wages.agriculture)) throw new Error("Fishing sensitivity gross must not dominate entry employment before tax and travel.");
+if (economy.fishing.dailyKeepLimit > 6) throw new Error("Fishing extraction limit exceeds the reviewed daily bound.");

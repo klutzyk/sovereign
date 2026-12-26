@@ -151,3 +151,13 @@ Physical raw resources and player-made consumer goods can be discovered national
 Logistics companies can employ workers, buy fictional commercial vehicles with 120, 400 or 1,000-unit capacities, and publish base, distance and per-unit prices. A request atomically reserves goods and moves its integer-cent price into dedicated escrow. Only the carrier owner can accept; delivery moves goods and settles carrier proceeds, market tax and operating cost exactly once. Requesters may cancel only before acceptance; stale requests expire after 24 hours. System freight remains a labelled low-population fallback.
 
 Regional advantages are bounded: suitable raw producers receive a 10% operating-cost rebate, Greenweald furniture receives 5%, and coastal logistics plus transport improvements can reduce operating cost by at most 20%. Output recipes do not change and no region is universally superior.
+
+## PX-1C fishing and discovery
+
+Fishing establishes that an illustrated environment is the gameplay surface rather than a banner above a form. A citizen chooses one of five waters tied to Aster's regions, selects a cast point in the scene, reads the moving float, hooks without a punitive reaction window, responds to a short species-specific tension pattern, then keeps or releases the revealed fish. Pointer targets and equivalent semantic controls carry the same intent.
+
+Fifteen original species span common, uncommon and rare discoveries. Regional silhouettes, habitat notes and personal catch quality remain in a permanent field journal independently of owning a fish. The starter rod is free. The first six retained catches per UTC day create owned fish inventory; later sessions remain available for discovery and catch-and-release practice. There is no system buyback, guaranteed sale or reward currency.
+
+Persistent fishing requires physical presence in the location's region and is unavailable during travel. The server selects and hides the catch, advances validated reel cues and settles discovery and inventory exactly once. Browser animation is presentation only.
+
+PX-1B employment remains mechanically shallow: agriculture and retail are dominated by quantity controls, while joinery is a short ordering task. Its backgrounds communicate place but are not yet the gameplay surface. A later refinement should adopt fishing's direct interaction without changing payroll authority.

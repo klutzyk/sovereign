@@ -18,4 +18,16 @@ describe("guided preview", () => {
     expect(bought.balanceCents).toBe(paid.balanceCents - previewItems.plant.priceCents)
     expect(applyPreviewAction(bought, { type: "furnish", item: "plant" }).furnishedItem).toBe("plant")
   })
+
+  it("keeps preview fishing discovery separate from ownership and money", () => {
+    const start = initialPreviewState()
+    const released = applyPreviewAction(start, { type: "fish", speciesId: "crown_dace", keep: false })
+    expect(released.fishingDiscovered).toEqual(["crown_dace"])
+    expect(released.fishingKept).toEqual([])
+    expect(released.balanceCents).toBe(start.balanceCents)
+    const kept = applyPreviewAction(released, { type: "fish", speciesId: "crown_dace", keep: true })
+    expect(kept.fishingDiscovered).toEqual(["crown_dace"])
+    expect(kept.fishingKept).toEqual(["crown_dace"])
+    expect(applyPreviewAction(kept, { type: "fish", speciesId: "crown_dace", keep: true })).toEqual(kept)
+  })
 })

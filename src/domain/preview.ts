@@ -26,6 +26,8 @@ export type PreviewState = {
   ownedItems: PreviewItem[]
   furnishedItem: PreviewItem | null
   discovered: boolean
+  fishingDiscovered: string[]
+  fishingKept: string[]
   skipped: boolean
 }
 export const previewJobs: Record<PreviewJob, { name: string; role: string; wageCents: number; note: string }> = {
@@ -53,6 +55,8 @@ export const initialPreviewState = (): PreviewState => ({
   ownedItems: [],
   furnishedItem: null,
   discovered: false,
+  fishingDiscovered: [],
+  fishingKept: [],
   skipped: false,
 })
 
@@ -63,6 +67,7 @@ export type PreviewAction =
   | { type: "buy"; item: PreviewItem }
   | { type: "furnish"; item: PreviewItem }
   | { type: "discover" }
+  | { type: "fish"; speciesId: string; keep: boolean }
   | { type: "skip" }
   | { type: "reset" }
 
@@ -86,6 +91,11 @@ export function applyPreviewAction(state: PreviewState, action: PreviewAction): 
     return { ...state, furnishedItem: action.item }
   }
   if (action.type === "discover") return { ...state, discovered: true }
+  if (action.type === "fish") return {
+    ...state,
+    fishingDiscovered: state.fishingDiscovered.includes(action.speciesId) ? state.fishingDiscovered : [...state.fishingDiscovered, action.speciesId],
+    fishingKept: action.keep && !state.fishingKept.includes(action.speciesId) ? [...state.fishingKept, action.speciesId] : state.fishingKept,
+  }
   if (action.type === "skip") return { ...state, skipped: true }
   return state
 }

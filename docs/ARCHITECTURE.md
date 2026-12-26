@@ -77,6 +77,12 @@ Delivery contracts are authoritative aggregates. Browser roles have no direct ta
 
 Marketplace wrappers retain the established settlement functions in the private schema and add first-execution location checks. Completed idempotent replays remain available after travel.
 
+## PX-1C fishing boundary
+
+`src/domain/fishing.ts` owns stable locations, species, cue mapping and deterministic preview selection. `src/Fishing.tsx` renders the shared environment, accessible decisions, reveal and journal. Preview fishing is browser-local and non-transferable.
+
+Persistent authority lives in `20261226110000_px1c_fishing.sql`. Private sessions hide species identity until a validated reel completes. RPCs validate caller, current region, active travel, ownership, status, expiry, choice, replay key and daily retention. Only a kept catch increments species inventory. Browser roles cannot access private session, catch, inventory, discovery or preference tables.
+
 ## Consumer preview boundary
 
 PX-1B uses a private current-assignment row per citizen and a bounded skill row per citizen and profession. Assignment creation locks the active contract and snapshots the profession and available advanced option. An assignment can resume until 15 minutes or UTC rollover, whichever comes first. Opening a different profession replaces the current drill. Completion locks the contract before the assignment and invokes the existing payroll transaction. Payroll and the unique citizen/day key arbitrate standard versus interactive settlement. Receipts and caller-scoped idempotency cover retries, including a second key on an already settled assignment. The server validates the work plan and derives skill advances. Browser roles receive execute access to the three public RPCs and zero table privileges. Preview uses independent local state and mirrors the decision rules for immediate feedback.

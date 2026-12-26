@@ -11,6 +11,7 @@ import type { Session } from "@supabase/supabase-js";
 import {
   Anvil,
   Banknote,
+  BookOpen,
   Bike,
   BusFront,
   BriefcaseBusiness,
@@ -21,6 +22,7 @@ import {
   Clock3,
   CalendarDays,
   Factory,
+  Fish,
   Flag,
   Gavel,
   Gem,
@@ -53,6 +55,7 @@ import { requireSupabase } from "./supabase";
 import { CitizenAvatar, avatarOptions } from "../CitizenAvatar";
 import { PaySlip, Workplace, type WorkReceipt } from "../Workplace";
 import { professions, type Profession } from "../domain/work";
+import { FishingGame, FishingJournal, FishingLocationSelector, type FishingState } from "../Fishing";
 import type { PreviewAspiration, PreviewAvatar, PreviewState } from "../domain/preview";
 import { centsToSC, scToCents } from "../domain/money";
 import type {
@@ -88,9 +91,10 @@ type Page =
   | "government"
   | "news"
   | "activities"
+  | "fishing"
   | "life"
   | "account";
-type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "goals" | "citizens" | "friends" | "community" | "discussions" | "explore" | "opportunities" | "travel" | "trade" | "events" | "work" | "hobbies" | "business";
+type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "fishing-journal" | "goals" | "citizens" | "friends" | "community" | "discussions" | "explore" | "opportunities" | "travel" | "trade" | "events" | "work" | "hobbies" | "fishing" | "business";
 const parseMultiplayerRoute = (): { page: Page; section?: ContextSection } => {
   const [area, section] = window.location.hash.replace(/^#\/?/, "").split("/") as [string, ContextSection | undefined];
   if (area === "life") return { page: "life", section: section ?? "home" };
@@ -98,6 +102,7 @@ const parseMultiplayerRoute = (): { page: Page; section?: ContextSection } => {
   if (area === "town") return { page: "world", section: section ?? "explore" };
   if (area === "activities") {
     if (section === "work") return { page: "employment", section };
+    if (section === "fishing") return { page: "fishing", section };
     if (section === "business") return { page: "businesses", section };
     return { page: "activities", section: section ?? "hobbies" };
   }
@@ -109,6 +114,7 @@ const pathFor = (page: Page, section?: ContextSection) => {
   if (page === "society") return `#/people/${section ?? "citizens"}`;
   if (page === "world" || page === "marketplace" || page === "government" || page === "news") return `#/town/${section ?? (page === "marketplace" ? "trade" : page === "government" ? "events" : "explore")}`;
   if (page === "employment") return "#/activities/work";
+  if (page === "fishing") return "#/activities/fishing";
   if (page === "businesses") return "#/activities/business";
   if (page === "activities") return `#/activities/${section ?? "hobbies"}`;
   if (page === "account") return "#/account";
@@ -197,6 +203,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
   const [wealthState, setWealthState] = useState<WealthState | null>(null);
   const [geography, setGeography] = useState<GeographyState | null>(null);
   const [logistics, setLogistics] = useState<LogisticsState | null>(null);
+  const [fishingState, setFishingState] = useState<FishingState | null>(null);
   const [serverClockOffset, setServerClockOffset] = useState(0);
   const [activitySince] = useState(
     () =>
@@ -232,6 +239,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       { data: wealthData, error: wealthError },
       { data: geographyData, error: geographyError },
       { data: logisticsData, error: logisticsError },
+      { data: fishingData, error: fishingError },
       { data: serverTimeData },
     ] = await Promise.all([
       client.rpc("get_player_state"),
@@ -243,6 +251,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       client.rpc("get_wealth_state"),
       client.rpc("get_geography_state"),
       client.rpc("get_logistics_state"),
+      client.rpc("get_fishing_state"),
       client.rpc("get_server_time"),
     ]);
     if (playerError) {
@@ -282,6 +291,9 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
     if (nextPlayer && !logisticsError) setLogistics(logisticsData as LogisticsState);
     if (nextPlayer && logisticsError)
       setNotice({ message: logisticsError.message, error: true });
+    if (nextPlayer && !fishingError) setFishingState(fishingData as FishingState);
+    if (nextPlayer && fishingError)
+      setNotice({ message: fishingError.message, error: true });
     if (nextPlayer && serverTimeData) setServerClockOffset(new Date(serverTimeData as string).getTime() - Date.now());
     setLoading(false);
   }, [activitySince, client, session]);
@@ -302,6 +314,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       setWealthState(null);
       setGeography(null);
       setLogistics(null);
+      setFishingState(null);
     });
     return () => data.subscription.unsubscribe();
   }, [client]);
@@ -322,6 +335,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
 
   const navigate = (nextPage: Page, nextSection?: ContextSection) => {
     setPage(nextPage === "activities" && nextSection === "work" ? "employment"
+      : nextPage === "activities" && nextSection === "fishing" ? "fishing"
       : nextPage === "activities" && nextSection === "business" ? "businesses" : nextPage);
     setSection(nextSection);
     const path = pathFor(nextPage, nextSection);
@@ -393,6 +407,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       wealthState,
       geography,
       logistics,
+      fishingState,
       serverClockOffset,
       busy,
       action,
@@ -403,9 +418,11 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
         return <Overview {...shared} navigate={navigate} refresh={refresh} />;
       case "activities":
         return <Activities {...shared} section={section ?? "hobbies"} navigate={navigate} />;
+      case "fishing":
+        return fishingState && lifeState ? <FishingPage {...shared} fishingState={fishingState} lifeState={lifeState} navigate={navigate} /> : <LoadingScreen message="Following the river…" />;
       case "life":
         return lifeState && vehicleState && wealthState ? (
-          <Life {...shared} lifeState={lifeState} vehicleState={vehicleState} wealthState={wealthState} section={section ?? "home"} navigate={navigate} />
+          <Life {...shared} lifeState={lifeState} vehicleState={vehicleState} wealthState={wealthState} fishingState={fishingState} section={section ?? "home"} navigate={navigate} />
         ) : (
           <LoadingScreen message="Opening your home…" />
         );
@@ -579,6 +596,7 @@ type PageProps = {
   wealthState?: WealthState | null;
   geography?: GeographyState | null;
   logistics?: LogisticsState | null;
+  fishingState?: FishingState | null;
   serverClockOffset?: number;
   busy: boolean;
   action: (
@@ -1265,6 +1283,13 @@ function Activities({
       icon: BriefcaseBusiness,
     },
     {
+      page: "fishing",
+      title: "Fishing",
+      detail: "Read the water, discover regional species and build a permanent field journal.",
+      action: "Go fishing",
+      icon: Fish,
+    },
+    {
       page: "businesses",
       title: "Businesses",
       detail: player.businesses.length
@@ -1295,7 +1320,7 @@ function Activities({
         title="Activities"
         detail="Earn money, build something, trade with other players or take part in town life."
       />
-      <ContextNav label="Activity sections" active={section} navigate={(next) => navigate("activities", next)} items={[{ id: "work", text: "Work" }, { id: "hobbies", text: "Hobbies" }, { id: "business", text: "Business" }]} />
+      <ContextNav label="Activity sections" active={section} navigate={(next) => navigate("activities", next)} items={[{ id: "work", text: "Work" }, { id: "hobbies", text: "Hobbies" }, { id: "fishing", text: "Fishing" }, { id: "business", text: "Business" }]} />
       <div className="activity-choice-grid">
         {activities.map(({ page, title, detail, action: actionLabel, icon: Icon }) => (
           <button key={page} className={`activity-choice activity-${page}`} onClick={() => navigate(page)}>
@@ -1310,17 +1335,30 @@ function Activities({
   );
 }
 
+function FishingPage({ player, lifeState, fishingState, busy, action, actionKey, navigate }: PageProps & { lifeState: LifeState; fishingState: FishingState; navigate: (page: Page, section?: ContextSection) => void }) {
+  const avatar: PreviewAvatar = { skin: lifeState.profile.skin_tone, hair: lifeState.profile.hairstyle, hairColour: lifeState.profile.hair_colour, facial: lifeState.profile.facial_appearance, outfit: lifeState.profile.outfit, accessory: lifeState.profile.accessory, background: lifeState.profile.background };
+  const messages: Record<string, string> = { begin_fishing: "Line cast.", hook_fish: "Fish hooked.", reel_fish: "The line responds.", settle_fishing: "Catch settled.", cancel_fishing: "Fishing session ended." };
+  const fishAction = (name: string, args: Record<string, unknown>) => action(name, { ...args, p_idempotency_key: actionKey() }, messages[name] ?? "Fishing updated.");
+  return <div className="page-stack fishing-page"><Header eyebrow="Leisure and discovery" title="Go fishing" detail="Choose a place in the water, watch for a bite and learn how each fish moves." aside={<button className="button button-ghost" onClick={() => navigate("life", "fishing-journal")}><BookOpen size={16} /> Open journal</button>} />
+    {fishingState.active_journey && <Panel><strong>You are currently travelling.</strong><p>Arrive in the region before starting a fishing session.</p></Panel>}
+    <FishingLocationSelector current={fishingState.current_region} persistent onSelect={(region) => { if (region !== fishingState.current_region) navigate("world", "travel"); }} />
+    <FishingGame avatar={avatar} name={lifeState.profile.display_name || player.citizen.username} state={fishingState} busy={busy} onAction={fishAction} />
+    <FishingJournal collection={fishingState.collection} />
+  </div>;
+}
+
 function Life({
   player,
   lifeState,
   vehicleState,
   wealthState,
+  fishingState,
   busy,
   action,
   actionKey,
   section,
   navigate,
-}: PageProps & { lifeState: LifeState; vehicleState: VehicleState; wealthState: WealthState; section: ContextSection; navigate: (page: Page, section?: ContextSection) => void }) {
+}: PageProps & { lifeState: LifeState; vehicleState: VehicleState; wealthState: WealthState; fishingState?: FishingState | null; section: ContextSection; navigate: (page: Page, section?: ContextSection) => void }) {
   const [displayName, setDisplayName] = useState(lifeState.profile.display_name);
   const [biography, setBiography] = useState(lifeState.profile.biography ?? "");
   const [avatar, setAvatar] = useState<PreviewAvatar>({
@@ -1392,7 +1430,9 @@ function Life({
         detail="Make your space feel like yours. Everything here persists in the shared world."
         aside={<span className="life-reputation"><ShieldCheck size={15} /> {lifeState.profile.reputation} reputation</span>}
       />
-      <ContextNav label="My Life sections" active={section} navigate={(next) => navigate("life", next)} items={[{ id: "home", text: "My Home" }, { id: "character", text: "Character & Style" }, { id: "garage", text: "Garage" }, { id: "properties", text: "Properties" }, { id: "collections", text: "Collections" }, { id: "goals", text: "Goals" }]} />
+      <ContextNav label="My Life sections" active={section} navigate={(next) => navigate("life", next)} items={[{ id: "home", text: "My Home" }, { id: "character", text: "Character & Style" }, { id: "garage", text: "Garage" }, { id: "properties", text: "Properties" }, { id: "collections", text: "Collections" }, { id: "fishing-journal", text: "Fishing Journal" }, { id: "goals", text: "Goals" }]} />
+
+      {fishingState && section === "fishing-journal" && <FishingJournal collection={fishingState.collection} showPublic={fishingState.show_collection_publicly} onTogglePublic={(visible) => void action("set_fishing_collection_visibility", { p_visible: visible, p_idempotency_key: actionKey() }, visible ? "Your fishing totals are now public." : "Your fishing journal is private.")} />}
 
       <section className="life-identity">
         <div className="life-character-preview"><CitizenAvatar avatar={avatar} name={displayName} /><span><small>CURRENT ASPIRATION</small><strong>{aspirationOptions.find((option) => option.id === aspiration)?.title}</strong></span></div>
