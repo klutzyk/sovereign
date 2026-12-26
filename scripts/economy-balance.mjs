@@ -51,6 +51,11 @@ const economy = {
     ironvale: ["stone", "iron", "manufacturing"],
     saltmere: ["logistics", "trade", "coastal homes"],
   },
+  commercialVehicles: {
+    deliveryVan: { capacity: 120, priceCents: 450_000, operatingCostCents: 1_200 },
+    lightTruck: { capacity: 400, priceCents: 1_100_000, operatingCostCents: 2_800 },
+    heavyTruck: { capacity: 1_000, priceCents: 2_600_000, operatingCostCents: 6_500 },
+  },
 };
 
 const netWage = (gross) => gross - Math.ceil((gross * economy.incomeTaxBps) / 10_000);
@@ -126,6 +131,22 @@ console.table(shipmentScenarios.map((item) => {
   const margin = item.units * (item.destinationPriceCents - item.inputValueCents) - freight;
   return { route: item.route, units: item.units, freightSC: (freight / 100).toFixed(2), assumedMarginSC: (margin / 100).toFixed(2), warning: "prices are assumptions, not system bids" };
 }));
+
+console.log("Player logistics viability (demand and chosen prices are assumptions, not guaranteed profit)");
+console.table([3, 12, 50].flatMap((population) => Object.entries(economy.commercialVehicles).map(([vehicle, values]) => {
+  const utilisation = population <= 3 ? 0.15 : population <= 12 ? 0.45 : 0.7;
+  const jobs = Math.max(1, Math.round(population * utilisation));
+  const averagePrice = values.operatingCostCents * 2.25;
+  const operatingProfit = jobs * (averagePrice - values.operatingCostCents);
+  return { population, vehicle, capacity: values.capacity, assumedJobsPerCycle: jobs, assumedRevenueSC: (jobs * averagePrice / 100).toFixed(2), assumedOperatingProfitSC: (operatingProfit / 100).toFixed(2), concentrationRisk: population <= 3 ? "high; system freight remains essential" : population <= 12 ? "moderate" : "lower if several carriers enter" };
+})));
+
+console.log("Bounded regional advantages");
+console.table([
+  { activity: "farm, fibre farm, timber, quarry, ironworks", advantage: "10% operating-cost rebate", ceiling: "10%" },
+  { activity: "forest furniture workshop", advantage: "5% operating-cost rebate", ceiling: "5%" },
+  { activity: "coastal carrier + improved route", advantage: "10% coastal plus 5% per route level", ceiling: "20%" },
+]);
 
 console.log("Deterministic regional identities and low-population fallbacks");
 console.table(Object.entries(economy.regionalSupply).map(([region, strengths]) => ({ region, strengths: strengths.join(", "), fallback: region === "saltmere" ? "system freight" : "public coach + existing founding services" })));

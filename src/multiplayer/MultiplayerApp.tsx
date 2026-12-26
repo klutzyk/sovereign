@@ -71,6 +71,7 @@ import type {
   WealthState,
   WorldBusiness,
   GeographyState,
+  LogisticsState,
   WorldState,
 } from "./types";
 
@@ -154,6 +155,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
   const [vehicleState, setVehicleState] = useState<VehicleState | null>(null);
   const [wealthState, setWealthState] = useState<WealthState | null>(null);
   const [geography, setGeography] = useState<GeographyState | null>(null);
+  const [logistics, setLogistics] = useState<LogisticsState | null>(null);
+  const [serverClockOffset, setServerClockOffset] = useState(0);
   const [activitySince] = useState(
     () =>
       window.localStorage.getItem("sovereign:last-seen") ??
@@ -185,6 +188,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       { data: vehicleData, error: vehicleError },
       { data: wealthData, error: wealthError },
       { data: geographyData, error: geographyError },
+      { data: logisticsData, error: logisticsError },
+      { data: serverTimeData },
     ] = await Promise.all([
       client.rpc("get_player_state"),
       client.rpc("get_world_state"),
@@ -194,6 +199,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       client.rpc("get_vehicle_state"),
       client.rpc("get_wealth_state"),
       client.rpc("get_geography_state"),
+      client.rpc("get_logistics_state"),
+      client.rpc("get_server_time"),
     ]);
     if (playerError) {
       setNotice({ message: playerError.message, error: true });
@@ -229,6 +236,10 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
     if (nextPlayer && !geographyError) setGeography(geographyData as GeographyState);
     if (nextPlayer && geographyError)
       setNotice({ message: geographyError.message, error: true });
+    if (nextPlayer && !logisticsError) setLogistics(logisticsData as LogisticsState);
+    if (nextPlayer && logisticsError)
+      setNotice({ message: logisticsError.message, error: true });
+    if (nextPlayer && serverTimeData) setServerClockOffset(new Date(serverTimeData as string).getTime() - Date.now());
     setLoading(false);
   }, [activitySince, client, session]);
 
@@ -247,6 +258,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       setVehicleState(null);
       setWealthState(null);
       setGeography(null);
+      setLogistics(null);
     });
     return () => data.subscription.unsubscribe();
   }, [client]);
@@ -308,6 +320,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       vehicleState,
       wealthState,
       geography,
+      logistics,
+      serverClockOffset,
       busy,
       action,
       actionKey,
@@ -347,7 +361,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       case "government":
         return <Government {...shared} />;
       case "world":
-        return geography ? <World {...shared} geography={geography} /> : <LoadingScreen message="Charting Aster's regionsâ€¦" />;
+        return geography ? <World {...shared} geography={geography} logistics={logistics} /> : <LoadingScreen message="Charting Aster's regionsâ€¦" />;
       case "news":
         return <News world={world} />;
       case "account":
@@ -490,6 +504,8 @@ type PageProps = {
   vehicleState?: VehicleState | null;
   wealthState?: WealthState | null;
   geography?: GeographyState | null;
+  logistics?: LogisticsState | null;
+  serverClockOffset?: number;
   busy: boolean;
   action: (
     name: string,
@@ -1924,6 +1940,7 @@ function Businesses({ player, world, lifeState, wealthState, busy, action, actio
               <option value="furniture_maker">Furniture workshop</option>
               <option value="clothier">Clothing studio</option>
               <option value="decorator">Home decoration studio</option>
+              <option value="logistics">Logistics company</option>
             </select>
           </label>
           <button className="button button-gold" disabled={busy}>
@@ -3491,24 +3508,29 @@ function ProposalCard({
   );
 }
 
-function World({ player, busy, action, actionKey, geography, vehicleState }: PageProps & { geography: GeographyState }) {
+function World({ player, busy, action, actionKey, geography, vehicleState, logistics, serverClockOffset = 0 }: PageProps & { geography: GeographyState; logistics?: LogisticsState | null }) {
   const current = geography.regions.find((region) => region.id === geography.location.current_region_id) ?? geography.regions[0];
   const residence = geography.regions.find((region) => region.id === geography.location.residence_region_id);
   const [selectedId, setSelectedId] = useState(current?.id ?? 0);
-  const [clock, setClock] = useState(() => Date.now());
+  const [clock, setClock] = useState(() => Date.now() + serverClockOffset);
   const [sourceInventoryId, setSourceInventoryId] = useState(geography.logistics_inventories[0]?.id ?? 0);
   useEffect(() => {
-    if (!geography.active_journey) return;
-    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    setClock(Date.now() + serverClockOffset);
+    const timer = window.setInterval(() => setClock(Date.now() + serverClockOffset), 1000);
     return () => window.clearInterval(timer);
-  }, [geography.active_journey]);
+  }, [serverClockOffset]);
   const region = geography.regions.find((item) => item.id === selectedId) ?? current;
   const regionName = (id: number) => geography.regions.find((item) => item.id === id)?.name ?? "Unknown region";
   const connection = current && region ? geography.connections.find((item) =>
     (item.origin_region_id === current.id && item.destination_region_id === region.id) ||
     (item.destination_region_id === current.id && item.origin_region_id === region.id)) : undefined;
-  const sourceInventory = geography.logistics_inventories.find((item) => item.id === sourceInventoryId);
-  const destinations = sourceInventory ? geography.logistics_inventories.filter((item) => item.id !== sourceInventory.id && item.resource_id === sourceInventory.resource_id && item.region_id !== sourceInventory.region_id) : [];
+  const availableInventories = geography.logistics_inventories.filter((item) => item.quantity > 0);
+  const sourceInventory = availableInventories.find((item) => item.id === sourceInventoryId) ?? availableInventories[0];
+  const destinations = sourceInventory ? geography.logistics_inventories.filter((item) =>
+    item.id !== sourceInventory.id && item.resource_id === sourceInventory.resource_id && item.region_id !== sourceInventory.region_id &&
+    geography.connections.some((route) =>
+      (route.origin_region_id === sourceInventory.region_id && route.destination_region_id === item.region_id) ||
+      (route.destination_region_id === sourceInventory.region_id && route.origin_region_id === item.region_id))) : [];
   const hasBicycle = vehicleState?.vehicles.some((vehicle) => vehicle.is_active && vehicle.category === "bicycle");
   const activeMotorVehicle = vehicleState?.vehicles.find((vehicle) => vehicle.is_active && vehicle.category !== "bicycle");
   const journeySeconds = geography.active_journey ? Math.max(0, Math.ceil((new Date(geography.active_journey.arrives_at).getTime() - clock) / 1000)) : 0;
@@ -3538,7 +3560,7 @@ function World({ player, busy, action, actionKey, geography, vehicleState }: Pag
       <div className="living-world-layout">
         <Panel className="illustrated-region-map">
           <div className="map-sky"><i /><i /><i /></div>
-          <svg viewBox="0 0 100 100" role="img" aria-label="Map of Aster's five connected regions">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Map of Aster's five connected regions">
             <path className="map-river" d="M8 82 C28 70 33 47 52 48 C70 48 70 78 96 88" />
             {geography.connections.map((route) => {
               const from = geography.regions.find((item) => item.id === route.origin_region_id);
@@ -3566,7 +3588,7 @@ function World({ player, busy, action, actionKey, geography, vehicleState }: Pag
             <dl className="opportunity-counts"><div><dt>Open jobs</dt><dd>{region.job_count}</dd></div><div><dt>Businesses</dt><dd>{region.business_count}</dd></div><div><dt>Homes</dt><dd>{region.property_count}</dd></div><div><dt>Market lots</dt><dd>{region.market_count}</dd></div></dl>
             {region.id === current?.id ? <div className="location-stamp"><MapPin /> You are here now</div> : connection ? <div className="travel-choices">
               <span className="eyebrow">TRAVEL VIA {connection.route_name} · {connection.distance_km} KM</span>
-              <button disabled={busy || !!geography.active_journey} onClick={() => void action("begin_travel", { p_destination_region_id: region.id, p_method: "public_coach", p_idempotency_key: actionKey() }, `Coach departed for ${region.name}.`)}><BusFront /><span><strong>Public coach</strong><small>{Math.max(2, connection.public_minutes - connection.improvement_level)} min · {money(Math.max(200, connection.public_cost_cents - connection.improvement_level * 100))}</small></span></button>
+              <button disabled={busy || !!geography.active_journey || player.account.balance_cents < Math.max(200, connection.public_cost_cents - connection.improvement_level * 100)} onClick={() => void action("begin_travel", { p_destination_region_id: region.id, p_method: "public_coach", p_idempotency_key: actionKey() }, `Coach departed for ${region.name}.`)}><BusFront /><span><strong>Public coach</strong><small>{Math.max(2, connection.public_minutes - connection.improvement_level)} min · {money(Math.max(200, connection.public_cost_cents - connection.improvement_level * 100))}</small></span></button>
               <button disabled={busy || !hasBicycle || !!geography.active_journey} onClick={() => void action("begin_travel", { p_destination_region_id: region.id, p_method: "bicycle", p_idempotency_key: actionKey() }, `Cycling to ${region.name}.`)}><Bike /><span><strong>Active bicycle</strong><small>{hasBicycle ? `${connection.cycle_minutes} min · free` : "Select a bicycle in My Life"}</small></span></button>
               <button disabled={busy || !activeMotorVehicle || !!geography.active_journey} onClick={() => void action("begin_travel", { p_destination_region_id: region.id, p_method: "personal_vehicle", p_idempotency_key: actionKey() }, `Driving to ${region.name}.`)}><CarFront /><span><strong>{activeMotorVehicle?.name ?? "Personal vehicle"}</strong><small>{activeMotorVehicle ? `${connection.vehicle_minutes} min · ${money(connection.vehicle_cost_cents)}` : "Select an eligible vehicle in My Life"}</small></span></button>
             </div>
@@ -3588,8 +3610,8 @@ function World({ player, busy, action, actionKey, geography, vehicleState }: Pag
       <div className="world-systems-grid">
         <Panel className="logistics-board"><div className="section-heading"><div><span className="eyebrow">REGIONAL LOGISTICS</span><h2>Move your goods</h2><p>Stock leaves saleable inventory while it is in transit.</p></div><Package /></div>
           <form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("create_shipment", { p_source_inventory_id: Number(data.get("source")), p_destination_inventory_id: Number(data.get("destination")), p_quantity: Number(data.get("quantity")), p_method: String(data.get("method")), p_idempotency_key: actionKey() }, "Shipment is in transit."); }}>
-            <label>From<select name="source" value={sourceInventoryId} onChange={(event) => setSourceInventoryId(Number(event.target.value))}>{geography.logistics_inventories.filter((item) => item.quantity > 0).map((item) => <option key={item.id} value={item.id}>{item.label} · {regionName(item.region_id)} · {item.resource_name} ({item.quantity})</option>)}</select></label>
-            <label>To<select name="destination" required>{destinations.map((item) => <option key={item.id} value={item.id}>{item.label} · {regionName(item.region_id)}</option>)}</select></label>
+            <label>From<select name="source" value={sourceInventory?.id ?? ""} onChange={(event) => setSourceInventoryId(Number(event.target.value))}>{availableInventories.map((item) => <option key={item.id} value={item.id}>{item.label} · {regionName(item.region_id)} · {item.resource_name} ({item.quantity})</option>)}</select></label>
+            <label>To<select name="destination" required disabled={!destinations.length}>{!destinations.length && <option value="">No connected inventory</option>}{destinations.map((item) => <option key={item.id} value={item.id}>{item.label} · {regionName(item.region_id)}</option>)}</select></label>
             <label>Units<input name="quantity" type="number" min="1" max={sourceInventory?.quantity ?? 1} defaultValue="1" required /></label>
             <label>Transport<select name="method"><option value="system_freight">System freight · up to 500</option><option value="personal_vehicle" disabled={!activeMotorVehicle}>Active vehicle · category capacity</option></select></label>
             <button className="button button-gold" disabled={busy || !destinations.length}>Create shipment</button>
@@ -3597,6 +3619,25 @@ function World({ player, busy, action, actionKey, geography, vehicleState }: Pag
           {!!geography.shipments.length && <div className="shipment-timeline">{geography.shipments.slice(0, 6).map((shipment) => <article key={shipment.id}><i className={shipment.status} /><span><strong>{shipment.quantity} {shipment.resource_name}</strong><small>{regionName(shipment.origin_region_id)} → {regionName(shipment.destination_region_id)} · {titleCase(shipment.status)}</small></span><b>{money(shipment.delivery_cost_cents)}</b></article>)}</div>}
           {geography.shipments.some((shipment) => shipment.status === "in_transit" && new Date(shipment.arrives_at).getTime() <= clock) && <button className="button button-ghost" disabled={busy} onClick={() => void action("finish_shipments", { p_idempotency_key: actionKey() }, "Due shipments delivered.")}>Process due deliveries</button>}
         </Panel>
+        {logistics && <Panel className="logistics-market"><div className="section-heading"><div><span className="eyebrow">PLAYER CARRIERS</span><h2>Delivery contracts</h2><p>Goods and payment are reserved until a real carrier completes delivery.</p></div><Ship /></div>
+          {logistics.services.length ? <form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("request_delivery_contract", { p_service_id: Number(data.get("service")), p_source_inventory_id: Number(data.get("source")), p_destination_inventory_id: Number(data.get("destination")), p_quantity: Number(data.get("quantity")), p_idempotency_key: actionKey() }, "Delivery request funded in escrow."); }}>
+            <label>Carrier<select name="service">{logistics.services.map((service) => <option key={service.id} value={service.id}>{service.business_name} · up to {service.max_capacity} units</option>)}</select></label>
+            <label>From<select name="source" value={sourceInventory?.id ?? ""} onChange={(event) => setSourceInventoryId(Number(event.target.value))}>{availableInventories.map((item) => <option key={item.id} value={item.id}>{item.label} · {regionName(item.region_id)} · {item.resource_name}</option>)}</select></label>
+            <label>To<select name="destination" required disabled={!destinations.length}>{!destinations.length && <option value="">No connected inventory</option>}{destinations.map((item) => <option key={item.id} value={item.id}>{item.label} · {regionName(item.region_id)}</option>)}</select></label>
+            <label>Units<input name="quantity" type="number" min="1" max={sourceInventory?.quantity ?? 1} defaultValue="1" required /></label>
+            <button className="button button-gold" disabled={busy || !destinations.length}>Request player delivery</button>
+          </form> : <Empty text="No player logistics company is advertising a suitable service. System freight remains available." />}
+          {logistics.owned_businesses.map((business) => <article className="carrier-card" key={business.id}><div><span className="eyebrow">YOUR LOGISTICS COMPANY</span><h3>{business.name}</h3><p>{business.vehicles.length ? `${business.vehicles.length} commercial vehicle${business.vehicles.length === 1 ? "" : "s"}` : "No commercial vehicle yet"} · {money(business.account_balance_cents)} operating cash</p></div>
+            {logistics.capital_contributions_enabled && <form className="world-form" onSubmit={(event) => {
+              event.preventDefault();
+              const amount = Number(new FormData(event.currentTarget).get("capital"));
+              void action("capitalize_business", { p_business_id: business.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, "Owner capital contributed to the business.");
+            }}><label>Capital contribution (cents)<input name="capital" type="number" min="100" max={player.account.balance_cents} step="100" required /></label><button className="button button-ghost" disabled={busy || player.account.balance_cents < 100}>Fund business</button></form>}
+            {!business.vehicles.length && <div className="commercial-catalog">{logistics.catalog.map((vehicle) => <button key={vehicle.id} className="button button-ghost" disabled={busy || business.account_balance_cents < vehicle.purchase_price_cents} onClick={() => void action("purchase_commercial_vehicle", { p_business_id: business.id, p_catalog_id: vehicle.id, p_idempotency_key: actionKey() }, `${vehicle.name} added to ${business.name}.`)}><strong>{vehicle.name}</strong><small>{vehicle.capacity_units} units · {money(vehicle.purchase_price_cents)}</small></button>)}</div>}
+            {!!business.vehicles.length && <form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("configure_logistics_service", { p_business_id: business.id, p_base_price_cents: Number(data.get("base")), p_per_km_cents: Number(data.get("km")), p_per_unit_cents: Number(data.get("unit")), p_advertised: true, p_idempotency_key: actionKey() }, "Carrier prices published."); }}><label>Base cents<input name="base" type="number" min="100" defaultValue={business.service?.base_price_cents ?? 3000} /></label><label>Per km<input name="km" type="number" min="0" defaultValue={business.service?.per_km_cents ?? 100} /></label><label>Per unit<input name="unit" type="number" min="0" defaultValue={business.service?.per_unit_cents ?? 40} /></label><button className="button button-ghost" disabled={busy}>Advertise service</button></form>}
+          </article>)}
+          {!!logistics.contracts.length && <div className="shipment-timeline">{logistics.contracts.map((contract) => { const provider = logistics.owned_businesses.some((business) => business.id === contract.logistics_business_id); const requester = contract.requester_citizen_id === player.citizen.id; const due = !!contract.arrives_at && new Date(contract.arrives_at).getTime() <= clock; return <article key={contract.id}><i className={contract.status} /><span><strong>{contract.quantity} {contract.resource_name} · {contract.provider_name}</strong><small>{regionName(contract.origin_region_id)} → {regionName(contract.destination_region_id)} · {titleCase(contract.status)} · capacity {contract.cargo_capacity}</small></span><b>{money(contract.delivery_price_cents)}</b>{provider && contract.status === "requested" && <button className="button button-ghost" disabled={busy} onClick={() => void action("accept_delivery_contract", { p_contract_id: contract.id, p_idempotency_key: actionKey() }, "Delivery accepted and in transit.")}>Accept</button>}{requester && contract.status === "requested" && <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_delivery_contract", { p_contract_id: contract.id, p_idempotency_key: actionKey() }, "Delivery request cancelled and escrow refunded.")}>Cancel</button>}{due && contract.status === "in_transit" && <button className="button button-gold" disabled={busy} onClick={() => void action("complete_delivery_contract", { p_contract_id: contract.id, p_idempotency_key: actionKey() }, "Delivery completed and escrow settled.")}>Complete</button>}</article>; })}</div>}
+        </Panel>}
         <Panel className="community-board"><div className="section-heading"><div><span className="eyebrow">COMMUNITY NOTICEBOARD</span><h2>{region?.name} events</h2><p>Attendance comes only from real citizens.</p></div><CalendarDays /></div>
           {localEvents.length ? <div className="event-posters">{localEvents.map((event) => <article key={event.id}><span>{titleCase(event.event_type)}</span><h3>{event.title}</h3><p>{event.description}</p><small>{dateTime(event.starts_at)} · {event.attendance_count} attending</small>{!event.attending && <button className="button button-ghost" disabled={busy || current?.id !== event.region_id} onClick={() => void action("attend_community_event", { p_event_id: event.id, p_idempotency_key: actionKey() }, `You are attending ${event.title}.`)}>{current?.id === event.region_id ? "Attend" : "Travel here to attend"}</button>}</article>)}</div> : <Empty text="No citizen-organised events are scheduled here." />}
           <details className="event-creator"><summary>Host a local event</summary><form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("create_community_event", { p_region_id: region?.id, p_event_type: String(data.get("type")), p_title: String(data.get("title")), p_description: String(data.get("description")), p_starts_at: new Date(String(data.get("starts"))).toISOString(), p_ends_at: new Date(String(data.get("ends"))).toISOString(), p_idempotency_key: actionKey() }, "Your event is on the regional noticeboard."); }}><label>Event type<select name="type"><option value="local_market">Local market</option><option value="art_exhibition">Art exhibition</option><option value="vehicle_showcase">Vehicle showcase</option><option value="home_exhibition">Home exhibition</option><option value="business_fair">Business fair</option><option value="community_festival">Community festival</option></select></label><label>Title<input name="title" minLength={4} maxLength={80} required /></label><label>Poster text<textarea name="description" minLength={12} maxLength={400} required /></label><label>Starts (your local time)<input name="starts" type="datetime-local" required /></label><label>Ends<input name="ends" type="datetime-local" required /></label><button className="button button-gold" disabled={busy}>Publish event</button></form></details>

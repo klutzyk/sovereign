@@ -42,7 +42,9 @@ assert(property && starter, 'seller property portfolio is incomplete')
 
 const existingAgreement = seller.wealth.rental_agreements.find((agreement) => agreement.status !== 'ended')
 if (existingAgreement) {
-  const { error } = await seller.supabase.rpc('end_rental_agreement', { p_agreement_id: existingAgreement.id, p_idempotency_key: actionKey() })
+  const agreementTenant = players.find((player) => player.state.citizen.id === existingAgreement.tenant_citizen_id)
+  assert(agreementTenant, 'active QA rental tenant is not one of the dedicated players')
+  const { error } = await agreementTenant.supabase.rpc('end_rental_agreement', { p_agreement_id: existingAgreement.id, p_idempotency_key: actionKey() })
   assert(!error, `could not clear prior QA rental agreement: ${error?.message}`)
 }
 const primaryChange = await seller.supabase.rpc('set_primary_residence', { p_residence_type: 'owned', p_residence_id: starter.id, p_idempotency_key: actionKey() })
@@ -54,6 +56,13 @@ assert(!listingError && listing, `property listing failed: ${listingError?.messa
 
 const buyers = players.filter((player) => player !== seller && !player.life.homes.some((home) => home.home_catalog_id === property.home_catalog_id))
 assert(buyers.length === 2, 'two eligible concurrent property buyers are required')
+const fundedBuyers = buyers.filter((buyer) => buyer.state.account.balance_cents >= 10_000)
+if (fundedBuyers.length < 2) {
+  await seller.supabase.rpc('cancel_property_listing', { p_listing_id: listing.listing_id, p_idempotency_key: actionKey() })
+  console.log(`↷ UNAVAILABLE: two property buyers need 10,000 cents; balances are ${buyers.map((buyer) => buyer.state.account.balance_cents).join(' and ')} cents`)
+  console.log('Milestone 7 result: prerequisite unavailable; suite is INCOMPLETE and no balance was fabricated.')
+  process.exit(2)
+}
 const purchaseKeys = buyers.map(() => actionKey())
 const purchases = await Promise.all(buyers.map((buyer, index) => buyer.supabase.rpc('buy_property_listing', { p_listing_id: listing.listing_id, p_idempotency_key: purchaseKeys[index] })))
 assert(purchases.filter(({ error }) => !error).length === 1, `exactly one concurrent property purchase must settle: ${purchases.map(({ error }) => error?.message ?? 'settled').join(' | ')}`)
@@ -115,8 +124,11 @@ assert(!achievements.error && achievements.data.some(({ achievement_code }) => a
 console.log('✓ limited luxury purchases, public showcase, and ownership-derived collection achievement passed')
 
 const entrepreneur = players.find((player) => player.state.businesses.some((business) => business.account.balance_cents >= 250_000 && (player.wealth.businesses.find((entry) => entry.id === business.id)?.production_level ?? 0) === 0))
-assert(entrepreneur, 'no QA business can fund a first production expansion')
-const business = entrepreneur.state.businesses.find((entry) => entry.account.balance_cents >= 250_000)
+if (!entrepreneur) {
+  console.log('↷ UNAVAILABLE: no QA business can fund a first production expansion')
+  process.exit(2)
+}
+const business = entrepreneur.state.businesses.find((entry) => entry.account.balance_cents >= 250_000 && (entrepreneur.wealth.businesses.find((item) => item.id === entry.id)?.production_level ?? 0) === 0)
 const identity = await entrepreneur.supabase.rpc('configure_business_identity', { p_business_id: business.id, p_brand_name: 'Aster Provenance', p_description: 'A practical local maker investing in durable capacity.', p_emblem: 'oak', p_colour: '#2f7668', p_specialisation: 'Small-batch essentials', p_idempotency_key: actionKey() })
 assert(!identity.error, `business identity failed: ${identity.error?.message}`)
 const expansion = await entrepreneur.supabase.rpc('expand_business', { p_business_id: business.id, p_expansion_type: 'production', p_idempotency_key: actionKey() })

@@ -9,9 +9,10 @@ import {
 import { localSimulation } from './adapters/localSimulation'
 import {
   advanceSimulation, applyForJob, buyPlot, buyResource, DomainError, sellBusinessStock,
-  sellResource, startBusiness, voteForCandidate, voteForPolicy, workShift,
+  sellResource, startBusiness, travelDemoCoach, voteForCandidate, voteForPolicy, workShift,
 } from './domain/simulation'
-import type { ActionResult, BusinessType, GameState, LandPlot, ResourceKey } from './domain/types'
+import { demoCoachFare, demoRegions } from './domain/data'
+import type { ActionResult, BusinessType, DemoRegionCode, GameState, LandPlot, ResourceKey } from './domain/types'
 
 type Page = 'overview' | 'world' | 'employment' | 'businesses' | 'marketplace' | 'government' | 'news' | 'profile'
 
@@ -225,8 +226,17 @@ function Bar({ label, value, text, warn }: { label: string; value: number; text:
 function World({ game, act }: PageProps) {
   const [selectedId, setSelectedId] = useState('plot-11')
   const selected = game.plots.find((item) => item.id === selectedId) ?? game.plots[0]!
+  const region = game.demoCurrentRegion ?? 'aster_crown'
   return <div className="page-stack">
     <PageHeader eyebrow="THE REPUBLIC" title="World of Aster" detail="Twenty surveyed territories form the heartland of the founding nation." aside={<div className="seed-chip"><span>WORLD SEED</span><strong>ASTER-{game.seed}</strong></div>} />
+    <Panel className="demo-regions">
+      <SectionTitle eyebrow="SIMULATED REGIONAL DISCOVERY" title={`Visiting ${demoRegions[region].name}`} />
+      <p>Take an instant simulated coach journey between the capital and its four neighbours. Fares go to the local demo treasury. Your home stays in Crown Ward.</p>
+      <div className="demo-region-grid">{(Object.entries(demoRegions) as [DemoRegionCode, typeof demoRegions[DemoRegionCode]][]).map(([code, details]) => {
+        const fare = demoCoachFare(region, code)
+        return <article key={code}><h3>{details.name}</h3><p>{details.identity}</p><Button variant="ghost" disabled={fare === null || game.player.balanceCents < fare} onClick={() => act(() => travelDemoCoach(game, code))}>{region === code ? 'Current location' : fare === null ? 'Via Aster Crown' : `Coach · ${money(fare)}`}</Button></article>
+      })}</div>
+    </Panel>
     <div className="world-layout">
       <Panel className="map-panel">
         <div className="map-toolbar"><div className="map-legend">{(['farmland', 'forest', 'residential', 'industrial', 'mountain', 'wildland'] as const).map((terrain) => <span key={terrain}><i className={`legend-${terrain}`} />{terrainLabel[terrain]}</span>)}</div><small><Map size={14} /> Select a territory</small></div>

@@ -1,5 +1,5 @@
-import { emptyInventory, getBusinessDefaults } from './data'
-import type { ActionResult, Business, BusinessType, GameState, ResourceKey, Transaction } from './types'
+import { demoCoachFare, demoRegions, emptyInventory, getBusinessDefaults } from './data'
+import type { ActionResult, Business, BusinessType, DemoRegionCode, GameState, ResourceKey, Transaction } from './types'
 
 export class DomainError extends Error {}
 
@@ -12,6 +12,19 @@ const addTransaction = (state: GameState, label: string, category: Transaction['
     balanceAfterCents: state.player.balanceCents,
   })
   state.transactions = state.transactions.slice(0, 30)
+}
+
+export function travelDemoCoach(input: GameState, destination: DemoRegionCode): ActionResult {
+  const origin = input.demoCurrentRegion ?? 'aster_crown'
+  const fare = demoCoachFare(origin, destination)
+  if (fare === null) throw new DomainError('Choose a directly connected region.')
+  if (input.player.balanceCents < fare) throw new DomainError('Insufficient funds for this coach fare.')
+  const state = copy(input)
+  state.player.balanceCents -= fare
+  state.treasuryCents += fare
+  state.demoCurrentRegion = destination
+  addTransaction(state, `Simulated coach to ${demoRegions[destination].name}`, 'travel', -fare)
+  return { state, message: `Arrived in ${demoRegions[destination].name} (simulated coach).` }
 }
 
 const addNews = (state: GameState, headline: string, body: string, category: 'Economy' | 'Government' | 'Society' | 'World' = 'Economy') => {

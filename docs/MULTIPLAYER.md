@@ -76,3 +76,9 @@ The `sovereign-simulation-catchup` Cron job runs every ten minutes and `sovereig
 Before applying, confirm the linked project URL is exactly `https://nlnazhnuqsyigmqisrco.supabase.co`. After applying, run all invariant SQL and credentialed Milestone 8 scenarios before relying on the new Town view. The new `get_geography_state` definer warning is intentional for the same reasons as the other reviewed aggregate read RPCs; private arrival processors must never receive browser execute grants.
 
 The migration adds minute-level `sovereign-travel-arrivals` and `sovereign-shipment-arrivals` Cron jobs. Both private processors are replay-safe and inaccessible to browser roles.
+
+## Repeatable QA reporting
+
+`npm run test:milestone8` completes legitimately due travel and shipments through authenticated RPCs, uses run-specific action identifiers, verifies duplicate delivery processing is inert, and reports passed, failed and unavailable coverage separately. `npm run test:logistics` validates three-account access control and checks the forestry/carrier/furniture prerequisites. Unavailable coverage exits with code 2 and must not be described as verified.
+
+The reusable A/B/C identities still inhabit the shared founding world. Their balances, finite catalogue ownership, production cooldowns and elections are explicit prerequisites; no browser reset, privileged fixture RPC or money mint exists. A dedicated QA world remains preferable but requires changing the current one-citizen-per-auth-user identity model or provisioning more confirmed accounts. Fixture setup is never granted to `authenticated`.

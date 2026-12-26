@@ -12,6 +12,7 @@
     "test:multiplayer": "node scripts/multiplayer-smoke.mjs",
     "test:milestone7": "node scripts/milestone7-smoke.mjs",
     "test:milestone8": "node scripts/milestone8-smoke.mjs",
+    "test:logistics": "node scripts/logistics-smoke.mjs",
     "test:watch": "vitest",
     "preview": "vite preview"
   },

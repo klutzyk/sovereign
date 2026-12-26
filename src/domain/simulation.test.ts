@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState } from './data'
-import { advanceSimulation, buyResource, DomainError, sellResource, startBusiness, totalCurrency, workShift } from './simulation'
+import { advanceSimulation, buyResource, DomainError, sellResource, startBusiness, totalCurrency, travelDemoCoach, workShift } from './simulation'
 
 describe('Sovereign economy', () => {
+  it('conserves demo coach fares and preserves residence on a regional visit', () => {
+    const initial = createInitialState()
+    const next = travelDemoCoach(initial, 'greenweald').state
+    expect(next.demoCurrentRegion).toBe('greenweald')
+    expect(next.player.district).toBe(initial.player.district)
+    expect(next.player.balanceCents).toBe(initial.player.balanceCents - 900)
+    expect(next.treasuryCents).toBe(initial.treasuryCents + 900)
+    expect(totalCurrency(next)).toBe(totalCurrency(initial))
+    expect(() => travelDemoCoach(next, 'ironvale')).toThrow(DomainError)
+    expect(travelDemoCoach(next, 'aster_crown').state.demoCurrentRegion).toBe('aster_crown')
+  })
   it('conserves currency when buying and selling resources', () => {
     const initial = createInitialState()
     const supply = totalCurrency(initial)

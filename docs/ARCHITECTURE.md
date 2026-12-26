@@ -72,3 +72,11 @@ Five deterministic `regions` and undirected `region_connections` locate plots, b
 `get_geography_state` is a narrow authenticated definer projection. It exposes the caller's current location, residence, journeys, shipments and eligible inventories plus public regional opportunities, events and project totals. It never exposes another citizen's current location or travel history. Its definer rights, empty search path, fixed projection and authenticated-only grant are intentional; all underlying geography tables keep RLS enabled and no browser table grants.
 
 Travel and shipment arrival processors run every minute. They select only due rows, lock with `FOR UPDATE SKIP LOCKED`, change a one-way status exactly once and move canonical location/inventory state in the same transaction. The public finish RPCs invoke the same private processors for a responsive arrival button. Unique active-journey and action-idempotency constraints prevent incompatible concurrent travel or replayed dispatch.
+
+Delivery contracts are authoritative aggregates. Browser roles have no direct table grants; `get_logistics_state` provides a caller-scoped projection. Request RPCs validate ownership, route, capacity and funds, lock inventory/accounts in stable ID order, and create a dedicated nation-scoped escrow account. Completion, cancellation and UTC expiry are one-way, idempotent, ledger-balanced transitions. Private release and regional-rebate helpers are not executable by browser roles.
+
+Marketplace wrappers retain the established settlement functions in the private schema and add first-execution location checks. Completed idempotent replays remain available after travel.
+
+## Consumer preview boundary
+
+`PreviewApp` is a bounded local experience. Its state is stored under a versioned browser key, and all economic transitions live in the pure `src/domain/preview.ts` reducer with integer-cent tests. It does not call multiplayer RPCs or reuse authoritative account identifiers. `SovereignRoot` owns the explicit preview, persistent multiplayer and development-sandbox boundary. The five consumer destinations share language with multiplayer, but no preview money, employment, possession or furnishing record is transferable.

@@ -1,4 +1,17 @@
-import type { Business, BusinessType, GameState, Inventory, LandPlot, ResourceKey, Terrain } from './types'
+import type { Business, BusinessType, DemoRegionCode, GameState, Inventory, LandPlot, ResourceKey, Terrain } from './types'
+
+export const demoRegions: Record<DemoRegionCode, { name: string; identity: string; fareCents: number }> = {
+  aster_crown: { name: 'Aster Crown', identity: 'Civic services and national trade', fareCents: 0 },
+  willowmere: { name: 'Willowmere', identity: 'Farmland and agricultural supply', fareCents: 800 },
+  greenweald: { name: 'Greenweald', identity: 'Forestry and furniture', fareCents: 900 },
+  ironvale: { name: 'Ironvale', identity: 'Quarrying and industry', fareCents: 1000 },
+  saltmere: { name: 'Saltmere Coast', identity: 'Harbour trade and freight', fareCents: 1100 },
+}
+
+export function demoCoachFare(origin: DemoRegionCode, destination: DemoRegionCode): number | null {
+  if (origin === destination || (origin !== 'aster_crown' && destination !== 'aster_crown')) return null
+  return demoRegions[origin === 'aster_crown' ? destination : origin].fareCents
+}
 
 export const emptyInventory = (): Inventory => ({ food: 0, wood: 0, stone: 0, iron: 0 })
 
@@ -69,6 +82,7 @@ export function createInitialState(): GameState {
   ]
 
   return {
+    demoCurrentRegion: 'aster_crown',
     seed: 14827,
     currentTime: now,
     elapsedHours: 0,

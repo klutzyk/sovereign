@@ -1,4 +1,5 @@
 export type ResourceKey = 'food' | 'wood' | 'stone' | 'iron'
+export type DemoRegionCode = 'aster_crown' | 'willowmere' | 'greenweald' | 'ironvale' | 'saltmere'
 export type Inventory = Record<ResourceKey, number>
 
 export interface Citizen {
@@ -51,7 +52,7 @@ export interface Transaction {
   id: string
   at: string
   label: string
-  category: 'market' | 'wage' | 'tax' | 'business' | 'property'
+  category: 'market' | 'wage' | 'tax' | 'business' | 'property' | 'travel'
   amountCents: number
   balanceAfterCents: number
 }
@@ -102,6 +103,7 @@ export interface LandPlot {
 }
 
 export interface GameState {
+  demoCurrentRegion?: DemoRegionCode
   seed: number
   currentTime: string
   elapsedHours: number

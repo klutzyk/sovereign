@@ -16,6 +16,8 @@ if (!url || !key) throw new Error('VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHAB
 
 const client = () => createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 const assert = (condition, message) => { if (!condition) throw new Error(message) }
+let unavailableScenarios = 0
+const unavailable = (message) => { unavailableScenarios += 1; console.log(`↷ UNAVAILABLE: ${message}`) }
 const expectError = async (promise, label) => {
   const { error } = await promise
   assert(error, `${label} unexpectedly succeeded`)
@@ -56,7 +58,7 @@ for (const credential of credentials) {
   assert(!playerError && playerState, `player ${credential.name} has no citizen state`)
   assert(!worldError && worldState, `player ${credential.name} has no world state`)
   assert(!contextError && personalContext?.programs, `player ${credential.name} has no personal activity context: ${contextError?.message}`)
-  assert(!lifeError && lifeState?.homes?.some(({ code }) => code === 'starter_apartment') && lifeState.homes.some(({ is_primary }) => is_primary), `player ${credential.name} has no starter or primary home: ${lifeError?.message}`)
+  assert(!lifeError && lifeState?.homes?.some(({ code }) => code === 'starter_apartment'), `player ${credential.name} has no permanent starter home: ${lifeError?.message}`)
   assert(!vehicleError && vehicleState?.catalog?.length === 7, `player ${credential.name} has no founding vehicle catalogue: ${vehicleError?.message}`)
   assert(Number.isSafeInteger(playerState.account.balance_cents) && playerState.account.balance_cents >= 0, `player ${credential.name} has an invalid balance`)
   const { data: societyState, error: societyError } = await supabase.rpc('get_society_state')
@@ -126,13 +128,13 @@ await expectError(vehicleLoser.supabase.rpc('set_active_vehicle', { p_vehicle_id
 await expectError(vehicleLoser.supabase.from('citizen_vehicles').insert({ citizen_id: vehicleLoser.playerState.citizen.id, vehicle_catalog_id: resaleVehicle.vehicle_catalog_id, acquisition_type: 'dealership' }), 'direct vehicle ownership write')
 console.log('✓ dealership purchase, garage persistence, active selection, privacy, resale concurrency, idempotency, and ownership controls work across players')
 } else {
-  console.log('↷ vehicle resale concurrency skipped because the finite QA catalogue is exhausted across buyers')
+  unavailable('vehicle resale concurrency: finite QA catalogue exhausted across buyers')
 }
 await expectError(vehicleBuyerB.supabase.from('citizen_vehicles').insert({ citizen_id: vehicleBuyerB.playerState.citizen.id, vehicle_catalog_id: garageVehicle.vehicle_catalog_id, acquisition_type: 'dealership' }), 'direct vehicle ownership write')
 } else {
   const fixturePlayer = players[0]
   await expectError(fixturePlayer.supabase.from('citizen_vehicles').insert({ citizen_id: fixturePlayer.playerState.citizen.id, vehicle_catalog_id: fixturePlayer.vehicleState.catalog[0].id, acquisition_type: 'dealership' }), 'direct vehicle ownership write')
-  console.log('↷ vehicle ownership flows skipped because no transferable QA garage fixture remains')
+  unavailable('vehicle ownership flows: no transferable QA garage fixture remains')
 }
 
 const refreshedLifePlayers = await Promise.all(players.map(async (player) => {
@@ -188,7 +190,7 @@ if (cheapestFurnishing) {
 const { data: lifeAfterItem, error: lifeAfterItemError } = await lifeBuyer.supabase.rpc('get_life_state')
 assert(!lifeAfterItemError && lifeAfterItem.possessions.length > 0 && lifeAfterItem.furnishings.length > 0, 'personal item or room placement did not persist')
 const { data: publicLife, error: publicLifeError } = await homeBuyer.supabase.rpc('get_public_life_profile', { p_citizen_id: lifeBuyer.playerState.citizen.id })
-assert(!publicLifeError && publicLife?.primary_home && !('balance_cents' in publicLife) && !('purchase_transaction_id' in publicLife), 'public lifestyle projection is unavailable or leaked private financial data')
+assert(!publicLifeError && publicLife && (!publicLife.can_visit || publicLife.primary_home) && !('balance_cents' in publicLife) && !('purchase_transaction_id' in publicLife), 'public lifestyle projection ignored access controls or leaked private financial data')
 
 const unownedConcurrentItem = concurrentLifeBuyer.lifeState.shop.find(({ id, price_cents }) => price_cents <= concurrentLifeBuyer.playerState.account.balance_cents && !concurrentLifeBuyer.lifeState.possessions.some(({ possession_catalog_id }) => possession_catalog_id === id))
 if (unownedConcurrentItem) {
@@ -475,7 +477,7 @@ if (openCandidates.length) {
   assert(!endorsedError && endorsedSociety.parties.some(({ id, endorsed_candidate_id }) => id === partyId && endorsed_candidate_id === openCandidates[0].id), 'party endorsement did not propagate to another player')
   console.log('✓ party candidate endorsement propagated to an independent player')
 } else {
-  console.log('↷ candidate endorsement skipped because no presidential candidacy is currently open')
+  unavailable('candidate endorsement: no presidential candidacy is currently open')
 }
 
 const [seller, buyerB, buyerC] = players
@@ -510,6 +512,11 @@ const { data: listing, error: listingError } = await seller.supabase.rpc('place_
 assert(!listingError, `player A listing failed: ${listingError?.message}`)
 
 const buyKeys = [crypto.randomUUID(), crypto.randomUUID()]
+const [{ data: sellerGeography }, { data: buyerBGeography }, { data: buyerCGeography }] = await Promise.all([
+  seller.supabase.rpc('get_geography_state'), buyerB.supabase.rpc('get_geography_state'), buyerC.supabase.rpc('get_geography_state'),
+])
+const listingRegion = sellerGeography.market_orders.find(({ id }) => id === listing.order_id)?.region_id
+if (listingRegion && buyerBGeography.location.current_region_id === listingRegion && buyerCGeography.location.current_region_id === listingRegion) {
 const [purchaseB, purchaseC] = await Promise.all([
   buyerB.supabase.rpc('buy_market_order', { p_order_id: listing.order_id, p_quantity: 1, p_idempotency_key: buyKeys[0] }),
   buyerC.supabase.rpc('buy_market_order', { p_order_id: listing.order_id, p_quantity: 1, p_idempotency_key: buyKeys[1] }),
@@ -527,6 +534,11 @@ const { data: replay, error: replayError } = await winner.supabase.rpc('buy_mark
 })
 assert(!replayError && replay.trade_id === firstResult.trade_id, 'replayed idempotency key must return the original trade')
 console.log('✓ duplicate purchase request replays without a second settlement')
+} else {
+  const cancellation = await seller.supabase.rpc('cancel_market_order', { p_order_id: listing.order_id, p_idempotency_key: crypto.randomUUID() })
+  assert(!cancellation.error, `could not release unused QA listing: ${cancellation.error?.message}`)
+  unavailable('market-order concurrency: two QA buyers are not co-located with the listing')
+}
 
 await expectError(buyerB.supabase.from('accounts').update({ balance_cents: 999_999_999 }).eq('id', buyerB.playerState.account.id), 'authenticated balance write')
 await expectError(buyerB.supabase.from('political_parties').insert({ name: 'Forged authenticated party' }), 'authenticated direct party write')
@@ -539,3 +551,7 @@ assert(policyError, 'non-president policy proposal unexpectedly succeeded')
 console.log('✓ direct balance writes, time advancement, and unauthorized policy actions are denied')
 
 for (const { supabase } of players) await supabase.auth.signOut()
+if (unavailableScenarios) {
+  console.log(`Multiplayer verification INCOMPLETE: ${unavailableScenarios} scenario(s) lacked prerequisites.`)
+  process.exitCode = 2
+}

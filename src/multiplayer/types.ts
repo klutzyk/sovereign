@@ -267,6 +267,13 @@ export interface GeographyState {
   events: Array<{ id: number; region_id: number; organiser_citizen_id: number; organiser_name: string; event_type: string; title: string; description: string; starts_at: string; ends_at: string; status: string; attendance_count: number; attending: boolean }>;
   projects: Array<{ id: number; region_id: number; name: string; description: string; project_type: string; target_cents: number; citizen_funding_cents: number; government_funding_cents: number; status: string; completed_at: string | null }>;
 }
+export interface LogisticsState {
+  capital_contributions_enabled?: boolean;
+  catalog: Array<{ id: number; code: string; name: string; description: string; capacity_units: number; purchase_price_cents: number; operating_cost_cents: number; duration_reduction_minutes: number; visual_style: string }>;
+  services: Array<{ id: number; business_id: number; business_name: string; region_id: number; base_price_cents: number; per_km_cents: number; per_unit_cents: number; max_capacity: number }>;
+  owned_businesses: Array<{ id: number; name: string; region_id: number; account_balance_cents: number; service: null | { id: number; base_price_cents: number; per_km_cents: number; per_unit_cents: number; advertised: boolean }; vehicles: Array<{ id: number; name: string; capacity_units: number; operating_cost_cents: number; is_active: boolean }> }>;
+  contracts: Array<{ id: number; requester_citizen_id: number; logistics_business_id: number; provider_name: string; resource_name: string; origin_region_id: number; destination_region_id: number; quantity: number; cargo_capacity: number; delivery_price_cents: number; operating_cost_cents: number; status: string; requested_at: string; expires_at: string; arrives_at: string | null; delivered_at: string | null }>;
+}
 export interface PublicAchievement {
   title: string;
   description: string;

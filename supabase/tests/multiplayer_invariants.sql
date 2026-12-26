@@ -196,6 +196,47 @@ begin
     select e.id from public.community_events e where e.ends_at<=e.starts_at
       or e.ends_at>e.starts_at+interval '2 days'
   ) then raise exception 'community event schedule is invalid'; end if;
+  if exists (
+    select d.id from public.delivery_contracts d
+    join public.accounts escrow on escrow.id=d.escrow_account_id
+    where (d.status in ('requested','in_transit') and escrow.balance_cents<>d.delivery_price_cents)
+      or (d.status in ('delivered','cancelled','expired') and escrow.balance_cents<>0)
+      or (d.status='delivered' and (d.delivered_at is null or d.settlement_transaction_id is null))
+  ) then raise exception 'delivery contract escrow or lifecycle state is inconsistent'; end if;
+  if exists (
+    select d.source_inventory_id from public.delivery_contracts d where d.status in ('requested','in_transit')
+    group by d.source_inventory_id
+    having sum(d.quantity)>(select i.reserved_quantity from public.inventories i where i.id=d.source_inventory_id)
+  ) then raise exception 'delivery contract reservations exceed reserved inventory'; end if;
+  if exists (
+    select reserved.source_inventory_id
+    from (
+      select source_inventory_id,quantity from public.shipments where status='in_transit'
+      union all
+      select source_inventory_id,quantity from public.delivery_contracts where status in ('requested','in_transit')
+    ) reserved
+    join public.inventories inventory on inventory.id=reserved.source_inventory_id
+    group by reserved.source_inventory_id,inventory.reserved_quantity
+    having sum(reserved.quantity)>inventory.reserved_quantity
+  ) then raise exception 'combined shipment and delivery contract reservations exceed reserved inventory'; end if;
+  if exists (
+    select vehicle_id from public.delivery_contracts where status='in_transit'
+    group by vehicle_id having count(*)>1
+  ) then raise exception 'a commercial vehicle is assigned to overlapping deliveries'; end if;
+  if exists (
+    select d.id from public.delivery_contracts d
+    join public.inventories source on source.id=d.source_inventory_id
+    join public.inventories destination on destination.id=d.destination_inventory_id
+    join public.business_vehicles vehicle on vehicle.id=d.vehicle_id
+    join public.commercial_vehicle_catalog catalog on catalog.id=vehicle.catalog_id
+    where source.resource_id<>d.resource_id or destination.resource_id<>d.resource_id
+      or d.quantity>d.cargo_capacity or d.quantity>catalog.capacity_units
+  ) then raise exception 'delivery contract inventory or capacity is inconsistent'; end if;
+  if exists (
+    select d.id from public.delivery_contracts d
+    left join public.ledger_entries request_entry on request_entry.transaction_id=d.request_transaction_id
+    group by d.id having coalesce(sum(request_entry.amount_cents),0)<>0
+  ) then raise exception 'delivery contract escrow funding is not ledger balanced'; end if;
 end $$;
 
 select 'multiplayer invariants passed' as result;

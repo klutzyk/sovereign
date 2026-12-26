@@ -131,3 +131,11 @@ Market listings keep their origin region so price and availability differences a
 Citizens can announce a small, moderated set of regional markets, exhibitions, fairs, showcases and festivals. Events have real organisers, times, places and attendance; the game never invents a crowd. Attendance requires being in the region.
 
 Each region begins with one legible public project. Voluntary contributions are explicit, and only a serving president may authorise treasury expenditure. Completed transport works improve actual route time/cost within strict bounds; other projects visibly establish regional civic facilities without arbitrary permanent wealth multipliers. Project completion, event announcements and major regional changes may enter the public world feed, while routine travel remains private.
+
+### Regional trade and logistics
+
+Physical raw resources and player-made consumer goods can be discovered nationally, but collection requires presence in the seller's region. Property deeds, public information, social actions and financial records remain remote. Owners use system freight or an advertised player carrier to move goods between controlled regional inventories.
+
+Logistics companies can employ workers, buy fictional commercial vehicles with 120, 400 or 1,000-unit capacities, and publish base, distance and per-unit prices. A request atomically reserves goods and moves its integer-cent price into dedicated escrow. Only the carrier owner can accept; delivery moves goods and settles carrier proceeds, market tax and operating cost exactly once. Requesters may cancel only before acceptance; stale requests expire after 24 hours. System freight remains a labelled low-population fallback.
+
+Regional advantages are bounded: suitable raw producers receive a 10% operating-cost rebate, Greenweald furniture receives 5%, and coastal logistics plus transport improvements can reduce operating cost by at most 20%. Output recipes do not change and no region is universally superior.
