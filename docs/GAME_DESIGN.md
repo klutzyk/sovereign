@@ -21,6 +21,12 @@ The public entry point now leads with the life-and-society fantasy and offers th
 
 Preview balances and possessions remain local to one browser and can never enter multiplayer. The preview creates no fictional citizens, demand or attendance. Its composable avatar and non-economic preferences may guide registration, while authoritative multiplayer ownership still begins only after confirmed authentication and citizen onboarding. The older deterministic systems sandbox remains available through the explicit `?mode=sandbox` development route and is not presented as ordinary consumer play.
 
+### PX-1A identity and wayfinding
+
+Persistent citizens now use the same bounded character vocabulary as the preview: skin tone, hairstyle, hair colour, facial appearance, outfit, accessory and background. These are presentation fields only. A freely changeable aspiration expresses the player's current direction without creating a class, wage modifier, political advantage or permanent restriction. Preview identity preferences may be carried through supported Auth metadata across email confirmation, but money, work, inventory, ownership and progression never transfer.
+
+The five primary destinations remain Home, Town, Activities, People and My Life. My Life and People use focused contextual sections with URL-addressable hash routes; Town and Activities expose the same route vocabulary while later PX-1 slices deepen their individual experiences. Browser history is part of navigation rather than a parallel in-memory trail.
+
 ## Persistent founding era
 
 Each authenticated account may claim exactly one unique citizen in the Republic of Aster. Every citizen receives a basic apartment. Contextual first-day guidance points to a real job, the town shop, home customisation, people, and longer-term ambitions without requiring knowledge of taxes or elections.

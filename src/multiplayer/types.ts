@@ -374,6 +374,14 @@ export interface LifeProfile {
   display_name: string;
   biography: string;
   avatar_style: "sunrise" | "forest" | "ocean" | "orchid" | "ember" | "midnight";
+  skin_tone: "light" | "warm" | "deep" | "dark";
+  hairstyle: "crop" | "waves" | "coils" | "bob";
+  hair_colour: "umber" | "black" | "copper" | "silver";
+  facial_appearance: "soft" | "bright" | "freckled" | "serene";
+  outfit: "teal" | "gold" | "red" | "blue";
+  accessory: "none" | "glasses" | "scarf";
+  background: "sun" | "sky" | "leaf" | "lilac";
+  aspiration: "home" | "business" | "explore" | "friends" | "collect" | "influence";
   show_possessions_publicly: boolean;
   home_access: "public" | "friends" | "private";
   onboarding_dismissed: boolean;
@@ -599,6 +607,14 @@ export interface PublicLifeProfile {
   citizen_id: number;
   display_name: string;
   avatar_style: LifeProfile["avatar_style"];
+  skin_tone: LifeProfile["skin_tone"];
+  hairstyle: LifeProfile["hairstyle"];
+  hair_colour: LifeProfile["hair_colour"];
+  facial_appearance: LifeProfile["facial_appearance"];
+  outfit: LifeProfile["outfit"];
+  accessory: LifeProfile["accessory"];
+  background: LifeProfile["background"];
+  aspiration: LifeProfile["aspiration"];
   home_access: LifeProfile["home_access"];
   can_visit: boolean;
   primary_home: {

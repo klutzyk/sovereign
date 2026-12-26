@@ -3,6 +3,7 @@ export type PreviewAvatar = {
   skin: "light" | "warm" | "deep" | "dark"
   hair: "crop" | "waves" | "coils" | "bob"
   hairColour: "umber" | "black" | "copper" | "silver"
+  facial: "soft" | "bright" | "freckled" | "serene"
   outfit: "teal" | "gold" | "red" | "blue"
   background: "sun" | "sky" | "leaf" | "lilac"
   accessory: "none" | "glasses" | "scarf"
@@ -41,7 +42,7 @@ export const initialPreviewState = (): PreviewState => ({
   name: "",
   biography: "",
   aspiration: "home",
-  avatar: { skin: "warm", hair: "waves", hairColour: "umber", outfit: "teal", background: "sun", accessory: "none" },
+  avatar: { skin: "warm", hair: "waves", hairColour: "umber", facial: "soft", outfit: "teal", background: "sun", accessory: "none" },
   balanceCents: 300000,
   job: null,
   worked: false,

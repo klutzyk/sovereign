@@ -4,6 +4,7 @@ export const avatarOptions = {
   skin: ["light", "warm", "deep", "dark"],
   hair: ["crop", "waves", "coils", "bob"],
   hairColour: ["umber", "black", "copper", "silver"],
+  facial: ["soft", "bright", "freckled", "serene"],
   outfit: ["teal", "gold", "red", "blue"],
   background: ["sun", "sky", "leaf", "lilac"],
   accessory: ["none", "glasses", "scarf"],
@@ -12,7 +13,7 @@ export const avatarOptions = {
 export function CitizenAvatar({ avatar, name = "Your citizen", compact = false }: { avatar: PreviewAvatar; name?: string; compact?: boolean }) {
   return (
     <div
-      className={`citizen-avatar avatar-bg-${avatar.background} avatar-skin-${avatar.skin} avatar-hair-${avatar.hair} avatar-hair-colour-${avatar.hairColour} avatar-outfit-${avatar.outfit} avatar-accessory-${avatar.accessory} ${compact ? "compact" : ""}`}
+      className={`citizen-avatar avatar-bg-${avatar.background} avatar-skin-${avatar.skin} avatar-hair-${avatar.hair} avatar-hair-colour-${avatar.hairColour} avatar-face-${avatar.facial} avatar-outfit-${avatar.outfit} avatar-accessory-${avatar.accessory} ${compact ? "compact" : ""}`}
       role="img"
       aria-label={`${name}, with ${avatar.hair} hair and a ${avatar.outfit} outfit`}
     >
@@ -25,6 +26,7 @@ export function CitizenAvatar({ avatar, name = "Your citizen", compact = false }
         <i className="avatar-eye avatar-eye-left" />
         <i className="avatar-eye avatar-eye-right" />
         <i className="avatar-mouth" />
+        <i className="avatar-freckles" />
         <i className="avatar-glasses" />
       </span>
       <span className="avatar-hair" />

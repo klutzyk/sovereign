@@ -50,8 +50,9 @@ import {
   X,
 } from "lucide-react";
 import { requireSupabase } from "./supabase";
-import { CitizenAvatar } from "../CitizenAvatar";
-import type { PreviewState } from "../domain/preview";
+import { CitizenAvatar, avatarOptions } from "../CitizenAvatar";
+import type { PreviewAspiration, PreviewAvatar, PreviewState } from "../domain/preview";
+import { centsToSC, scToCents } from "../domain/money";
 import type {
   Business,
   Candidate,
@@ -87,6 +88,30 @@ type Page =
   | "activities"
   | "life"
   | "account";
+type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "goals" | "citizens" | "friends" | "community" | "discussions" | "explore" | "opportunities" | "travel" | "trade" | "events" | "work" | "hobbies" | "business";
+const parseMultiplayerRoute = (): { page: Page; section?: ContextSection } => {
+  const [area, section] = window.location.hash.replace(/^#\/?/, "").split("/") as [string, ContextSection | undefined];
+  if (area === "life") return { page: "life", section: section ?? "home" };
+  if (area === "people") return { page: "society", section: section ?? "citizens" };
+  if (area === "town") return { page: "world", section: section ?? "explore" };
+  if (area === "activities") {
+    if (section === "work") return { page: "employment", section };
+    if (section === "business") return { page: "businesses", section };
+    return { page: "activities", section: section ?? "hobbies" };
+  }
+  if (area === "account") return { page: "account" };
+  return { page: "overview" };
+};
+const pathFor = (page: Page, section?: ContextSection) => {
+  if (page === "life") return `#/life/${section ?? "home"}`;
+  if (page === "society") return `#/people/${section ?? "citizens"}`;
+  if (page === "world" || page === "marketplace" || page === "government" || page === "news") return `#/town/${section ?? (page === "marketplace" ? "trade" : page === "government" ? "events" : "explore")}`;
+  if (page === "employment") return "#/activities/work";
+  if (page === "businesses") return "#/activities/business";
+  if (page === "activities") return `#/activities/${section ?? "hobbies"}`;
+  if (page === "account") return "#/account";
+  return "#/home";
+};
 const navItems: Array<{ page: Page; label: string; icon: typeof Map }> = [
   { page: "overview", label: "Home", icon: LayoutDashboard },
   { page: "world", label: "Town", icon: Map },
@@ -109,6 +134,16 @@ const resourceIcon = {
   iron: Anvil,
   fibre: Sprout,
 } as const;
+type CharacterPreferences = Pick<PreviewState, "name" | "biography" | "aspiration" | "avatar">;
+const aspirationOptions: Array<{ id: PreviewAspiration; title: string; detail: string }> = [
+  { id: "home", title: "Create a home", detail: "Make a personal place and improve it over time." },
+  { id: "business", title: "Build an enterprise", detail: "Grow from ordinary work into an independent venture." },
+  { id: "explore", title: "See Aster", detail: "Travel through every region and discover local life." },
+  { id: "friends", title: "Find community", detail: "Build friendships and become part of local stories." },
+  { id: "collect", title: "Curate a collection", detail: "Find meaningful objects and share a personal showcase." },
+  { id: "influence", title: "Shape the nation", detail: "Earn trust and take part in public life." },
+];
+const defaultAvatar: PreviewAvatar = { skin: "warm", hair: "waves", hairColour: "umber", facial: "soft", outfit: "teal", background: "sun", accessory: "none" };
 
 function Panel({
   children,
@@ -142,6 +177,10 @@ function Header({
   );
 }
 
+function ContextNav({ label, items, active, navigate }: { label: string; items: Array<{ id: ContextSection; text: string }>; active: ContextSection; navigate: (section: ContextSection) => void }) {
+  return <nav className="context-nav" aria-label={label}>{items.map((item) => <button key={item.id} className={active === item.id ? "active" : ""} aria-current={active === item.id ? "page" : undefined} onClick={() => navigate(item.id)}>{item.text}</button>)}</nav>;
+}
+
 export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", previewPreferences }: { onOpenDemo: () => void; initialAuthMode?: "register" | "signin"; previewPreferences?: PreviewState }) {
   const client = requireSupabase();
   const [session, setSession] = useState<Session | null>(null);
@@ -164,7 +203,9 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
   );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [page, setPage] = useState<Page>("overview");
+  const initialRoute = useMemo(parseMultiplayerRoute, []);
+  const [page, setPage] = useState<Page>(initialRoute.page);
+  const [section, setSection] = useState<ContextSection | undefined>(initialRoute.section);
   const [mobileNav, setMobileNav] = useState(false);
   const [notice, setNotice] = useState<{
     message: string;
@@ -270,6 +311,19 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
     const id = window.setTimeout(() => setNotice(null), 4500);
     return () => window.clearTimeout(id);
   }, [notice]);
+  useEffect(() => {
+    const syncRoute = () => { const route = parseMultiplayerRoute(); setPage(route.page); setSection(route.section); };
+    window.addEventListener("popstate", syncRoute);
+    window.addEventListener("hashchange", syncRoute);
+    return () => { window.removeEventListener("popstate", syncRoute); window.removeEventListener("hashchange", syncRoute); };
+  }, []);
+
+  const navigate = (nextPage: Page, nextSection?: ContextSection) => {
+    setPage(nextPage);
+    setSection(nextSection);
+    const path = pathFor(nextPage, nextSection);
+    if (window.location.hash !== path) window.history.pushState(null, "", path);
+  };
 
   const action = async (
     name: string,
@@ -289,17 +343,30 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
   const actionKey = () => crypto.randomUUID();
 
   if (!authReady || (loading && session && !player)) return <LoadingScreen />;
-  if (!session) return <AuthScreen onOpenDemo={onOpenDemo} initialMode={initialAuthMode} />;
+  if (!session) return <AuthScreen onOpenDemo={onOpenDemo} initialMode={initialAuthMode} previewPreferences={previewPreferences} />;
   if (!player)
     return (
       <OnboardingScreen
         email={session.user.email ?? ""}
         busy={busy}
-        previewPreferences={previewPreferences}
-        onSubmit={(username) =>
+        previewPreferences={previewPreferences ?? session.user.user_metadata.sovereign_character as CharacterPreferences | undefined}
+        onSubmit={(profile) =>
           action(
-            "onboard_citizen",
-            { p_username: username, p_idempotency_key: actionKey() },
+            "onboard_citizen_with_profile",
+            {
+              p_username: profile.username,
+              p_display_name: profile.displayName,
+              p_biography: profile.biography,
+              p_skin_tone: profile.avatar.skin,
+              p_hairstyle: profile.avatar.hair,
+              p_hair_colour: profile.avatar.hairColour,
+              p_facial_appearance: profile.avatar.facial,
+              p_outfit: profile.avatar.outfit,
+              p_accessory: profile.avatar.accessory,
+              p_background: profile.avatar.background,
+              p_aspiration: profile.aspiration,
+              p_idempotency_key: actionKey(),
+            },
             "Your character is ready. Welcome to Aster.",
           )
         }
@@ -328,12 +395,12 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
     };
     switch (page) {
       case "overview":
-        return <Overview {...shared} navigate={setPage} refresh={refresh} />;
+        return <Overview {...shared} navigate={navigate} refresh={refresh} />;
       case "activities":
-        return <Activities {...shared} navigate={setPage} />;
+        return <Activities {...shared} section={section ?? "hobbies"} navigate={navigate} />;
       case "life":
         return lifeState && vehicleState && wealthState ? (
-          <Life {...shared} lifeState={lifeState} vehicleState={vehicleState} wealthState={wealthState} navigate={setPage} />
+          <Life {...shared} lifeState={lifeState} vehicleState={vehicleState} wealthState={wealthState} section={section ?? "home"} navigate={navigate} />
         ) : (
           <LoadingScreen message="Opening your home…" />
         );
@@ -348,6 +415,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
             busy={busy}
             action={action}
             actionKey={actionKey}
+            section={section ?? "citizens"}
+            navigate={navigate}
           />
         ) : (
           <LoadingScreen message="Opening the citizen directory…" />
@@ -361,7 +430,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       case "government":
         return <Government {...shared} />;
       case "world":
-        return geography ? <World {...shared} geography={geography} logistics={logistics} /> : <LoadingScreen message="Charting Aster's regionsâ€¦" />;
+        return geography ? <World {...shared} geography={geography} logistics={logistics} section={section ?? "explore"} navigate={navigate} /> : <LoadingScreen message="Charting Aster's regionsâ€¦" />;
       case "news":
         return <News world={world} />;
       case "account":
@@ -412,7 +481,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
           <button
             className="avatar"
             aria-label="Open account"
-            onClick={() => setPage("account")}
+            onClick={() => navigate("account")}
           >
             {initials}
           </button>
@@ -448,7 +517,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
               key={item.page}
               className={page === item.page ? "active" : ""}
               onClick={() => {
-                setPage(item.page);
+                navigate(item.page);
                 setMobileNav(false);
               }}
             >
@@ -460,7 +529,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
         <button
           className="citizen-card"
           onClick={() => {
-            setPage("account");
+            navigate("account");
             setMobileNav(false);
           }}
         >
@@ -531,7 +600,7 @@ function LoadingScreen({
   );
 }
 
-function AuthScreen({ onOpenDemo, initialMode }: { onOpenDemo: () => void; initialMode: "register" | "signin" }) {
+function AuthScreen({ onOpenDemo, initialMode, previewPreferences }: { onOpenDemo: () => void; initialMode: "register" | "signin"; previewPreferences?: CharacterPreferences }) {
   const client = requireSupabase();
   const [register, setRegister] = useState(initialMode === "register");
   const [busy, setBusy] = useState(false);
@@ -547,7 +616,7 @@ function AuthScreen({ onOpenDemo, initialMode }: { onOpenDemo: () => void; initi
     const email = String(data.get("email"));
     const password = String(data.get("password"));
     const result = register
-      ? await client.auth.signUp({ email, password })
+      ? await client.auth.signUp({ email, password, options: previewPreferences ? { data: { sovereign_character: { name: previewPreferences.name, biography: previewPreferences.biography, aspiration: previewPreferences.aspiration, avatar: previewPreferences.avatar } } } : undefined })
       : await client.auth.signInWithPassword({ email, password });
     if (result.error) setMessage({ text: result.error.message, error: true });
     else if (register && !result.data.session)
@@ -676,14 +745,22 @@ function OnboardingScreen({
 }: {
   email: string;
   busy: boolean;
-  previewPreferences?: PreviewState;
-  onSubmit: (username: string) => Promise<boolean>;
+  previewPreferences?: CharacterPreferences;
+  onSubmit: (profile: { username: string; displayName: string; biography: string; aspiration: PreviewAspiration; avatar: PreviewAvatar }) => Promise<boolean>;
   onLogout: () => void;
 }) {
+  const [avatar, setAvatar] = useState<PreviewAvatar>({ ...defaultAvatar, ...previewPreferences?.avatar });
+  const [aspiration, setAspiration] = useState<PreviewAspiration>(previewPreferences?.aspiration ?? "home");
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const value = String(new FormData(event.currentTarget).get("username"));
-    await onSubmit(value);
+    const data = new FormData(event.currentTarget);
+    await onSubmit({
+      username: String(data.get("username")),
+      displayName: String(data.get("displayName")),
+      biography: String(data.get("biography")),
+      aspiration,
+      avatar,
+    });
   };
   return (
     <main className="connection-gate onboarding">
@@ -697,7 +774,7 @@ function OnboardingScreen({
           Your unique character name appears in public activity. Email, private
           balances and travel history are never shown to other citizens.
         </p>
-        {previewPreferences?.name && <div className="onboarding-preview"><CitizenAvatar compact avatar={previewPreferences.avatar} name={previewPreferences.name} /><span><small>From your local preview</small><strong>{previewPreferences.name}</strong><em>Your biography and closest matching colour style can be saved after entry.</em></span></div>}
+        <div className="onboarding-preview"><CitizenAvatar compact avatar={avatar} name={previewPreferences?.name || "Your citizen"} /><span><small>{previewPreferences?.name ? "From your local preview" : "Your persistent character"}</small><strong>{previewPreferences?.name || "Choose your look"}</strong><em>Appearance is cosmetic and never changes economic or political power.</em></span></div>
         <label>
           Character name
           <input
@@ -711,6 +788,16 @@ function OnboardingScreen({
             autoFocus
           />
         </label>
+        <label>
+          Display name
+          <input name="displayName" minLength={3} maxLength={32} defaultValue={previewPreferences?.name.slice(0, 32)} required />
+        </label>
+        <label>
+          Your story <span className="optional">optional</span>
+          <textarea name="biography" maxLength={500} defaultValue={previewPreferences?.biography} />
+        </label>
+        <fieldset className="character-parts"><legend>Appearance</legend>{(Object.keys(avatarOptions) as Array<keyof PreviewAvatar>).map((key) => <div className="avatar-option-row" key={key}><span>{titleCase(key.replace(/([A-Z])/g, "_$1"))}</span><div>{avatarOptions[key].map((value) => <button type="button" key={value} className={avatar[key] === value ? "selected" : ""} aria-pressed={avatar[key] === value} onClick={() => setAvatar((current) => ({ ...current, [key]: value }))}>{titleCase(value)}</button>)}</div></div>)}</fieldset>
+        <fieldset className="aspiration-picker"><legend>What draws you to Aster?</legend>{aspirationOptions.map((option) => <button type="button" key={option.id} className={aspiration === option.id ? "selected" : ""} aria-pressed={aspiration === option.id} onClick={() => setAspiration(option.id)}><strong>{option.title}</strong><span>{option.detail}</span></button>)}</fieldset>
         <div className="grant-summary">
           <span>STARTING MONEY</span>
           <strong>3,000.00 SC</strong>
@@ -1161,8 +1248,9 @@ function Empty({ text }: { text: string }) {
 function Activities({
   player,
   world,
+  section,
   navigate,
-}: PageProps & { navigate: (page: Page) => void }) {
+}: PageProps & { section: ContextSection; navigate: (page: Page, section?: ContextSection) => void }) {
   const activities: Array<{
     page: Page;
     title: string;
@@ -1210,6 +1298,7 @@ function Activities({
         title="Activities"
         detail="Earn money, build something, trade with other players or take part in town life."
       />
+      <ContextNav label="Activity sections" active={section} navigate={(next) => navigate("activities", next)} items={[{ id: "work", text: "Work" }, { id: "hobbies", text: "Hobbies" }, { id: "business", text: "Business" }]} />
       <div className="activity-choice-grid">
         {activities.map(({ page, title, detail, action: actionLabel, icon: Icon }) => (
           <button key={page} className={`activity-choice activity-${page}`} onClick={() => navigate(page)}>
@@ -1232,11 +1321,21 @@ function Life({
   busy,
   action,
   actionKey,
+  section,
   navigate,
-}: PageProps & { lifeState: LifeState; vehicleState: VehicleState; wealthState: WealthState; navigate: (page: Page) => void }) {
+}: PageProps & { lifeState: LifeState; vehicleState: VehicleState; wealthState: WealthState; section: ContextSection; navigate: (page: Page, section?: ContextSection) => void }) {
   const [displayName, setDisplayName] = useState(lifeState.profile.display_name);
   const [biography, setBiography] = useState(lifeState.profile.biography ?? "");
-  const [avatarStyle, setAvatarStyle] = useState(lifeState.profile.avatar_style);
+  const [avatar, setAvatar] = useState<PreviewAvatar>({
+    skin: lifeState.profile.skin_tone,
+    hair: lifeState.profile.hairstyle,
+    hairColour: lifeState.profile.hair_colour,
+    facial: lifeState.profile.facial_appearance,
+    outfit: lifeState.profile.outfit,
+    accessory: lifeState.profile.accessory,
+    background: lifeState.profile.background,
+  });
+  const [aspiration, setAspiration] = useState<PreviewAspiration>(lifeState.profile.aspiration);
   const [showPossessions, setShowPossessions] = useState(
     lifeState.profile.show_possessions_publicly,
   );
@@ -1258,14 +1357,20 @@ function Life({
   );
   const homeCatalogIds = new Set(lifeState.homes.map((home) => home.home_catalog_id));
   const ownedVehicleCatalogIds = new Set(vehicleState.vehicles.map((vehicle) => vehicle.vehicle_catalog_id));
-  const initials = displayName.slice(0, 2).toUpperCase();
   const saveProfile = (dismissed = lifeState.profile.onboarding_dismissed) =>
     action(
-      "update_life_profile",
+      "update_character_profile",
       {
         p_display_name: displayName,
         p_biography: biography,
-        p_avatar_style: avatarStyle,
+        p_skin_tone: avatar.skin,
+        p_hairstyle: avatar.hair,
+        p_hair_colour: avatar.hairColour,
+        p_facial_appearance: avatar.facial,
+        p_outfit: avatar.outfit,
+        p_accessory: avatar.accessory,
+        p_background: avatar.background,
+        p_aspiration: aspiration,
         p_show_possessions_publicly: showPossessions,
         p_onboarding_dismissed: dismissed,
         p_idempotency_key: actionKey(),
@@ -1273,7 +1378,7 @@ function Life({
       dismissed ? "Your profile has been saved." : "Your look has been saved.",
     );
   return (
-    <div className="page-stack life-page">
+    <div className={`page-stack life-page life-view-${section}`}>
       {!lifeState.profile.onboarding_dismissed && (
         <section className="life-guide">
           <div>
@@ -1290,11 +1395,10 @@ function Life({
         detail="Make your space feel like yours. Everything here persists in the shared world."
         aside={<span className="life-reputation"><ShieldCheck size={15} /> {lifeState.profile.reputation} reputation</span>}
       />
+      <ContextNav label="My Life sections" active={section} navigate={(next) => navigate("life", next)} items={[{ id: "home", text: "My Home" }, { id: "character", text: "Character & Style" }, { id: "garage", text: "Garage" }, { id: "properties", text: "Properties" }, { id: "collections", text: "Collections" }, { id: "goals", text: "Goals" }]} />
 
       <section className="life-identity">
-        <div className={`life-avatar avatar-${avatarStyle}`} aria-label={`${displayName}'s avatar`}>
-          <span>{initials}</span><i /><b />
-        </div>
+        <div className="life-character-preview"><CitizenAvatar avatar={avatar} name={displayName} /><span><small>CURRENT ASPIRATION</small><strong>{aspirationOptions.find((option) => option.id === aspiration)?.title}</strong></span></div>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -1303,12 +1407,8 @@ function Life({
         >
           <label>Display name<input value={displayName} minLength={3} maxLength={32} onChange={(event) => setDisplayName(event.target.value)} /></label>
           <label>Your story<textarea value={biography} maxLength={500} placeholder="Tell other citizens what you care about…" onChange={(event) => setBiography(event.target.value)} /></label>
-          <fieldset className="avatar-picker">
-            <legend>Choose your colours</legend>
-            {(["sunrise", "forest", "ocean", "orchid", "ember", "midnight"] as const).map((style) => (
-              <button key={style} type="button" className={`avatar-swatch avatar-${style} ${avatarStyle === style ? "selected" : ""}`} aria-label={titleCase(style)} onClick={() => setAvatarStyle(style)} />
-            ))}
-          </fieldset>
+          <fieldset className="character-parts"><legend>Appearance</legend>{(Object.keys(avatarOptions) as Array<keyof PreviewAvatar>).map((key) => <div className="avatar-option-row" key={key}><span>{titleCase(key.replace(/([A-Z])/g, "_$1"))}</span><div>{avatarOptions[key].map((value) => <button type="button" key={value} className={avatar[key] === value ? "selected" : ""} aria-pressed={avatar[key] === value} onClick={() => setAvatar((current) => ({ ...current, [key]: value }))}>{titleCase(value)}</button>)}</div></div>)}</fieldset>
+          <fieldset className="aspiration-picker"><legend>Your aspiration</legend>{aspirationOptions.map((option) => <button type="button" key={option.id} className={aspiration === option.id ? "selected" : ""} aria-pressed={aspiration === option.id} onClick={() => setAspiration(option.id)}><strong>{option.title}</strong><span>{option.detail}</span></button>)}</fieldset>
           <label className="check-row"><input type="checkbox" checked={showPossessions} onChange={(event) => setShowPossessions(event.target.checked)} /> Show my collection on my public profile</label>
           <label className="check-row"><input type="checkbox" checked={showVehicles} onChange={(event) => {
             const visible = event.target.checked;
@@ -1381,10 +1481,10 @@ function Life({
               <button className="button button-ghost" disabled={busy || vehicle.is_active || vehicle.transfer_locked} onClick={() => void action("set_active_vehicle", { p_vehicle_id: vehicle.id, p_idempotency_key: actionKey() }, `${vehicle.name} is now your active vehicle.`)}>{vehicle.is_active ? "Currently active" : "Make active"}</button>
               <form onSubmit={(event) => {
                 event.preventDefault();
-                const price = Number(new FormData(event.currentTarget).get("price"));
+                const price = scToCents(new FormData(event.currentTarget).get("price"));
                 void action("list_vehicle_for_resale", { p_vehicle_id: vehicle.id, p_price_cents: price, p_idempotency_key: actionKey() }, `${vehicle.name} is listed for resale.`);
               }}>
-                <label>Resale price (cents)<input name="price" type="number" min="10000" max="100000000" defaultValue={vehicle.price_cents} /></label>
+                <label>Resale price (SC)<input name="price" type="number" min="100" max="1000000" step="0.01" defaultValue={centsToSC(vehicle.price_cents)} /></label>
                 <button className="button button-ghost" disabled={busy || vehicle.transfer_locked}>List vehicle</button>
               </form>
             </article>;
@@ -1457,11 +1557,11 @@ function Life({
               <h3>{home.name}</h3><p>{home.location} · acquired {dateTime(home.acquired_at)}</p>
               {!home.is_primary && !saleListing && !rentalListing && !tenancy && <button className="button button-gold" disabled={busy} onClick={() => void action("relocate_primary_residence", { p_home_id: home.id, p_idempotency_key: actionKey() }, `${home.name} is now your primary residence; your current location is unchanged.`)}>Make primary residence</button>}
               {!home.is_primary && !starter && !saleListing && !rentalListing && !tenancy && <div className="property-actions">
-                <form onSubmit={(event) => { event.preventDefault(); const price = Number(new FormData(event.currentTarget).get("price")); void action("list_property_for_sale", { p_home_id: home.id, p_asking_price_cents: price, p_idempotency_key: actionKey() }, `${home.name} is listed for sale.`); }}>
-                  <label>Asking price (cents)<input name="price" type="number" min="10000" max="1000000000" defaultValue="1000000" required /></label><button className="button button-ghost" disabled={busy}>List for sale</button>
+                <form onSubmit={(event) => { event.preventDefault(); const price = scToCents(new FormData(event.currentTarget).get("price")); void action("list_property_for_sale", { p_home_id: home.id, p_asking_price_cents: price, p_idempotency_key: actionKey() }, `${home.name} is listed for sale.`); }}>
+                  <label>Asking price (SC)<input name="price" type="number" min="100" max="10000000" step="0.01" defaultValue="10000.00" required /></label><button className="button button-ghost" disabled={busy}>List for sale</button>
                 </form>
-                <form onSubmit={(event) => { event.preventDefault(); const rent = Number(new FormData(event.currentTarget).get("rent")); void action("list_property_for_rent", { p_home_id: home.id, p_weekly_rent_cents: rent, p_idempotency_key: actionKey() }, `${home.name} is available for weekly rent.`); }}>
-                  <label>Weekly rent (cents)<input name="rent" type="number" min="100" max="10000000" defaultValue="25000" required /></label><button className="button button-ghost" disabled={busy}>Advertise rental</button>
+                <form onSubmit={(event) => { event.preventDefault(); const rent = scToCents(new FormData(event.currentTarget).get("rent")); void action("list_property_for_rent", { p_home_id: home.id, p_weekly_rent_cents: rent, p_idempotency_key: actionKey() }, `${home.name} is available for weekly rent.`); }}>
+                  <label>Weekly rent (SC)<input name="rent" type="number" min="1" max="100000" step="0.01" defaultValue="250.00" required /></label><button className="button button-ghost" disabled={busy}>Advertise rental</button>
                 </form>
               </div>}
               {saleListing && <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_property_listing", { p_listing_id: saleListing.id, p_idempotency_key: actionKey() }, "Property sale listing cancelled.")}>Cancel sale listing</button>}
@@ -1499,7 +1599,7 @@ function Life({
         })}</div>
       </section>
 
-      <section className="life-section">
+      <section className="life-section properties-catalog">
         <div className="section-title"><div><p>HOUSING</p><h2>Find your next home</h2></div><span>Government deed office</span></div>
         <p className="section-intro">Your starter apartment is free. Better homes are long-term goals paid from your money into government funds.</p>
         <div className="home-catalog-grid">
@@ -1575,10 +1675,10 @@ function Life({
             <summary><Package size={16} /><span><strong>{item.name}</strong><small>{item.furnished ? "In your home" : item.transfer_locked ? "Transfer pending" : "Available"}</small></span></summary>
             <form onSubmit={(event) => {
               event.preventDefault();
-              const price = Number(new FormData(event.currentTarget).get("price"));
+              const price = scToCents(new FormData(event.currentTarget).get("price"));
               void action("list_possession_for_resale", { p_possession_id: item.id, p_price_cents: price, p_idempotency_key: actionKey() }, `${item.name} is listed second-hand.`);
             }}>
-              <label>Resale price (cents)<input name="price" type="number" min="100" defaultValue={Math.max(100, item.price_cents)} /></label>
+              <label>Resale price (SC)<input name="price" type="number" min="1" step="0.01" defaultValue={centsToSC(Math.max(100, item.price_cents))} /></label>
               <button className="button button-ghost" disabled={busy || item.furnished || item.transfer_locked}>List for resale</button>
             </form>
             <form onSubmit={(event) => {
@@ -1652,7 +1752,7 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
       {
         p_resource_code: String(data.get("resource")),
         p_quantity: Number(data.get("quantity")),
-        p_unit_price_cents: Number(data.get("price")),
+        p_unit_price_cents: scToCents(data.get("price")),
         p_business_id: null,
         p_idempotency_key: actionKey(),
       },
@@ -1795,11 +1895,12 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
             />
           </label>
           <label>
-            Unit price (cents)
+            Unit price (SC)
             <input
               name="price"
               type="number"
-              min="1"
+              min="0.01"
+              step="0.01"
               defaultValue="200"
               required
             />
@@ -2105,7 +2206,7 @@ function BusinessCard({
     await onList(
       String(data.get("resource")),
       Number(data.get("quantity")),
-      Number(data.get("price")),
+      scToCents(data.get("price")) ?? 0,
     );
   };
   const available = business.inventory.filter((item) => item.quantity > 0);
@@ -2193,11 +2294,12 @@ function BusinessCard({
             required
           />
           <input
-            aria-label="Business unit price cents"
+            aria-label="Business unit price SC"
             name="price"
             type="number"
-            min="1"
-            defaultValue="200"
+            min="0.01"
+            step="0.01"
+            defaultValue="2.00"
             required
           />
         </div>
@@ -2210,12 +2312,12 @@ function BusinessCard({
       </form>}
       {!!products.length && <form className="mini-listing product-listing" onSubmit={(event) => {
         event.preventDefault(); const data = new FormData(event.currentTarget);
-        void onListProduct(Number(data.get("product")), Number(data.get("quantity")), Number(data.get("price")));
+        void onListProduct(Number(data.get("product")), Number(data.get("quantity")), scToCents(data.get("price")) ?? 0);
       }}>
         <strong>Open a shop listing</strong>
         <select name="product" required>{products.filter((product) => product.quantity - product.reserved_quantity > 0).map((product) => <option key={product.product_id} value={product.product_id}>{product.product_name} · {product.quantity - product.reserved_quantity} available</option>)}</select>
         <div><input aria-label="Product listing quantity" name="quantity" type="number" min="1" defaultValue="1" required />
-        <input aria-label="Product unit price cents" name="price" type="number" min="100" defaultValue="25000" required /></div>
+        <input aria-label="Product unit price SC" name="price" type="number" min="1" step="0.01" defaultValue="250.00" required /></div>
         <button className="button button-ghost" disabled={busy || !products.some((product) => product.quantity - product.reserved_quantity > 0)}>List in shop</button>
       </form>}
     </article>
@@ -2387,7 +2489,9 @@ function Society({
   busy,
   action,
   actionKey,
-}: PageProps & { society: SocietyState }) {
+  section,
+  navigate,
+}: PageProps & { society: SocietyState; section: ContextSection; navigate: (page: Page, section?: ContextSection) => void }) {
   const [query, setQuery] = useState("");
   const [selectedCitizen, setSelectedCitizen] = useState<PublicCitizen | null>(
     null,
@@ -2436,7 +2540,7 @@ function Society({
     if (ok) form.reset();
   };
   return (
-    <div className="page-stack society-page">
+    <div className={`page-stack society-page society-view-${section}`}>
       <Header
         eyebrow="THE PEOPLE OF ASTER"
         title="People of Aster"
@@ -2449,6 +2553,7 @@ function Society({
           </div>
         }
       />
+      <ContextNav label="People sections" active={section} navigate={(next) => navigate("society", next)} items={[{ id: "citizens", text: "Citizens" }, { id: "friends", text: "Friends" }, { id: "community", text: "Community" }, { id: "discussions", text: "Discussions" }]} />
       <div className="society-grid">
         <Panel className="citizen-directory">
           <div className="section-title">
@@ -2516,7 +2621,7 @@ function Society({
           </div></article>)}
         </div>
       </Panel>
-      <Panel>
+      <Panel className="community-panel">
         <div className="section-title">
           <div>
             <p>PLAYER-CREATED POLITICS</p>
@@ -2778,9 +2883,7 @@ function CitizenProfile({
   return (
     <Panel className="public-profile">
       <div className="profile-banner">
-        <span className={`avatar identity-avatar public-avatar-${lifeProfile?.avatar_style ?? "sunrise"}`}>
-          {citizen.username.slice(0, 2).toUpperCase()}
-        </span>
+        {lifeProfile ? <CitizenAvatar compact name={lifeProfile.display_name} avatar={{ skin: lifeProfile.skin_tone, hair: lifeProfile.hairstyle, hairColour: lifeProfile.hair_colour, facial: lifeProfile.facial_appearance, outfit: lifeProfile.outfit, accessory: lifeProfile.accessory, background: lifeProfile.background }} /> : <span className="avatar identity-avatar">{citizen.username.slice(0, 2).toUpperCase()}</span>}
         <div>
           <span className="eyebrow">CITIZEN #{citizen.id}</span>
           <h2>{lifeProfile?.display_name ?? citizen.username}</h2>
@@ -2833,6 +2936,10 @@ function CitizenProfile({
         <div>
           <dt>Affiliation</dt>
           <dd>{citizen.party?.name ?? "Independent"}</dd>
+        </div>
+        <div>
+          <dt>Aspiration</dt>
+          <dd>{lifeProfile ? aspirationOptions.find((option) => option.id === lifeProfile.aspiration)?.title : "Choosing a direction"}</dd>
         </div>
         <div>
           <dt>Player since</dt>
@@ -3191,7 +3298,7 @@ function Government({
         p_title: String(data.get("title")),
         p_summary: String(data.get("summary")),
         p_policy_type: String(data.get("type")),
-        p_proposed_value: Number(data.get("value")),
+        p_proposed_value: policyType === "welfare_payment" ? scToCents(data.get("value")) : Number(data.get("value")),
         p_idempotency_key: actionKey(),
       },
       "Policy opened for a 24-hour national vote.",
@@ -3201,8 +3308,8 @@ function Government({
     world.government.president_citizen_id === player.citizen.id;
   const programs = personalContext?.programs;
   const managedParty = society?.parties.find((party) => party.can_manage);
-  const valueLabel = policyType === "welfare_payment" ? "Daily payment (cents)" : "Basis points";
-  const valueMax = policyType === "welfare_payment" ? 100000 : policyType === "market_tax" ? 1000 : 5000;
+  const valueLabel = policyType === "welfare_payment" ? "Daily payment (SC)" : "Basis points";
+  const valueMax = policyType === "welfare_payment" ? 1000 : policyType === "market_tax" ? 1000 : 5000;
   return (
     <div className="page-stack">
       <Header
@@ -3364,6 +3471,7 @@ function Government({
                 type="number"
                 min="0"
                 max={valueMax}
+                step={policyType === "welfare_payment" ? "0.01" : "1"}
                 required
               />
             </label>
@@ -3508,7 +3616,7 @@ function ProposalCard({
   );
 }
 
-function World({ player, busy, action, actionKey, geography, vehicleState, logistics, serverClockOffset = 0 }: PageProps & { geography: GeographyState; logistics?: LogisticsState | null }) {
+function World({ player, busy, action, actionKey, geography, vehicleState, logistics, serverClockOffset = 0, section, navigate }: PageProps & { geography: GeographyState; logistics?: LogisticsState | null; section: ContextSection; navigate: (page: Page, section?: ContextSection) => void }) {
   const current = geography.regions.find((region) => region.id === geography.location.current_region_id) ?? geography.regions[0];
   const residence = geography.regions.find((region) => region.id === geography.location.residence_region_id);
   const [selectedId, setSelectedId] = useState(current?.id ?? 0);
@@ -3540,7 +3648,7 @@ function World({ player, busy, action, actionKey, geography, vehicleState, logis
   const localEvents = geography.events.filter((item) => item.region_id === region?.id);
   const localProjects = geography.projects.filter((item) => item.region_id === region?.id);
   return (
-    <div className="page-stack">
+    <div className={`page-stack world-page world-view-${section}`}>
       <Header
         eyebrow="One nation, five distinct regions"
         title="The living world of Aster"
@@ -3552,6 +3660,7 @@ function World({ player, busy, action, actionKey, geography, vehicleState, logis
           </div>
         }
       />
+      <ContextNav label="Town sections" active={section} navigate={(next) => navigate("world", next)} items={[{ id: "explore", text: "Explore" }, { id: "opportunities", text: "Local Opportunities" }, { id: "travel", text: "Travel" }, { id: "trade", text: "Trade" }, { id: "events", text: "Events & Projects" }]} />
       {geography.active_journey && <Panel className="journey-banner">
         <div className="journey-vehicle"><BusFront /><i /></div>
         <div><span className="eyebrow">JOURNEY IN PROGRESS</span><h2>{regionName(geography.active_journey.origin_region_id)} → {regionName(geography.active_journey.destination_region_id)}</h2><p>{titleCase(geography.active_journey.method)} · {journeySeconds ? `${Math.floor(journeySeconds / 60)}:${String(journeySeconds % 60).padStart(2, "0")} remaining` : "Ready to arrive"}</p></div>
@@ -3630,11 +3739,11 @@ function World({ player, busy, action, actionKey, geography, vehicleState, logis
           {logistics.owned_businesses.map((business) => <article className="carrier-card" key={business.id}><div><span className="eyebrow">YOUR LOGISTICS COMPANY</span><h3>{business.name}</h3><p>{business.vehicles.length ? `${business.vehicles.length} commercial vehicle${business.vehicles.length === 1 ? "" : "s"}` : "No commercial vehicle yet"} · {money(business.account_balance_cents)} operating cash</p></div>
             {logistics.capital_contributions_enabled && <form className="world-form" onSubmit={(event) => {
               event.preventDefault();
-              const amount = Number(new FormData(event.currentTarget).get("capital"));
+              const amount = scToCents(new FormData(event.currentTarget).get("capital"));
               void action("capitalize_business", { p_business_id: business.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, "Owner capital contributed to the business.");
-            }}><label>Capital contribution (cents)<input name="capital" type="number" min="100" max={player.account.balance_cents} step="100" required /></label><button className="button button-ghost" disabled={busy || player.account.balance_cents < 100}>Fund business</button></form>}
+            }}><label>Capital contribution (SC)<input name="capital" type="number" min="1" max={player.account.balance_cents / 100} step="0.01" required /></label><button className="button button-ghost" disabled={busy || player.account.balance_cents < 100}>Fund business</button></form>}
             {!business.vehicles.length && <div className="commercial-catalog">{logistics.catalog.map((vehicle) => <button key={vehicle.id} className="button button-ghost" disabled={busy || business.account_balance_cents < vehicle.purchase_price_cents} onClick={() => void action("purchase_commercial_vehicle", { p_business_id: business.id, p_catalog_id: vehicle.id, p_idempotency_key: actionKey() }, `${vehicle.name} added to ${business.name}.`)}><strong>{vehicle.name}</strong><small>{vehicle.capacity_units} units · {money(vehicle.purchase_price_cents)}</small></button>)}</div>}
-            {!!business.vehicles.length && <form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("configure_logistics_service", { p_business_id: business.id, p_base_price_cents: Number(data.get("base")), p_per_km_cents: Number(data.get("km")), p_per_unit_cents: Number(data.get("unit")), p_advertised: true, p_idempotency_key: actionKey() }, "Carrier prices published."); }}><label>Base cents<input name="base" type="number" min="100" defaultValue={business.service?.base_price_cents ?? 3000} /></label><label>Per km<input name="km" type="number" min="0" defaultValue={business.service?.per_km_cents ?? 100} /></label><label>Per unit<input name="unit" type="number" min="0" defaultValue={business.service?.per_unit_cents ?? 40} /></label><button className="button button-ghost" disabled={busy}>Advertise service</button></form>}
+            {!!business.vehicles.length && <form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("configure_logistics_service", { p_business_id: business.id, p_base_price_cents: scToCents(data.get("base")), p_per_km_cents: scToCents(data.get("km")), p_per_unit_cents: scToCents(data.get("unit")), p_advertised: true, p_idempotency_key: actionKey() }, "Carrier prices published."); }}><label>Base price (SC)<input name="base" type="number" min="1" step="0.01" defaultValue={centsToSC(business.service?.base_price_cents ?? 3000)} /></label><label>Per km (SC)<input name="km" type="number" min="0" step="0.01" defaultValue={centsToSC(business.service?.per_km_cents ?? 100)} /></label><label>Per unit (SC)<input name="unit" type="number" min="0" step="0.01" defaultValue={centsToSC(business.service?.per_unit_cents ?? 40)} /></label><button className="button button-ghost" disabled={busy}>Advertise service</button></form>}
           </article>)}
           {!!logistics.contracts.length && <div className="shipment-timeline">{logistics.contracts.map((contract) => { const provider = logistics.owned_businesses.some((business) => business.id === contract.logistics_business_id); const requester = contract.requester_citizen_id === player.citizen.id; const due = !!contract.arrives_at && new Date(contract.arrives_at).getTime() <= clock; return <article key={contract.id}><i className={contract.status} /><span><strong>{contract.quantity} {contract.resource_name} · {contract.provider_name}</strong><small>{regionName(contract.origin_region_id)} → {regionName(contract.destination_region_id)} · {titleCase(contract.status)} · capacity {contract.cargo_capacity}</small></span><b>{money(contract.delivery_price_cents)}</b>{provider && contract.status === "requested" && <button className="button button-ghost" disabled={busy} onClick={() => void action("accept_delivery_contract", { p_contract_id: contract.id, p_idempotency_key: actionKey() }, "Delivery accepted and in transit.")}>Accept</button>}{requester && contract.status === "requested" && <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_delivery_contract", { p_contract_id: contract.id, p_idempotency_key: actionKey() }, "Delivery request cancelled and escrow refunded.")}>Cancel</button>}{due && contract.status === "in_transit" && <button className="button button-gold" disabled={busy} onClick={() => void action("complete_delivery_contract", { p_contract_id: contract.id, p_idempotency_key: actionKey() }, "Delivery completed and escrow settled.")}>Complete</button>}</article>; })}</div>}
         </Panel>}
@@ -3644,7 +3753,7 @@ function World({ player, busy, action, actionKey, geography, vehicleState, logis
         </Panel>
       </div>
       <Panel className="projects-strip"><div className="section-heading"><div><span className="eyebrow">VISIBLE PUBLIC WORKS</span><h2>Projects in {region?.name}</h2><p>Voluntary contributions and authorised treasury spending are both conserved in the ledger.</p></div><Landmark /></div>
-        <div className="project-cards">{localProjects.map((project) => { const funded = project.citizen_funding_cents + project.government_funding_cents; const percent = Math.round(funded / project.target_cents * 100); const isPresident = player.government.president_citizen_id === player.citizen.id; return <article key={project.id} className={project.status === "complete" ? "complete" : ""}><span>{titleCase(project.project_type)}</span><h3>{project.name}</h3><p>{project.description}</p><div className="project-progress"><i style={{ width: `${percent}%` }} /></div><small>{money(funded)} of {money(project.target_cents)} · {percent}%</small>{project.status === "funding" && <form onSubmit={(event) => { event.preventDefault(); const amount = Number(new FormData(event.currentTarget).get("amount")); void action(isPresident ? "fund_public_project" : "contribute_to_project", { p_project_id: project.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, isPresident ? "Treasury funding authorised." : "Voluntary contribution recorded."); }}><input name="amount" type="number" min={isPresident ? 10000 : 100} step="100" placeholder="Amount in cents" required /><button className="button button-ghost" disabled={busy}>{isPresident ? "Fund from treasury" : "Contribute"}</button></form>}{project.status === "complete" && <strong>Open to the community</strong>}</article>; })}</div>
+        <div className="project-cards">{localProjects.map((project) => { const funded = project.citizen_funding_cents + project.government_funding_cents; const percent = Math.round(funded / project.target_cents * 100); const isPresident = player.government.president_citizen_id === player.citizen.id; return <article key={project.id} className={project.status === "complete" ? "complete" : ""}><span>{titleCase(project.project_type)}</span><h3>{project.name}</h3><p>{project.description}</p><div className="project-progress"><i style={{ width: `${percent}%` }} /></div><small>{money(funded)} of {money(project.target_cents)} · {percent}%</small>{project.status === "funding" && <form onSubmit={(event) => { event.preventDefault(); const amount = scToCents(new FormData(event.currentTarget).get("amount")); void action(isPresident ? "fund_public_project" : "contribute_to_project", { p_project_id: project.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, isPresident ? "Treasury funding authorised." : "Voluntary contribution recorded."); }}><input name="amount" type="number" min={isPresident ? 100 : 1} step="0.01" placeholder="Amount in SC" required /><button className="button button-ghost" disabled={busy}>{isPresident ? "Fund from treasury" : "Contribute"}</button></form>}{project.status === "complete" && <strong>Open to the community</strong>}</article>; })}</div>
       </Panel>
       {!!geography.journey_history.length && <Panel><div className="section-heading"><div><span className="eyebrow">PRIVATE TRAVEL RECORD</span><h2>Your recent journeys</h2></div><MapPin /></div><div className="compact-list">{geography.journey_history.map((journey) => <div key={journey.id}><span><strong>{regionName(journey.origin_region_id)} → {regionName(journey.destination_region_id)}</strong><small>{titleCase(journey.method)} · {dateTime(journey.departed_at)}</small></span><b>{money(journey.cost_cents)}</b></div>)}</div></Panel>}
     </div>

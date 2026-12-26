@@ -4,6 +4,12 @@
 
 This roadmap prioritises player comprehension, attachment and repeatable enjoyment over system count. Complexity estimates are relative: **S** (days), **M** (one to several weeks), **L** (multi-week/cross-system), **XL** (major milestone). Acceptance criteria are player-facing and should be validated with fresh participants, not only automated correctness.
 
+## PX-1A progress note - 26 December 2026
+
+- P0.2 is partially delivered: My Life and People now have focused contextual sections and hash deep links; Town and Activities have contextual route vocabularies, but their remaining internal mega-sections still need fuller extraction during PX-1B/C.
+- P1.4's cent-native form defect is resolved for the currently identified multiplayer monetary inputs. Exact string-to-integer conversion has unit coverage; authoritative RPC validation remains unchanged.
+- Structured persistent appearance and a changeable aspiration are implemented in a forward migration and shared avatar component. Live migration and fresh confirmed-account verification remain blocked until a reviewed database channel and unused confirmed QA identity are available.
+
 ## P0 — Critical participation and comprehension
 
 ### P0.1 — Build a representative fresh-citizen first session

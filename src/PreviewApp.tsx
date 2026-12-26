@@ -21,7 +21,8 @@ const nav: Array<{ id: Exclude<PreviewPage, "landing" | "character">; label: str
 function loadPreview(): PreviewState {
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as PreviewState | null
-    return stored?.version === 1 ? stored : initialPreviewState()
+    const initial = initialPreviewState()
+    return stored?.version === 1 ? { ...initial, ...stored, avatar: { ...initial.avatar, ...stored.avatar } } : initial
   } catch { return initialPreviewState() }
 }
 

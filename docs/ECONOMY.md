@@ -8,6 +8,8 @@ Currency exists in citizen, business, national treasury, and founding reserve ac
 
 The initial money supply is allocated explicitly at genesis. Citizens who joined during the founding milestones keep their original 15,000 SC endowment and every asset bought with it. New citizens receive a 3,000 SC starting fund from the founding reserve exactly once. This is enough to make personal choices without immediately buying an upgraded home or enterprise. Registering a business still moves 12,000 SC from the citizen: 3,500 SC becomes business operating cash and the remainder enters the treasury. No work or production action creates money.
 
+PX-1A character appearance and aspiration are explicitly non-economic. Updating them writes no ledger entry, creates no resource and changes no wage, price, tax, reputation or political authority. Preview Auth metadata contains only bounded identity preferences. Changed player-facing price, rent, contribution and service forms accept SC decimals and convert their string representation exactly to integer cents before calling the existing authoritative RPCs; the database continues to validate integer-cent bounds.
+
 ## Resources and production
 
 Inventories store available and reserved whole units. Creation and destruction are explicit movements. The founding grant includes six food, three wood, one stone, and zero iron.
