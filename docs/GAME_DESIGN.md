@@ -37,6 +37,12 @@ There are no fictional citizens, candidates, votes, or presidents in multiplayer
 
 ## Core loops
 
+### Workplaces
+
+At the field crew, divide four effort between harvesting, watering and saving seed. At the joinery bench, order three operations to favour accuracy or speed. At the market counter, fill up to three spaces with fragile jars or dry parcels and decide what to wrap. Drills use practice stock and simulated orders, including at player-owned workplaces. Aster Public Works offers all three through its existing system contract.
+
+Standard and interactive shifts share pay, contract promotions and the one-shift-per-UTC-day limit. Interactive shifts train two skills within their profession. At 30 combined points, the player can tend a larger seed trial, fit a trial joint, or wrap a second parcel. Skills survive a change of employer. Each skill caps at 100.
+
 ### Citizen loop
 
 Work or run a business → earn → shop or save → improve a home and collection → gain recognition → pursue larger personal, social, economic, or civic ambitions.

@@ -25,6 +25,7 @@ export function CitizenAvatar({ avatar, name = "Your citizen", compact = false }
         <i className="avatar-ear avatar-ear-right" />
         <i className="avatar-eye avatar-eye-left" />
         <i className="avatar-eye avatar-eye-right" />
+        <i className="avatar-nose" />
         <i className="avatar-mouth" />
         <i className="avatar-freckles" />
         <i className="avatar-glasses" />

@@ -59,6 +59,30 @@ const economy = {
 };
 
 const netWage = (gross) => gross - Math.ceil((gross * economy.incomeTaxBps) / 10_000);
+console.log("PX-1B employment projection (assumes funded contracts and 12% tax)");
+console.table(Object.entries({
+  "Public Works training": 6500,
+  "Agriculture reference": 6500,
+  "Joinery reference": 8500,
+  "Counter reference": 7500,
+}).flatMap(([workplace, base]) => [8, 28].map((daysWorked) => {
+  let rate = base;
+  let gross = 0;
+  let net = 0;
+  for (let shift = 1; shift <= daysWorked; shift++) {
+    gross += rate;
+    net += netWage(rate);
+    if (shift === 5 || shift === 15) rate = Math.ceil(rate * 105 / 100);
+  }
+  return {
+    workplace, daysWorked, employerDebitSC: (gross / 100).toFixed(2),
+    standardNetSC: (net / 100).toFixed(2), assignmentNetSC: (net / 100).toFixed(2),
+    treasuryTaxSC: ((gross - net) / 100).toFixed(2), assignmentStockUnits: 0,
+  };
+})));
+console.log("First-level Public Works payroll per day for 1 / 3 / 12 workers: 65 / 195 / 780 SC.");
+console.log("At 500,000 SC initial operating cash, those base-only expenses imply 7692 / 2564 / 641 whole days before depletion, excluding promotions and other movements.");
+console.log("A staffed business needs the same operating margin to fund a standard or interactive shift. With unchanged stock and revenue, each lowers pre-payroll margin by the gross wage.");
 const shiftsToGoal = (goal, gross) =>
   Math.max(0, Math.ceil((goal - economy.startingCents) / netWage(gross)));
 

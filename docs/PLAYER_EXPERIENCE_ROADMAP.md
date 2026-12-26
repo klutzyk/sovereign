@@ -10,6 +10,10 @@ This roadmap prioritises player comprehension, attachment and repeatable enjoyme
 - P1.4's cent-native form defect is resolved for the currently identified multiplayer monetary inputs. Exact string-to-integer conversion has unit coverage; authoritative RPC validation remains unchanged.
 - Structured persistent appearance and a changeable aspiration are implemented in a forward migration and shared avatar component. Live migration and fresh confirmed-account verification remain blocked until a reviewed database channel and unused confirmed QA identity are available.
 
+## PX-1B progress note
+
+P1.1 now includes three illustrated work drills in Activities and the no-account preview. Each drill changes the player's skill mix. Standard shifts preserve access to the same pay and contract promotions. Live rollout and parallel multi-session verification remain pending. PX-1C can reuse the illustrated activity shell, control patterns and server receipt presentation while giving fishing its own inventory and discovery rules.
+
 ## P0 — Critical participation and comprehension
 
 ### P0.1 — Build a representative fresh-citizen first session

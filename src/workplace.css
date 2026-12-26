@@ -1,0 +1,67 @@
+.workplace {
+  overflow: hidden;
+  border: 1px solid #bba474;
+  border-radius: 20px;
+  background: #fff9e9;
+  color: #213e36;
+}
+.workplace-scene { position: relative; background: #c5d6a8; }
+.workplace-art { display: block; width: 100%; height: clamp(145px, 35vw, 350px); }
+.preview-shell { scroll-padding-bottom: 96px; }
+.workplace button { scroll-margin-bottom: 96px; }
+.workplace-scene .citizen-avatar { position: absolute; bottom: 9%; right: 5%; width: clamp(52px, 11%, 105px); }
+.workplace-scene h2 {
+  position: absolute; left: 5%; bottom: 8%; margin: 0; padding: 6px 12px;
+  border-radius: 8px; background: #173e35; color: #fff5dc;
+  font: 750 clamp(1.1rem, 3vw, 1.8rem) 'Bricolage Grotesque Variable', sans-serif;
+}
+.workplace-controls { padding: clamp(12px, 3vw, 28px); }
+.workplace-controls p { margin: 0 0 12px; color: #344d43; }
+.work-stock { font-weight: 700; margin-bottom: 6px; }
+.work-quantities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.work-quantities > div { display: grid; justify-items: center; text-align: center; align-content: end; padding: 5px; background: #f2e8cc; border-radius: 9px; }
+.work-object { width: min(100%, 96px); display: block; margin-inline: auto; }
+.work-stepper { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.work-decisions { display: flex; flex-wrap: wrap; gap: 8px; }
+.work-stepper button, .work-decisions button { min-height: 44px; border: 1px solid #a39066; border-radius: 8px; background: #fffaf0; color: #163c34; font: inherit; padding: 6px; }
+.work-stepper button { min-width: 34px; }
+.workplace button:disabled { opacity: .55; cursor: default; }
+.bench-sequence { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0; list-style-position: inside; }
+.bench-sequence li { padding: 8px; border-bottom: 4px solid #976144; background: #ebd4af; }
+.workplace .work-result { min-height: 3em; margin: 12px 0; }
+.work-result strong { display: block; }
+.workplace-launch { display: flex; flex-wrap: wrap; gap: 8px; }
+.workplace-launch button { max-width: 100%; }
+
+.citizen-avatar .avatar-head {
+  z-index: 1;
+  box-shadow: inset -5px -3px #60382228;
+}
+.citizen-avatar .avatar-hair {
+  z-index: 2;
+  top: 15%;
+  height: 23%;
+  box-shadow: inset 4px 3px #ffffff24;
+}
+.citizen-avatar.avatar-hair-waves .avatar-hair { transform: rotate(-9deg); border-radius: 54% 48% 32% 23%; }
+.citizen-avatar.avatar-hair-crop .avatar-hair { height: 18%; }
+.citizen-avatar.avatar-hair-coils .avatar-hair { height: 24%; box-shadow: none; }
+.citizen-avatar.avatar-hair-bob .avatar-hair { z-index: 0; height: 48%; }
+.citizen-avatar .avatar-eye {
+  top: 48%;
+  width: 9%;
+  height: 8%;
+  background: #302521;
+  box-shadow: 0 -0.23em 0 -0.08em #60382270;
+}
+.citizen-avatar.avatar-face-serene .avatar-eye { height: 3%; }
+.citizen-avatar .avatar-nose { position: absolute; top: 53%; left: 47%; width: 8%; height: 11%; border-right: 1px solid #6c392e90; border-bottom: 1px solid #6c392e90; border-radius: 50%; }
+.citizen-avatar .avatar-body { box-shadow: inset -9px -3px #173c3b37; }
+.citizen-avatar .avatar-body::after {
+  content: ""; position: absolute; top: 20%; left: 37%; width: 26%; height: 23%;
+  border: solid #f7dfb8aa; border-width: 0 2px 2px; border-radius: 0 0 50% 50%;
+}
+.citizen-avatar .avatar-scarf { z-index: 3; }
+.citizen-avatar.avatar-accessory-none .avatar-scarf { display: none; }
+.preview-room .room-slot .work-object { width: min(100%, 116px); max-height: 100%; }
+.possession-art .work-object { width: min(100%, 130px); height: 100%; }

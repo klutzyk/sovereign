@@ -1,3 +1,5 @@
+import { assessWork, type Profession, type WorkPlan } from "./work"
+
 export type PreviewAspiration = "home" | "business" | "explore" | "friends" | "collect" | "influence"
 export type PreviewAvatar = {
   skin: "light" | "warm" | "deep" | "dark"
@@ -20,6 +22,7 @@ export type PreviewState = {
   balanceCents: number
   job: PreviewJob | null
   worked: boolean
+  workPlan?: WorkPlan
   ownedItems: PreviewItem[]
   furnishedItem: PreviewItem | null
   discovered: boolean
@@ -28,8 +31,9 @@ export type PreviewState = {
 export const previewJobs: Record<PreviewJob, { name: string; role: string; wageCents: number; note: string }> = {
   gardens: { name: "Willowmere Gardens", role: "Garden hand", wageCents: 6500, note: "A practical start close to food and the valley community." },
   workshop: { name: "Greenweald Workshop", role: "Furniture apprentice", wageCents: 8500, note: "Better pay and a first look at how player-made goods begin." },
-  library: { name: "Aster Library", role: "Library assistant", wageCents: 7500, note: "A civic role near exhibitions, discussions and the capital." },
+  library: { name: "Aster Practice Market", role: "Counter assistant", wageCents: 7500, note: "Pack practice orders at the capital's training counter." },
 }
+export const previewProfessions: Record<PreviewJob, Profession> = { gardens: "farm", workshop: "wood", library: "retail" }
 
 export const previewItems: Record<PreviewItem, { name: string; priceCents: number; slot: string }> = {
   plant: { name: "Window plant", priceCents: 2500, slot: "window" },
@@ -55,7 +59,7 @@ export const initialPreviewState = (): PreviewState => ({
 export type PreviewAction =
   | { type: "identity"; name: string; biography: string; aspiration: PreviewAspiration; avatar: PreviewAvatar }
   | { type: "job"; job: PreviewJob }
-  | { type: "work" }
+  | { type: "work"; plan: WorkPlan }
   | { type: "buy"; item: PreviewItem }
   | { type: "furnish"; item: PreviewItem }
   | { type: "discover" }
@@ -65,12 +69,12 @@ export type PreviewAction =
 export function applyPreviewAction(state: PreviewState, action: PreviewAction): PreviewState {
   if (action.type === "reset") return initialPreviewState()
   if (action.type === "identity") return { ...state, name: action.name.trim().slice(0, 32), biography: action.biography.trim().slice(0, 180), aspiration: action.aspiration, avatar: action.avatar }
-  if (action.type === "job") return { ...state, job: action.job }
+  if (action.type === "job") return state.worked ? state : { ...state, job: action.job }
   if (action.type === "work") {
-    if (!state.job || state.worked) return state
+    if (!state.job || state.worked || !assessWork(previewProfessions[state.job], action.plan)) return state
     const gross = previewJobs[state.job].wageCents
-    const tax = Math.floor(gross * 1200 / 10000)
-    return { ...state, worked: true, balanceCents: state.balanceCents + gross - tax }
+    const tax = Math.ceil(gross * 1200 / 10000)
+    return { ...state, worked: true, workPlan: action.plan, balanceCents: state.balanceCents + gross - tax }
   }
   if (action.type === "buy") {
     const item = previewItems[action.item]

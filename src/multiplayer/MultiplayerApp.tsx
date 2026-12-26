@@ -51,6 +51,8 @@ import {
 } from "lucide-react";
 import { requireSupabase } from "./supabase";
 import { CitizenAvatar, avatarOptions } from "../CitizenAvatar";
+import { PaySlip, Workplace, type WorkReceipt } from "../Workplace";
+import { professions, type Profession } from "../domain/work";
 import type { PreviewAspiration, PreviewAvatar, PreviewState } from "../domain/preview";
 import { centsToSC, scToCents } from "../domain/money";
 import type {
@@ -319,7 +321,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
   }, []);
 
   const navigate = (nextPage: Page, nextSection?: ContextSection) => {
-    setPage(nextPage);
+    setPage(nextPage === "activities" && nextSection === "work" ? "employment"
+      : nextPage === "activities" && nextSection === "business" ? "businesses" : nextPage);
     setSection(nextSection);
     const path = pathFor(nextPage, nextSection);
     if (window.location.hash !== path) window.history.pushState(null, "", path);
@@ -329,11 +332,13 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
     name: string,
     args: Record<string, unknown>,
     success: string,
+    onSuccess?: (data: unknown) => void,
   ) => {
     setBusy(true);
-    const { error } = await client.rpc(name, args);
+    const { data, error } = await client.rpc(name, args);
     if (error) setNotice({ message: error.message, error: true });
     else {
+      onSuccess?.(data);
       setNotice({ message: success, error: false });
       await refresh();
     }
@@ -426,7 +431,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       case "businesses":
         return <Businesses {...shared} />;
       case "employment":
-        return <Employment {...shared} />;
+        return <Employment {...shared} navigate={navigate} />;
       case "government":
         return <Government {...shared} />;
       case "world":
@@ -580,6 +585,7 @@ type PageProps = {
     name: string,
     args: Record<string, unknown>,
     success: string,
+    onSuccess?: (data: unknown) => void,
   ) => Promise<boolean>;
   actionKey: () => string;
 };
@@ -951,22 +957,13 @@ function Overview({
         <div className="quest-grid">
           <button
             className="quest quest-work"
-            disabled={busy}
-            onClick={() =>
-              player.employment
-                ? void action(
-                    "work_shift",
-                    { p_idempotency_key: actionKey() },
-                    "Shift completed. Net wages and tax were settled.",
-                  )
-                : navigate("employment")
-            }
+            onClick={() => navigate("employment")}
           >
             <span>
               <Pickaxe />
             </span>
             <strong>
-              {player.employment ? "Work your shift" : "Get a job"}
+              {player.employment ? "Visit your workplace" : "Get a job"}
             </strong>
             <small>
               {player.employment?.business_name ?? "See who is hiring"}
@@ -2324,7 +2321,46 @@ function BusinessCard({
   );
 }
 
-function Employment({ player, world, busy, action, actionKey }: PageProps) {
+type WorkplaceState = {
+  professions: Profession[];
+  system: boolean;
+  paid: boolean;
+  pay_slip: WorkReceipt | null;
+  skills: Partial<Record<Profession, { craft: number; pace: number }>>;
+  assignment: { id: string; profession: Profession; advanced: boolean; expires_at: string; receipt: WorkReceipt | null } | null;
+};
+
+function Employment({ player, world, lifeState, busy, action, actionKey, navigate }: PageProps & { navigate: (page: Page) => void }) {
+  const client = requireSupabase();
+  const [workplace, setWorkplace] = useState<WorkplaceState | null>(null);
+  const [receipt, setReceipt] = useState<WorkReceipt | null>(null);
+  const [closing, setClosing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const employment = player.employment;
+  const profile = lifeState?.profile;
+  const avatar = profile?.skin_tone ? {
+    skin: profile.skin_tone, hair: profile.hairstyle, hairColour: profile.hair_colour,
+    facial: profile.facial_appearance, outfit: profile.outfit, accessory: profile.accessory, background: profile.background,
+  } : defaultAvatar;
+  useEffect(() => {
+    if (!employment) return;
+    let active = true;
+    void client.rpc("get_workplace").then(({ data, error }) => {
+      if (!active) return;
+      setWorkplace(data as WorkplaceState | null);
+      setLoadError(Boolean(error));
+    });
+    return () => { active = false; };
+  }, [client, employment]);
+  const assignment = workplace?.assignment;
+  const standardReceipt = closing ? receipt : !assignment?.receipt ? workplace?.pay_slip : null;
+  useEffect(() => {
+    if (!assignment || assignment.receipt) return;
+    const timer = window.setTimeout(() => setWorkplace((current) =>
+      current?.assignment?.id === assignment.id ? { ...current, assignment: null } : current
+    ), Math.max(0, Date.parse(assignment.expires_at) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [assignment]);
   const jobs = world.businesses.filter(
     (business) =>
       business.status === "active" &&
@@ -2334,8 +2370,8 @@ function Employment({ player, world, busy, action, actionKey }: PageProps) {
     <div className="page-stack">
       <Header
         eyebrow="LABOUR EXCHANGE"
-        title="Employment"
-        detail="One active contract per citizen. Wages are debited from the employer and tax is transferred to the treasury."
+        title="Work"
+        detail="Choose a standard shift or practise a trade. Your employer funds one shift per UTC day."
         aside={
           <div className="header-stat">
             <span>INCOME TAX</span>
@@ -2346,6 +2382,7 @@ function Employment({ player, world, busy, action, actionKey }: PageProps) {
           </div>
         }
       />
+      <button className="button button-ghost" onClick={() => navigate("activities")}>All activities</button>
       {player.employment ? (
         <Panel className="current-job">
           <div className="job-emblem">
@@ -2364,16 +2401,17 @@ function Employment({ player, world, busy, action, actionKey }: PageProps) {
           <div className="button-stack">
             <button
               className="button button-gold"
-              disabled={busy}
+              disabled={busy || workplace?.paid || Boolean(receipt)}
               onClick={() =>
                 void action(
                   "work_shift",
                   { p_idempotency_key: actionKey() },
                   "Shift completed. Net wages and tax were settled.",
+                  (data) => { setReceipt(data as WorkReceipt); setClosing(true); },
                 )
               }
             >
-              <Clock3 size={14} /> Work shift
+              <Clock3 size={14} /> {workplace?.paid || receipt ? "Today's shift paid" : "Standard shift"}
             </button>
             <button
               className="button button-ghost"
@@ -2383,6 +2421,7 @@ function Employment({ player, world, busy, action, actionKey }: PageProps) {
                   "resign_job",
                   { p_idempotency_key: actionKey() },
                   "Employment contract ended.",
+                  () => { setWorkplace(null); setReceipt(null); setClosing(false); },
                 )
               }
             >
@@ -2402,6 +2441,32 @@ function Employment({ player, world, busy, action, actionKey }: PageProps) {
           </div>
         </Panel>
       )}
+      {employment && loadError && <p role="status">Interactive assignments are unavailable on this server. Standard shifts are open.</p>}
+      {employment && standardReceipt && <Panel>
+        <PaySlip receipt={standardReceipt} />
+      </Panel>}
+      {employment && workplace && <section aria-label="Workplace assignments">
+        <p>{workplace.system ? "System employment · supervised practice assignments" : "Employer practice assignments"} · Results are recorded as skills. Business stock is settled separately.</p>
+        {!workplace.paid && !receipt && <div className="workplace-launch">
+          {workplace.professions.map((profession) => <button className="button button-ghost" key={profession} disabled={busy} onClick={() => void action(
+            "begin_work_assignment", { p_profession: profession, p_idempotency_key: actionKey() },
+            "Assignment ready.", (data) => { setWorkplace(data as WorkplaceState); setClosing(false); }
+          )}>{assignment?.profession === profession ? "Resume " : "Open "}{professions[profession].name.toLowerCase()}</button>)}
+        </div>}
+        {workplace.professions.map((profession) => {
+          const skill = workplace.skills[profession];
+          const progress = (skill?.craft ?? 0) + (skill?.pace ?? 0);
+          return <p key={profession}><strong>{professions[profession].name}</strong> · {skill?.craft ?? 0} {professions[profession].craft.toLowerCase()} · {skill?.pace ?? 0} {professions[profession].pace.toLowerCase()} · {progress >= 30 ? `${professions[profession].advanced} unlocked` : `${progress}/30 toward ${professions[profession].advanced.toLowerCase()}`}</p>;
+        })}
+      </section>}
+      {employment && assignment && !closing && (!workplace?.paid || assignment.receipt || receipt) && <Workplace
+        key={assignment.id} profession={assignment.profession} advanced={assignment.advanced} avatar={avatar}
+        name={profile?.display_name ?? player.citizen.username} busy={busy}
+        receipt={receipt ?? assignment.receipt}
+        submit={(plan) => void action("finish_work_assignment", {
+          p_assignment_id: assignment.id, p_plan: plan, p_idempotency_key: actionKey(),
+        }, "Assignment settled.", (data) => setReceipt(data as WorkReceipt))}
+      />}
       <Panel>
         <div className="section-title">
           <div>

@@ -48,6 +48,10 @@ A citizen has at most one active employment contract and may settle one optional
 
 Each completed shift adds ten occupation experience. Promotions at 50 and 150 experience raise the contract wage by 5%. Experience belongs to the current contract and supports meaningful progression without permanent character classes or mandatory streaks.
 
+PX-1B assignments settle through the same shift and ledger path. Across both work modes, the business funds the contract wage, the treasury receives integer-rounded income tax, and the citizen receives the net. Practice results produce zero inventory units and zero sale proceeds. Scheduled production, manual manufacturing, input costs and staffing capacity continue to govern player-owned firms.
+
+The simulated 28-shift Public Works scenario with a 65 SC base and 12% tax debits 1,939.21 SC from the employer, pays 1,706.38 SC net and transfers 232.83 SC to the treasury. A worker who takes eight shifts in the same period receives 466.18 SC net. Both totals include the applicable contract promotions and are identical between work modes. At base pay, one, three and twelve workers cost 65, 195 and 780 SC per day respectively. The original finite 500,000 SC payroll seed covers roughly 7,692, 2,564 or 641 days in that base-only illustration. Actual runway depends on the current balance, promotion mix and participation. Assignment specialisation has no cash value and the daily settlement cap bounds automation.
+
 Market, income, and corporate tax rates are stored as integer basis points. Only an elected, in-term president may introduce a bounded tax proposal; it must remain open to citizen voting for at least 24 hours and is applied only by server-side window finalization.
 
 ## Treasury spending
