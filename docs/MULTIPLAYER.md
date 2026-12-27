@@ -1,5 +1,13 @@
 # Multiplayer operations
 
+## PX-1D room verification
+
+Run `node scripts/room-sql-check.mjs <directory-containing-embedded-postgres>` against a temporary PostgreSQL cluster. The check uses `embedded-postgres@17.12.0-beta.19`, installed outside the project. It loads the full migration chain, uses isolated Auth and Cron stand-ins, switches to the authenticated role with fixture caller IDs, and runs the multiplayer invariant SQL. Two PostgreSQL connections verify that a competing save waits and then rejects the stale revision. An optional second path exports isolated public and rental projections for visual checks.
+
+With Vite on port 5173, pass `scripts/room-browser-check.js` to the Playwright MCP code runner as a filename. It makes an isolated preview character and checks the work, buy, decorate and save loop, followed by hit-testing fishing controls at the four review widths.
+
+After applying pending migrations to the confirmed project, run hosted invariant SQL and security, performance and health advisors. Verify editing, rentals and visits with confirmed QA citizens. Room RPCs use explicit authenticated-only grants and empty search paths. Their definer execution keeps private placement and transfer records behind checked RPCs.
+
 ## Target project
 
 The configured development project reference is `nlnazhnuqsyigmqisrco`. Confirm the URL before applying migrations. Never apply this repository's schema to another project by assumption.

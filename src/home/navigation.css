@@ -1,0 +1,33 @@
+/* Navigation occupies its own space in the document at every breakpoint. */
+.preview-shell { padding-bottom: 0; }
+.preview-shell .preview-nav {
+  position: static;
+  transform: none;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(520px, calc(100% - 24px));
+  margin: 12px auto 0;
+  border-radius: 16px;
+  padding: 5px;
+}
+.preview-shell .sandbox-link { position: static; margin: 0 24px 16px; }
+.preview-shell .preview-moment { pointer-events: none; }
+.multiplayer-shell.game-shell { padding-bottom: 0; }
+.multiplayer-shell .topbar { position: relative; inset: auto; }
+.multiplayer-shell .world-status { position: static; }
+.multiplayer-shell .sidebar, .multiplayer-shell .sidebar.sidebar-open {
+  position: relative;
+  inset: auto;
+  margin: 0 auto;
+  width: min(535px, 100%);
+  z-index: auto;
+}
+.multiplayer-shell .content { padding-top: 20px; }
+.multiplayer-shell .toast { pointer-events: none; }
+.home-room-links { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+.home-availability { padding-top: 10px; }
+.visited-home .home-stage { border-radius: 10px; }
+@media (max-width: 800px) {
+  .multiplayer-shell .sidebar, .multiplayer-shell .sidebar.sidebar-open { height: auto; min-height: 58px; }
+  .multiplayer-shell .sidebar nav { width: 100%; }
+  .multiplayer-shell .sidebar nav button { flex: 1; min-width: 0; }
+}

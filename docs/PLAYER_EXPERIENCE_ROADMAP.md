@@ -20,6 +20,17 @@ Leisure now has one complete visual activity: five regional locations, direct sc
 
 Employment's illustrated workplaces remain mostly backgrounds around numeric or sequential controls. PX-1D should refine one workplace at a time using direct environmental interaction. Other candidates are fish transfers through common market/gift architecture, public journal presentation, richer landmarks and moderated human testing. The room editor remains outside PX-1C.
 
+## PX-1D progress note
+
+Home decoration uses a shared illustrated placement surface with bounded coordinates, free finishes and a server-validated save. Preview and multiplayer navigation sit in document flow, and editing opens a focused dialog. Workshops, purchases, rentals and privacy use the existing ownership model. Hosted rollout and moderated sessions remain open.
+
+### PX-1E refinement priorities
+
+- Give fishing regions distinct landmarks, silhouettes, bank and water geometry, weather and scene compositions. The current palette swaps and shared horizon are insufficient.
+- Reduce journal density on mobile with regional grouping and compact undiscovered entries. Integrate the angler into the environment with consistent scale, stance, rod connection and lighting.
+- Replace first-pass fishing artwork and interior sprites with more detailed original pieces. Preserve stable room asset keys, anchors and footprints during replacements.
+- Use moderated first-session, collecting, rental, visit and workshop journeys to test comprehension and return intent. Revisit affordability and availability using observed decisions.
+
 ## P0 — Critical participation and comprehension
 
 ### P0.1 — Build a representative fresh-citizen first session

@@ -236,3 +236,56 @@ if (Math.max(...Object.values(economy.regionalTravel).map((route) => route.coach
 if (Object.keys(economy.regionalSupply).length !== 5) throw new Error("The founding geography must retain exactly five distinct regions.");
 if (maximumAssumedDailyFishingGross >= netWage(economy.wages.agriculture)) throw new Error("Fishing sensitivity gross must not dominate entry employment before tax and travel.");
 if (economy.fishing.dailyKeepLimit > 6) throw new Error("Fishing extraction limit exceeds the reviewed daily bound.");
+
+const starterFurnishings = [
+  { name: "Window plant", cents: 2500, supply: 120 },
+  { name: "Patchwork bed", cents: 3500, supply: 120 },
+  { name: "Kiln clay vase", cents: 3200, supply: 60 },
+  { name: "Oak dining chair", cents: 4800, supply: 60 },
+  { name: "Willow Valley rug", cents: 5600, supply: 60 },
+];
+const sc = (cents) => (cents / 100).toFixed(2);
+const firstShift = netWage(economy.wages.agriculture);
+console.log("PX-1D furnishings from one entry shift, assuming founding stock is available");
+console.table(starterFurnishings.map(({ name, cents, supply }) => ({
+  furnishing: name, priceSC: sc(cents), netShiftSharePct: Math.round(100 * cents / firstShift),
+  wageLeftSC: sc(firstShift - cents), finiteSystemUnits: supply,
+})));
+if (starterFurnishings.some(({ cents }) => cents > firstShift)) throw new Error("A starter furnishing exceeds one reference net shift.");
+
+const roomStock = starterFurnishings.reduce((sum, { supply }) => sum + supply, 0);
+console.log("Low-population availability with untouched stock. Trades and resales determine availability after depletion.");
+console.table([1, 3, 12, 60, 120].map((population) => ({
+  citizens: population, availableSystemPieces: roomStock,
+  starterStylesAvailableToEverybody: starterFurnishings.filter(({ supply }) => supply >= population).length,
+  workshopOnlyNewProducts: 5, guaranteedSystemBuybackSC: "0.00",
+})));
+
+// Prices are illustrative input acquisition and listed asks. Sold volume is
+// independent of production, and no rent, wages, fees beyond market tax, or freight are included.
+const inputQuote = { wood: 720, fibre: 530, iron: 1680, stone: 680 };
+const recipes = [
+  ["Oak dining chair", 2, 1400, { wood: 2 }, 4800],
+  ["Willow Valley rug", 2, 1800, { fibre: 3 }, 5600],
+  ["Kiln clay vase", 2, 1200, { stone: 2 }, 3200],
+  ["Civic bookshelf", 1, 2400, { wood: 3 }, 15500],
+  ["Copper pendant", 1, 1700, { iron: 2 }, 11500],
+  ["Linen settee", 1, 3000, { wood: 3, fibre: 3 }, 19500],
+  ["Painted sideboard", 1, 2500, { wood: 4 }, 17500],
+  ["Valley tapestry", 1, 2000, { fibre: 4 }, 12500],
+];
+console.log("Illustrative workshop batches at 5% sales tax. Unsold stock earns zero revenue.");
+console.table(recipes.map(([item, units, operations, inputs, ask]) => {
+  const materials = Object.entries(inputs).reduce((sum, [name, quantity]) => sum + inputQuote[name] * quantity, 0);
+  const cost = materials + operations;
+  const receipt = ask - Math.ceil(ask * 500 / 10000);
+  const breakEvenAsk = Math.ceil(Math.ceil(cost / units) * 10000 / 9500);
+  return {
+    item, units, inputSC: sc(materials), operationSC: sc(operations), breakEvenAskSC: sc(breakEvenAsk),
+    assumedAskSC: sc(ask), soldOutMarginSC: sc(receipt * units - cost), unsoldCashFlowSC: sc(-cost),
+  };
+}));
+const allStarterSpend = starterFurnishings.reduce((sum, { cents }) => sum + cents, 0);
+const cottageWeekly = economy.weeklyRentCents.cottage;
+console.log(`Five starter pieces cost ${sc(allStarterSpend)} SC. A reference cottage renter with seven entry shifts has ${sc(firstShift * 7 - cottageWeekly)} SC after rent, before all other spending.`);
+console.log("Rooms and finishes create no currency or stock. An item stays owned through placement and removal, remains unavailable for trade while placed, and returns to its owner after a tenancy.");

@@ -4,7 +4,7 @@ import App from './App'
 import { PreviewApp } from './PreviewApp'
 import { MultiplayerApp } from './multiplayer/MultiplayerApp'
 import { multiplayerConfigured } from './multiplayer/supabase'
-import type { PreviewState } from './domain/preview'
+import { characterPreferences, type CharacterPreferences } from './domain/preview'
 
 export default function SovereignRoot() {
   const [mode, setMode] = useState<'preview' | 'multiplayer' | 'sandbox'>(() => {
@@ -14,14 +14,14 @@ export default function SovereignRoot() {
     return 'preview'
   })
   const [authIntent, setAuthIntent] = useState<'register' | 'signin'>('signin')
-  const [previewPreferences, setPreviewPreferences] = useState<PreviewState | undefined>()
+  const [previewPreferences, setPreviewPreferences] = useState<CharacterPreferences | undefined>()
 
   if (mode === 'sandbox') {
     return <><button className="mode-switch" onClick={() => setMode('preview')}><ShieldCheck size={15} /> Return to player preview</button><App /></>
   }
   if (mode === 'preview') {
     return <PreviewApp
-      onStartPersistent={(preferences) => { setPreviewPreferences(preferences); setAuthIntent('register'); setMode('multiplayer') }}
+      onStartPersistent={(preview) => { setPreviewPreferences(preview && characterPreferences(preview)); setAuthIntent('register'); setMode('multiplayer') }}
       onReturning={() => { setAuthIntent('signin'); setMode('multiplayer') }}
       onOpenSandbox={() => setMode('sandbox')}
     />

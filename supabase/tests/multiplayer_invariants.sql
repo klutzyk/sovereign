@@ -78,9 +78,35 @@ begin
     join public.citizen_possessions cp on cp.id=hf.citizen_possession_id
     join public.possession_catalog pc on pc.id=cp.possession_catalog_id
     join public.home_catalog hc on hc.id=ch.home_catalog_id
-    where hf.placed_by_citizen_id<>cp.citizen_id or pc.slot_type<>hf.slot_type or not (hf.slot_type=any(hc.allowed_slots))
+    where hf.placed_by_citizen_id<>cp.citizen_id or pc.slot_type is distinct from hf.slot_type
+      or (to_regclass('private.room_footprints') is null and not (hf.slot_type=any(hc.allowed_slots)))
       or (ch.citizen_id<>cp.citizen_id and not exists(select 1 from public.rental_agreements ra where ra.citizen_home_id=ch.id and ra.tenant_citizen_id=cp.citizen_id and ra.status in ('active','delinquent')))
   ) then raise exception 'invalid or cross-owner home furnishing detected'; end if;
+  if to_regclass('private.room_footprints') is not null then
+    if exists (
+      select 1 from public.home_furnishings hf
+      join public.citizen_homes ch on ch.id=hf.citizen_home_id
+      join public.home_catalog hc on hc.id=ch.home_catalog_id
+      join public.citizen_possessions cp on cp.id=hf.citizen_possession_id
+      join public.possession_catalog pc on pc.id=cp.possession_catalog_id
+      left join private.room_footprints f on f.possession_catalog_id=pc.id
+      where f.possession_catalog_id is null or hf.room_x+f.width > case when hc.tier>=3 then 14 when hc.tier>=1 then 13 else 12 end
+        or (f.surface='wall' and hf.room_y+f.depth>2)
+        or (f.surface<>'wall' and (hf.room_y<2 or hf.room_y+f.depth>case when hc.tier>=2 then 9 else 8 end))
+    ) then raise exception 'room placement outside its footprint bounds or surface'; end if;
+    if exists (
+      with placed as (
+        select hf.*,f.width,f.depth,f.surface from public.home_furnishings hf
+        join public.citizen_possessions cp on cp.id=hf.citizen_possession_id
+        join public.possession_catalog pc on pc.id=cp.possession_catalog_id
+        join private.room_footprints f on f.possession_catalog_id=pc.id
+      )
+      select 1 from placed a join placed b on a.citizen_home_id=b.citizen_home_id and a.citizen_possession_id<b.citizen_possession_id
+      where a.surface<>'rug' and b.surface<>'rug'
+        and a.room_x<b.room_x+b.width and b.room_x<a.room_x+a.width
+        and a.room_y<b.room_y+b.depth and b.room_y<a.room_y+a.depth
+    ) then raise exception 'room furniture overlaps'; end if;
+  end if;
   if exists (
     select business_id,possession_catalog_id from public.business_product_stock
     where quantity<0 or reserved_quantity<0 or reserved_quantity>quantity

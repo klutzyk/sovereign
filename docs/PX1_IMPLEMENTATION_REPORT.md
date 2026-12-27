@@ -1,6 +1,34 @@
 # PX-1 implementation report
 
-Date: 26 December 2026
+Date: 27 December 2026
+
+## PX-1D A Place to Call Home
+
+Home and My Life use the saved illustrated residence. The focused editor supports direct tile placement, desktop dragging, touch selection and placement, keyboard placement, removal, undo, redo, cancellation and save. Finish changes enter the same history. The preview preserves earlier local furnishings and saves the new layouts on the device. The registration handoff explicitly extracts only name, biography, aspiration and avatar.
+
+The five housing types use different available space or architecture. The starter apartment has all four finishes and room for nine pieces, with up to 18 pieces in the mansion. The 22 illustrated furnishings include eight new craftable pieces. Walls, curtained windows, doors, floorboards, light and foreground pieces have separate drawing layers. Individual furnishings use visual keys, anchors and image sources that can be replaced independently of gameplay. The clay vase demonstrates an external SVG. The prototype art still has strongly outlined silhouettes and a shared room camera. More authored scene detail, grounding and material variation would improve the sense of place.
+
+The forward migration `20261227021908_px1d_room_layout.sql` retains canonical deeds, possession IDs, transfer checks and placement records. Existing slots acquire coordinates. A save validates a deed revision and accounts for tenancy, fixed landlord furniture, size, overlap and pending transfers. Tenancy departure returns personal pieces to available ownership, and a completed deed transfer clears the property's room. Public and friends-only visitors receive the resident's saved visual layout and can inspect pieces. The public tenant projection shows the tenant's personal layer. A single first-room accomplishment records the first successful furnished save.
+
+Workshop recipes, shop settlement, gifts and resale continue through the existing ownership system. The starter assortment uses finite labelled stock. Five new craftable products depend on player suppliers. The economy model gives each of five starter purchases a price within an entry shift and estimates batch costs, unsold stock expense, rent and the premium property ladder. The projections depend on assumed input prices and demand.
+
+### Verification and rollout
+
+- Passed `npm test` (23 tests), the production build and `npm run analyze:economy`. The build retains Vite's bundle-size advisory.
+- Passed the full migration chain, employment and fishing checks, and multiplayer invariant SQL in isolated PostgreSQL environments. The room suite ran on PostgreSQL 17 with the authenticated role and fixture identities. It covered legacy backfill, permission checks, invalid geometry and styles, replay, separate-connection lock waiting and stale revision rejection, resale and gifts, tenant departure and eviction, privacy and blocks, and producing, selling and placing a player-made bookshelf.
+- Playwright completed a fresh preview work-to-decorating journey, checked integer-cent purchase totals, created three visually distinct interiors, and verified dragging, keyboard placement, touch placement, undo and redo, cancellation, refresh persistence, and reduced motion. The four tested viewport sizes were 390 × 844, 768 × 1024, 1440 × 900 and 1920 × 1080. Fishing cast, hook and reel controls passed direct hit-testing and clicks across those sizes. Browser evidence includes a recorded furnishing loop and clearly labelled fixture views for a public visit and a tenant. Preview checks had no browser console errors or warnings.
+- Hosted legacy smoke authenticated three dedicated QA citizens and passed the exercised home, commerce, ownership and social scenarios. It returned incomplete because vehicle stock was exhausted for the resale race, no candidacy was open, and two market buyers were in different regions.
+- Hosted migration history, application, advisors and authenticated PX-1D browser journeys remain blocked. The configured project-scoped MCP endpoint responded with an authentication challenge. The CLI has no linked project or management credential. PX-1A through PX-1D were loaded in isolation. Hosted history and deployment were unchanged.
+
+See `artifacts/px1/homes/` for the starter apartment, catalogue, active editing, three saved designs, fishing navigation checks, fixture views and recorded preview loop.
+
+### Creative gameplay assessment
+
+Two fresh preview journeys used genuine preview actions. Buying a bed and seeing it appear at a chosen position made the reward legible. The same collection supported a bedroom, a sitting room and a studio. Scale and finish changes were visible on touch screens, and the focused dialog kept the inventory and save controls close. A crowded wall or floor can still make a precise cell choice fiddly. The new collector has clear choices, but further progression depends on available stock, expressive item variety and stronger discovery of player workshops.
+
+The tenant and visitor journeys used actual isolated database projections rendered through the shared components. The tenant could see a fixed landlord object and received overlap feedback. The visitor could inspect the saved visual composition. The manufacturer journey used real transactional RPCs in the isolated database, including resource purchase, consumption, stock, a sale to another citizen and placement. These exercises establish behaviour and reveal usability issues. Moderated human play and hosted end-to-end journeys remain outstanding.
+
+PX-1E priorities are distinct fishing regions, a denser and more navigable journal, an angler that belongs in the scene, and stronger original art. The broader economy review should cover low-population stock depletion, buyer discovery and the gap between early decorating, ownership and rental ambitions.
 
 ## PX-1C fishing, discovery and exploration
 

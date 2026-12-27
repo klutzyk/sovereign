@@ -83,6 +83,18 @@ Marketplace wrappers retain the established settlement functions in the private 
 
 Persistent authority lives in `20261226110000_px1c_fishing.sql`. Private sessions hide species identity until a validated reel completes. RPCs validate caller, current region, active travel, ownership, status, expiry, choice, replay key and daily retention. Only a kept catch increments species inventory. Browser roles cannot access private session, catch, inventory, discovery or preference tables.
 
+## PX-1D room placement
+
+`src/domain/homeLayout.ts` defines the client grid, floor and wall footprints, tier capacity and collision checks. The preview reducer uses these rules. The database derives its matching rules from a private footprint catalogue and the home tier. A save submits coordinates and possession IDs. The authoritative function derives each item's category and footprint from its owned catalogue record.
+
+`src/home/HomeArt.tsx` maps stable visual keys to art sources, visual heights and normalised anchors. The renderer supports an inline SVG or an image URL. The clay vase uses a standalone SVG. To replace a piece with SVG, transparent WebP or PNG, preserve its key, align the transparent canvas to its anchor and compare scale and occlusion in the editor and room view. Changing a gameplay footprint requires a coordinated domain and SQL change and a review of saved layouts. Wall, rug and floor depth ordering is deterministic. CSS scales the illustrated scene and grid together.
+
+The forward migration adds coordinates to `home_furnishings` and enforces one row per possession. The seven former slot names map to initial cells. Legacy slot RPCs delegate to the validated save. Workshop stock, purchases, deliveries, resale, gifting and tenancy procedures continue to reference canonical ownership and placement records.
+
+The save locks the active agreement if present, then the deed and caller-owned possessions in stable ID order. It checks revision, size, finish, ownership, occupancy, overlap and transfer state. Placements, finish and the first-room accomplishment settle atomically with caller-scoped replay protection. Saves, tenancy departure and deed transfer advance the deed revision. The focused editor snapshots the revision when opened and batches local changes into one save.
+
+The caller projection identifies editable pieces and fixed landlord pieces. Public visits use existing relationship and blocking checks. Their projection contains synthetic piece IDs and the resident's saved visual layout. Private inventory, funds and revisions stay behind authenticated owner reads. Drafts live in the editor. The primary room travels with the Life read and additional homes load on demand.
+
 ## Consumer preview boundary
 
 PX-1B uses a private current-assignment row per citizen and a bounded skill row per citizen and profession. Assignment creation locks the active contract and snapshots the profession and available advanced option. An assignment can resume until 15 minutes or UTC rollover, whichever comes first. Opening a different profession replaces the current drill. Completion locks the contract before the assignment and invokes the existing payroll transaction. Payroll and the unique citizen/day key arbitrate standard versus interactive settlement. Receipts and caller-scoped idempotency cover retries, including a second key on an already settled assignment. The server validates the work plan and derives skill advances. Browser roles receive execute access to the three public RPCs and zero table privileges. Preview uses independent local state and mirrors the decision rules for immediate feedback.

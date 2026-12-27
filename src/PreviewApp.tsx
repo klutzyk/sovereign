@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { ArrowRight, BriefcaseBusiness, Check, CircleUserRound, Compass, House, Landmark, Map, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Users, WalletCards } from "lucide-react"
 import { CitizenAvatar, avatarOptions } from "./CitizenAvatar"
-import { applyPreviewAction, initialPreviewState, previewItems, previewJobs, previewProfessions, type PreviewAction, type PreviewAspiration, type PreviewAvatar, type PreviewItem, type PreviewJob, type PreviewState } from "./domain/preview"
+import { applyPreviewAction, initialPreviewState, previewItems, previewRoom, previewJobs, previewProfessions, type PreviewAction, type PreviewAspiration, type PreviewAvatar, type PreviewItem, type PreviewJob, type PreviewState } from "./domain/preview"
 import { Workplace } from "./Workplace"
-import { ObjectArt } from "./WorkplaceArt"
+import { RoomEditor, RoomView } from "./home/RoomEditor"
+import { FurnitureArtwork } from "./home/HomeArt"
 import { FishingJournal, PreviewFishing } from "./Fishing"
 
 type PreviewPage = "landing" | "character" | "home" | "town" | "activities" | "people" | "life"
@@ -35,10 +36,14 @@ export function PreviewApp({ onStartPersistent, onReturning, onOpenSandbox }: { 
     const candidate = window.location.hash.replace("#preview-", "") as PreviewPage
     return ["landing", "character", "home", "town", "activities", "people", "life"].includes(candidate) ? candidate : loadPreview().name ? "home" : "landing"
   })
-  const [moment, setMoment] = useState<string | null>(null)
+  const [moment, setMoment] = useState<{ page: PreviewPage; message: string } | null>(null)
   const act = (action: PreviewAction, feedback?: string) => {
     setState((current) => applyPreviewAction(current, action))
-    if (feedback) { setMoment(feedback); window.setTimeout(() => setMoment(null), 3200) }
+    if (feedback) {
+      const notice = { page, message: feedback }
+      setMoment(notice)
+      window.setTimeout(() => setMoment((current) => current === notice ? null : current), 3200)
+    }
   }
   useEffect(() => { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)) }, [state])
   useEffect(() => {
@@ -52,6 +57,7 @@ export function PreviewApp({ onStartPersistent, onReturning, onOpenSandbox }: { 
   useEffect(() => {
     const nextHash = `#preview-${page}`
     if (window.location.hash !== nextHash) window.history.pushState(null, "", nextHash)
+    window.scrollTo(0, 0)
   }, [page])
 
   if (page === "landing") return <Landing onTry={() => setPage(state.name ? "home" : "character")} onStart={() => onStartPersistent(state.name ? state : undefined)} onReturn={onReturning} />
@@ -67,6 +73,7 @@ export function PreviewApp({ onStartPersistent, onReturning, onOpenSandbox }: { 
         <button className="button button-gold" onClick={() => onStartPersistent(state)}>Start my persistent life</button>
       </header>
       <div className="preview-notice"><strong>This is a local preview.</strong> Its money and possessions cannot enter the shared multiplayer world.</div>
+      <nav className="preview-nav" aria-label="Preview navigation">{nav.map(({ id, label, icon: Icon }) => <button key={id} className={page === id ? "active" : ""} onClick={() => setPage(id)}><Icon size={19} /><span>{label}</span></button>)}</nav>
       <main className="preview-content">
         {page === "home" && <PreviewHome state={state} completed={completed} navigate={setPage} act={act} />}
         {page === "town" && <PreviewTown state={state} act={act} />}
@@ -74,9 +81,8 @@ export function PreviewApp({ onStartPersistent, onReturning, onOpenSandbox }: { 
         {page === "people" && <PreviewPeople onStart={() => onStartPersistent(state)} />}
         {page === "life" && <PreviewLife state={state} act={act} onStart={() => onStartPersistent(state)} onReset={() => { act({ type: "reset" }); setPage("landing") }} />}
       </main>
-      <nav className="preview-nav" aria-label="Preview navigation">{nav.map(({ id, label, icon: Icon }) => <button key={id} className={page === id ? "active" : ""} onClick={() => setPage(id)}><Icon size={19} /><span>{label}</span></button>)}</nav>
       <button className="sandbox-link" onClick={onOpenSandbox}>Open development sandbox</button>
-      {moment && <div className="preview-moment" role="status"><Check size={18} />{moment}</div>}
+      {moment?.page === page && <div className="preview-moment" role="status"><Check size={18} />{moment.message}</div>}
     </div>
   )
 }
@@ -114,8 +120,10 @@ function PreviewHome({ state, completed, navigate, act }: { state: PreviewState;
   const aspiration = aspirations.find((item) => item.id === state.aspiration)!
   const next = !state.job ? { title: "Find your first calling", detail: "Compare three jobs and choose what matters to you.", action: "See local jobs", page: "activities" as PreviewPage } : !state.worked ? { title: "Complete your first shift", detail: `${previewJobs[state.job].name} is ready for you.`, action: "Go to work", page: "activities" as PreviewPage } : !state.ownedItems.length ? { title: "Choose something for your room", detail: "Your first pay makes a personal possession easy to reach.", action: "Browse affordable finds", page: "life" as PreviewPage } : !state.furnishedItem ? { title: "Make the apartment yours", detail: "Place your new possession in the room.", action: "Furnish my home", page: "life" as PreviewPage } : { title: "See what is happening nearby", detail: "Discover a place, opportunity or community occasion.", action: "Visit town", page: "town" as PreviewPage }
   return <><section className="preview-welcome"><div><p className="eyebrow">YOUR FIRST MORNING IN ASTER</p><h1>Welcome home, {state.name}.</h1><p>This little apartment is yours in the preview. Start with one choice, then watch your life take shape.</p><div className="aspiration-chip"><Compass size={16} /><span><small>Your aspiration</small><strong>{aspiration.title}</strong></span></div></div><CitizenAvatar avatar={state.avatar} name={state.name} /></section>
-    <section className="preview-dashboard"><div className="preview-room-card"><div className="section-heading"><div><p className="eyebrow">MY HOME</p><h2>Starter Apartment</h2></div><span>{state.furnishedItem ? "Feeling like yours" : "A fresh beginning"}</span></div><Room item={state.furnishedItem} /><button className="text-link" onClick={() => navigate("life")}>{state.furnishedItem ? "Change the room" : "Choose something for the room"} →</button></div>
-      <div className="first-journey"><div className="journey-progress"><span style={{ width: `${completed / 6 * 100}%` }} /></div><small>FIRST-DAY JOURNEY · {completed}/6</small><h2>{next.title}</h2><p>{next.detail}</p><button className="button button-gold" onClick={() => navigate(next.page)}>{next.action}<ArrowRight size={16} /></button><button className="text-link" onClick={() => act({ type: "skip" }, "Guidance hidden. Everything remains available in the five main destinations.")}>Skip first-day guidance</button></div>
+    <section className="preview-dashboard"><div className="preview-room-card"><div className="section-heading"><div><p className="eyebrow">MY HOME</p><h2>Starter Apartment</h2></div></div>
+      <RoomView title="Starter Apartment" inventory={roomInventory(state)} placements={previewRoom(state)} style={state.roomStyle} />
+      <button className="text-link" onClick={() => navigate("life")}>Enter my apartment →</button></div>
+      {!state.skipped && <div className="first-journey"><div className="journey-progress"><span style={{ width: `${completed / 6 * 100}%` }} /></div><small>FIRST-DAY JOURNEY · {completed}/6</small><h2>{next.title}</h2><p>{next.detail}</p><button className="button button-gold" onClick={() => navigate(next.page)}>{next.action}<ArrowRight size={16} /></button><button className="text-link" onClick={() => act({ type: "skip" }, "Guidance hidden. Everything remains available in the five main destinations.")}>Skip first-day guidance</button></div>}
     </section>
     {state.worked && <section className="away-summary"><strong>Since you arrived</strong><span>You earned your first pay{state.ownedItems[0] ? ` and chose ${previewItems[state.ownedItems[0]].name.toLowerCase()}` : ""}. These are preview events from your own actions.</span></section>}</>
 }
@@ -124,8 +132,6 @@ function PreviewActivities({ state, navigate, act }: { state: PreviewState; navi
   const wage = state.job ? previewJobs[state.job].wageCents : 0
   const tax = Math.ceil(wage * 1200 / 10000)
   return <section className="preview-page"><PageIntro eyebrow="THINGS TO DO" title="Choose how to spend your day" detail="Work is one part of life. In the persistent world, activities, trade, business and public life all connect." />
-    <div className="preview-fishing-intro"><span className="eyebrow">PLAYABLE LEISURE</span><h2>Fish the Crown River</h2><p>Choose a place in the water, watch the float, read the fish and decide whether to keep your discovery.</p></div>
-    <PreviewFishing avatar={state.avatar} name={state.name} discovered={state.fishingDiscovered} kept={state.fishingKept} onCatch={(speciesId, keep) => act({ type: "fish", speciesId, keep }, keep ? "Catch kept in your preview inventory." : "Fish released; discovery recorded.")} />
     {!state.worked && <div className="job-grid" aria-label="Simulated workplace training">
       {(Object.keys(previewJobs) as PreviewJob[]).map((job) => <button key={job} aria-pressed={state.job === job} className={state.job === job ? "selected" : ""} onClick={() => act({ type: "job", job })}>
         <span>Preview training</span><strong>{previewJobs[job].role}</strong><small>{money(previewJobs[job].wageCents)} gross · {previewJobs[job].note}</small>
@@ -134,6 +140,8 @@ function PreviewActivities({ state, navigate, act }: { state: PreviewState; navi
     {state.job && <Workplace key={state.job} profession={previewProfessions[state.job]} avatar={state.avatar} name={state.name}
       receipt={state.worked ? { gross_cents: wage, tax_cents: tax, net_cents: wage - tax, plan: state.workPlan } : null}
       submit={(plan) => act({ type: "work", plan })} />}
+    <div className="preview-fishing-intro"><span className="eyebrow">PLAYABLE LEISURE</span><h2>Fish the Crown River</h2><p>Choose a place in the water, watch the float, read the fish and decide whether to keep your discovery.</p></div>
+    <PreviewFishing avatar={state.avatar} name={state.name} discovered={state.fishingDiscovered} kept={state.fishingKept} onCatch={(speciesId, keep) => act({ type: "fish", speciesId, keep }, keep ? "Catch kept in your preview inventory." : "Fish released; discovery recorded.")} />
     <div className="activity-grid"><article><ShoppingBag /><strong>Find something personal</strong><span>Affordable pieces for your first room.</span><button onClick={() => navigate("life")}>Visit the shop →</button></article><article><Map /><strong>Explore nearby</strong><span>See what makes each Aster region useful.</span><button onClick={() => navigate("town")}>Open the map →</button></article><article><Users /><strong>Meet the community</strong><span>Social activity is never filled with invented players.</span><button onClick={() => navigate("people")}>How people work →</button></article></div>
   </section>
 }
@@ -141,7 +149,28 @@ function PreviewActivities({ state, navigate, act }: { state: PreviewState; navi
 function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; act: (action: PreviewAction, feedback?: string) => void; onStart: () => void; onReset: () => void }) {
   return <section className="preview-page"><PageIntro eyebrow="CHARACTER, HOME & GOALS" title="My Life" detail="Your home, identity and chosen direction come first. Advanced property and collection management stays out of the way until it matters." />
     <div className="life-summary"><CitizenAvatar compact avatar={state.avatar} name={state.name} /><div><span className="eyebrow">{state.name}</span><h2>{aspirations.find((item) => item.id === state.aspiration)?.title}</h2><p>{state.biography || "A new citizen deciding what comes next."}</p></div><div><small>Your money</small><strong>{money(state.balanceCents)}</strong></div></div>
-    <section className="life-focus"><div><p className="eyebrow">MY HOME</p><h2>Choose one affordable first piece</h2><p>Useful options lead. The larger catalogue can wait until you want it.</p></div><div className="shop-grid">{(Object.keys(previewItems) as PreviewItem[]).map((item) => { const owned = state.ownedItems.includes(item); return <article key={item}><PossessionArt item={item} /><span>{previewItems[item].slot}</span><h3>{previewItems[item].name}</h3><strong>{money(previewItems[item].priceCents)}</strong><button className="button button-ghost" disabled={!state.worked || owned} onClick={() => act({ type: "buy", item }, `${previewItems[item].name} is now yours.`)}>{owned ? "Yours" : !state.worked ? "Earn your first pay" : "Choose this"}</button></article> })}</div>{state.ownedItems.length > 0 && <div className="room-workshop"><Room item={state.furnishedItem} /><div><h3>Place an item</h3>{state.ownedItems.map((item) => <button key={item} className="button button-ghost" disabled={state.furnishedItem === item} onClick={() => act({ type: "furnish", item }, `${previewItems[item].name} placed in your home.`)}>{state.furnishedItem === item ? "Placed" : `Place ${previewItems[item].name.toLowerCase()}`}</button>)}</div></div>}</section>
+    <RoomEditor title="Starter Apartment" subtitle="Crown Ward · saved on this device"
+      inventory={roomInventory(state)} initialPlacements={previewRoom(state)} initialStyle={state.roomStyle}
+      onSave={(placements, style) => {
+        const update = { type: "save_room", placements, style } as const
+        if (applyPreviewAction(state, update) === state) return false
+        act(update, "Room saved on this device.")
+        return true
+      }} />
+    <section className="life-focus">
+      <div><h2>Town furnishings</h2><p>Complete a shift to unlock this preview shop.</p></div>
+      <div className="shop-grid">{(Object.keys(previewItems) as PreviewItem[]).map((id) => {
+        const item = previewItems[id]
+        const owned = state.ownedItems.includes(id)
+        return <article key={id}><div className="home-shop-art"><FurnitureArtwork assetId={item.assetId} /></div>
+          <h3>{item.name}</h3><strong>{money(item.priceCents)}</strong>
+          <button className="button button-ghost" disabled={!state.worked || owned || state.balanceCents < item.priceCents}
+            onClick={() => act({ type: "buy", item: id }, `${item.name} is now yours.`)}>
+            {owned ? "Yours" : !state.worked ? "Earn your first pay" : "Buy furnishing"}
+          </button>
+        </article>
+      })}</div>
+    </section>
     {state.fishingDiscovered.length > 0 && <FishingJournal collection={state.fishingDiscovered.map((speciesId) => ({ species_id: speciesId, first_discovered_at: new Date(0).toISOString(), catches: 1, kept: state.fishingKept.includes(speciesId) ? 1 : 0, best_quality: 100 }))} />}
     {state.furnishedItem && <section className="next-ambition"><Sparkles /><div><span className="eyebrow">A REASON TO CONTINUE</span><h2>{aspirations.find((item) => item.id === state.aspiration)?.title}</h2><p>Your preview has reached its first personal reward. A persistent citizen begins with the same founding fund and starter home, then joins a world of real ownership and real people.</p></div><button className="button button-gold" onClick={onStart}>Carry my look into registration</button></section>}
     <button className="text-link reset-preview" onClick={onReset}><RotateCcw size={14} /> Reset local preview</button>
@@ -158,12 +187,8 @@ function PreviewTown({ state, act }: { state: PreviewState; act: (action: Previe
 function PreviewPeople({ onStart }: { onStart: () => void }) { return <section className="preview-page"><PageIntro eyebrow="PEOPLE OF ASTER" title="A social world without fake neighbours" detail="The local preview does not invent citizens, friendships or demand. Those belong to the persistent shared nation." /><div className="honest-empty"><Users /><h2>Meet real citizens in multiplayer</h2><p>Public profiles, friendships, home visits, gifts, parties and discussions are created by real accounts. System services are labelled, and private balances and locations stay private.</p><button className="button button-gold" onClick={onStart}>Start a persistent life</button></div></section> }
 
 function PageIntro({ eyebrow, title, detail }: { eyebrow: string; title: string; detail: string }) { return <header className="preview-page-header"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{detail}</p></header> }
-function Room({ item }: { item: PreviewItem | null }) {
-  return <div className="preview-room" aria-label={item ? `Starter apartment furnished with ${previewItems[item].name}` : "Empty starter apartment"}>
-    <span className="room-window"><i /></span><span className="room-rug" />
-    <span className="room-slot wall">{item === "print" ? <ObjectArt item="print" /> : <i>Wall</i>}</span>
-    <span className="room-slot bed">{item === "bed" ? <ObjectArt item="bed" /> : <i>Bed</i>}</span>
-    <span className="room-slot window-slot">{item === "plant" ? <ObjectArt item="plant" /> : <i>Window</i>}</span>
-  </div>
+function roomInventory(state: PreviewState) {
+  return state.ownedItems.map((id) => ({
+    instanceId: id, name: previewItems[id].name, visualStyle: previewItems[id].assetId, slot: previewItems[id].slot,
+  }))
 }
-function PossessionArt({ item }: { item: PreviewItem }) { return <div className={`possession-art possession-${item}`}><ObjectArt item={item} /></div> }

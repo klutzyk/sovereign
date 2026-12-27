@@ -1,4 +1,5 @@
 import { assessWork, type Profession, type WorkPlan } from "./work"
+import { legacyPlacement, placementError, roomStyles, type FurniturePlacement, type RoomStyleId } from "./homeLayout"
 
 export type PreviewAspiration = "home" | "business" | "explore" | "friends" | "collect" | "influence"
 export type PreviewAvatar = {
@@ -11,7 +12,7 @@ export type PreviewAvatar = {
   accessory: "none" | "glasses" | "scarf"
 }
 export type PreviewJob = "gardens" | "workshop" | "library"
-export type PreviewItem = "plant" | "bed" | "print"
+export type PreviewItem = "plant" | "bed" | "print" | "lamp" | "chair" | "rug" | "table" | "sofa"
 
 export type PreviewState = {
   version: 1
@@ -25,10 +26,17 @@ export type PreviewState = {
   workPlan?: WorkPlan
   ownedItems: PreviewItem[]
   furnishedItem: PreviewItem | null
+  roomPlacements: FurniturePlacement[]
+  roomStyle: RoomStyleId
   discovered: boolean
   fishingDiscovered: string[]
   fishingKept: string[]
   skipped: boolean
+}
+export type CharacterPreferences = Pick<PreviewState, "name" | "biography" | "aspiration" | "avatar">
+
+export function characterPreferences(state: PreviewState): CharacterPreferences {
+  return { name: state.name, biography: state.biography, aspiration: state.aspiration, avatar: { ...state.avatar } }
 }
 export const previewJobs: Record<PreviewJob, { name: string; role: string; wageCents: number; note: string }> = {
   gardens: { name: "Willowmere Gardens", role: "Garden hand", wageCents: 6500, note: "A practical start close to food and the valley community." },
@@ -37,12 +45,22 @@ export const previewJobs: Record<PreviewJob, { name: string; role: string; wageC
 }
 export const previewProfessions: Record<PreviewJob, Profession> = { gardens: "farm", workshop: "wood", library: "retail" }
 
-export const previewItems: Record<PreviewItem, { name: string; priceCents: number; slot: string }> = {
-  plant: { name: "Window plant", priceCents: 2500, slot: "window" },
-  bed: { name: "Patchwork bed", priceCents: 3500, slot: "bed" },
-  print: { name: "Aster town print", priceCents: 9000, slot: "wall" },
+export const previewItems: Record<PreviewItem, { name: string; priceCents: number; slot: string; assetId: string }> = {
+  plant: { name: "Window plant", priceCents: 2500, slot: "plant", assetId: "window_plant" },
+  bed: { name: "Patchwork bed", priceCents: 3500, slot: "bed", assetId: "patchwork" },
+  print: { name: "Aster town print", priceCents: 4200, slot: "wall", assetId: "town_print" },
+  lamp: { name: "Reading lamp", priceCents: 1800, slot: "lighting", assetId: "amber_lamp" },
+  chair: { name: "Oak dining chair", priceCents: 4800, slot: "table", assetId: "oak_chair" },
+  rug: { name: "Willow Valley rug", priceCents: 5600, slot: "display", assetId: "woven_rug" },
+  table: { name: "Pine table", priceCents: 6500, slot: "table", assetId: "pine_table" },
+  sofa: { name: "Fern green sofa", priceCents: 12000, slot: "sofa", assetId: "green_sofa" },
 }
 
+export function previewRoom(state: PreviewState): FurniturePlacement[] {
+  if (state.roomPlacements.length || !state.furnishedItem) return state.roomPlacements
+  const item = previewItems[state.furnishedItem]
+  return item ? [legacyPlacement(state.furnishedItem, item.assetId, item.slot)] : []
+}
 export const initialPreviewState = (): PreviewState => ({
   version: 1,
   name: "",
@@ -54,6 +72,8 @@ export const initialPreviewState = (): PreviewState => ({
   worked: false,
   ownedItems: [],
   furnishedItem: null,
+  roomPlacements: [],
+  roomStyle: "sunlit",
   discovered: false,
   fishingDiscovered: [],
   fishingKept: [],
@@ -65,7 +85,7 @@ export type PreviewAction =
   | { type: "job"; job: PreviewJob }
   | { type: "work"; plan: WorkPlan }
   | { type: "buy"; item: PreviewItem }
-  | { type: "furnish"; item: PreviewItem }
+  | { type: "save_room"; placements: FurniturePlacement[]; style: RoomStyleId }
   | { type: "discover" }
   | { type: "fish"; speciesId: string; keep: boolean }
   | { type: "skip" }
@@ -86,9 +106,16 @@ export function applyPreviewAction(state: PreviewState, action: PreviewAction): 
     if (!state.worked || state.ownedItems.includes(action.item) || state.balanceCents < item.priceCents) return state
     return { ...state, balanceCents: state.balanceCents - item.priceCents, ownedItems: [...state.ownedItems, action.item] }
   }
-  if (action.type === "furnish") {
-    if (!state.ownedItems.includes(action.item)) return state
-    return { ...state, furnishedItem: action.item }
+  if (action.type === "save_room") {
+    if (!roomStyles.includes(action.style)) return state
+    const verified: FurniturePlacement[] = []
+    for (const item of action.placements) {
+      const id = item.instanceId as PreviewItem
+      if (!state.ownedItems.includes(id) || previewItems[id]?.assetId !== item.assetId ||
+          verified.some((other) => other.instanceId === id) || placementError(item, verified)) return state
+      verified.push({ ...item })
+    }
+    return { ...state, roomPlacements: verified, roomStyle: action.style, furnishedItem: (verified[0]?.instanceId as PreviewItem | undefined) ?? null }
   }
   if (action.type === "discover") return { ...state, discovered: true }
   if (action.type === "fish") return {

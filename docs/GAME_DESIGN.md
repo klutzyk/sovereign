@@ -152,6 +152,16 @@ Logistics companies can employ workers, buy fictional commercial vehicles with 1
 
 Regional advantages are bounded: suitable raw producers receive a 10% operating-cost rebate, Greenweald furniture receives 5%, and coastal logistics plus transport improvements can reduce operating cost by at most 20%. Output recipes do not change and no region is universally superior.
 
+## PX-1D homes and decorating
+
+The Home destination shows the current residence. Enter it to furnish an illustrated room directly on the wall or floor. Select or drag pieces from the owned collection, arrange them, try a finish and save when the room feels right. Moving and removing objects keeps them owned. Placement previews, undo and redo support experimentation before saving.
+
+The starter apartment supports nine pieces and four free finishes. Cottages have a wider floor and a different window position. Larger houses add floor depth, capacity and architectural details, reaching 18 pieces in the mansion. Rugs can sit under furniture. Wall and floor placement have separate zones. Style and furnishings are cosmetic.
+
+Tenants can decorate with their own possessions during an active or delinquent tenancy. Landlord pieces remain fixed. After departure, the tenant's pieces are available in their collection and their finish clears from the property. An advertised home retains its layout until the deed transfers. The seller then retains the possessions and the buyer receives an undecorated room.
+
+The catalogue includes 22 placeable items spanning starter goods, crafted furniture and limited collections. The first saved layout with an owned furnishing completes the *A Place to Call Home* goal. Permitted visitors can inspect the resident's saved pieces. Tenants may share their personal layer while sharing controls remain private, friends-only or public. The local preview uses the same room surface for its work, purchase and decorate sequence.
+
 ## PX-1C fishing and discovery
 
 Fishing establishes that an illustrated environment is the gameplay surface rather than a banner above a form. A citizen chooses one of five waters tied to Aster's regions, selects a cast point in the scene, reads the moving float, hooks without a punitive reaction window, responds to a short species-specific tension pattern, then keeps or releases the revealed fish. Pointer targets and equivalent semantic controls carry the same intent.

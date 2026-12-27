@@ -68,13 +68,23 @@ Every citizen receives the non-transferable Starter Apartment at no charge. The 
 
 An owner may advertise a non-primary, unoccupied property for a seven-day UTC rent. A tenant may hold one active agreement, use the rented home as their primary residence and furnish it with personal possessions. Rent moves existing currency directly from tenant to landlord with a balanced ledger transaction. It is neither guaranteed nor system-funded. A missed due date records one failed attempt and a 24-hour grace retry; a second failure ends occupancy. Starter accommodation is restored and the tenant's possessions never change owner.
 
-The town shop retains only goods without a player recipe. Producible furniture, clothing and decorations are sold through player-business listings. A finite Founding Market Reserve holds six fallback units of each initial product at deliberately higher prices and is never replenished by a tick. This keeps the world usable at low population without permanently undercutting player shops.
+The town shop stocks starter and collector goods, including three finite craftable starter pieces. Producible furniture, clothing and decorations also enter through player-business listings. The Founding Market Reserve holds six fallback units of each initial product at higher prices, with no automatic replenishment.
 
 Consumer purchases transfer gross funds from the citizen to the seller business, with market tax going to the treasury. Second-hand sales transfer funds from buyer to seller citizen under the same tax rule. Gifts never create currency. Shop settlement, resale and accepted gifts all update the same `citizen_possessions` ownership row used by home furnishing, preventing an item from being equipped and transferred at once.
 
 Eight distinctive fictional premium goods cover watches, jewellery, artwork, clothing, antiques, memorabilia, furniture and decoration. Editions range from eight to 32 units and never replenish. Three intentionally small collection sets cost 3,800 SC, 6,950 SC and 9,450 SC in total. Collection achievements count canonical ownership; they create no reward currency or guaranteed resale value.
 
 Business expansion is paid from business operating cash into the treasury. Level-one costs are 1,400 SC for one employee position, 1,800 SC for two additional simultaneous retail listings and 2,500 SC for one additional recipe batch. Later levels cost two and three times the base. Expanded production consumes proportional inputs and operating expense, so capacity does not create free resources or currency. Revenue still requires a genuine buyer.
+
+## PX-1D furnishing affordability
+
+The starter apartment and four finishes are included. A window plant (25 SC), patchwork bed (35 SC), clay vase (32 SC), oak chair (48 SC) or valley rug (56 SC) fits one reference net entry shift of 57.20 SC at 12% income tax. Together they cost 196 SC. The new finite stock pools start at 120 each for plants and beds and 60 each for vases, chairs and rugs across the current world. Existing shop reserves and limited collections retain their own counts.
+
+Eight recipes add workshop supply. Five products enter through player manufacture and listings. Three craftable starter pieces have finite system competition. Workshops pay operating costs to the treasury, consume wood, fibre, iron or stone inputs and add product stock. A sale divides the buyer's payment between the workshop and treasury. Removing a piece makes it available for resale or gifting. Saves, finishes and accomplishments move zero currency and create zero stock. There is no system buyback.
+
+`npm run analyze:economy` projects input costs, break-even asks, sold-out margins and expenses on unsold stock. A civic bookshelf costs 45.60 SC in the model, breaks even at 48 SC before overhead, and leaves 101.65 SC at an assumed 155 SC sale and 5% tax. The example excludes labour, freight and regional rebates. Prices and sell-through are sensitivity assumptions.
+
+A reference 250 SC cottage rent consumes 62.4% of seven entry shifts and leaves 150.40 SC before food, travel and other spending. One to twelve citizens can buy any starter option from untouched stock. Depletion and thin demand remain risks. Existing deed prices keep larger housing a long-term ambition. PX-1E owns the broader wage, property and affordability rebalance.
 
 ## Progression assumptions and simulated results
 
@@ -92,7 +102,7 @@ The rental reference uses 250 SC per seven days for a cottage. Seven ordinary sh
 
 The reference pine-table batch assumes founding-reserve input prices and a competitive 280 SC player price per table. Two tables produce 560 SC gross, 28 SC market tax and 56.40 SC of explicit input/operating costs, leaving 475.60 SC before wages and other business costs. This is an analytical scenario, not evidence of actual player demand or enjoyment. Prices remain configurable through versioned catalogue/recipe data and should be revisited after human playtesting.
 
-Homes have a fixed set of furnishing slots. Furnishing changes ownership presentation only: it neither creates goods nor grants passive income. The catalogue is intentionally small so a future migration can connect consumer-good recipes and player sellers without replacing the ownership model.
+Homes have bounded wall and floor placement space. Decorating changes the presentation of existing possessions and provides no passive income. Workshops and player sellers use the same ownership model.
 
 ## Verification invariants
 

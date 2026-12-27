@@ -434,6 +434,15 @@ export interface HomeFurnishing {
   name: string;
   visual_style: string;
 }
+export interface RoomState {
+  home_id: number;
+  name: string;
+  location: string;
+  tier: number;
+  revision: number | null;
+  style_id: import("../domain/homeLayout").RoomStyleId;
+  placements: Array<import("../domain/homeLayout").FurniturePlacement & { name: string; locked: boolean }>;
+}
 export interface LifeGoal {
   code: string;
   title: string;
@@ -540,6 +549,7 @@ export interface LifeState {
   shop: PossessionCatalogItem[];
   possessions: OwnedPossession[];
   furnishings: HomeFurnishing[];
+  room_layout?: RoomState | null;
   consumer_recipes: ConsumerRecipe[];
   shop_listings: ShopListing[];
   business_products: BusinessProduct[];
@@ -626,6 +636,7 @@ export interface PublicLifeProfile {
     allowed_slots: string[];
   } | null;
   furnishings: Array<{ slot_type: string; name: string; visual_style: string }> | null;
+  room_layout?: RoomState | null;
   possessions: Array<{
     name: string;
     category: PossessionCatalogItem["category"];

@@ -56,8 +56,11 @@ import { CitizenAvatar, avatarOptions } from "../CitizenAvatar";
 import { PaySlip, Workplace, type WorkReceipt } from "../Workplace";
 import { professions, type Profession } from "../domain/work";
 import { FishingGame, FishingJournal, FishingLocationSelector, type FishingState } from "../Fishing";
-import type { PreviewAspiration, PreviewAvatar, PreviewState } from "../domain/preview";
+import type { CharacterPreferences, PreviewAspiration, PreviewAvatar } from "../domain/preview";
 import { centsToSC, scToCents } from "../domain/money";
+import { footprints, roomTier } from "../domain/homeLayout";
+import { RoomEditor, RoomView, staticRoomPlacements, type RoomInventoryItem } from "../home/RoomEditor";
+import { FurnitureArtwork } from "../home/HomeArt";
 import type {
   Business,
   Candidate,
@@ -65,6 +68,8 @@ import type {
   MarketOrder,
   PersonalContext,
   LifeState,
+  OwnedPossession,
+  RoomState,
   PlayerState,
   PoliticalParty,
   Proposal,
@@ -142,7 +147,6 @@ const resourceIcon = {
   iron: Anvil,
   fibre: Sprout,
 } as const;
-type CharacterPreferences = Pick<PreviewState, "name" | "biography" | "aspiration" | "avatar">;
 const aspirationOptions: Array<{ id: PreviewAspiration; title: string; detail: string }> = [
   { id: "home", title: "Create a home", detail: "Make a personal place and improve it over time." },
   { id: "business", title: "Build an enterprise", detail: "Grow from ordinary work into an independent venture." },
@@ -189,7 +193,7 @@ function ContextNav({ label, items, active, navigate }: { label: string; items: 
   return <nav className="context-nav" aria-label={label}>{items.map((item) => <button key={item.id} className={active === item.id ? "active" : ""} aria-current={active === item.id ? "page" : undefined} onClick={() => navigate(item.id)}>{item.text}</button>)}</nav>;
 }
 
-export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", previewPreferences }: { onOpenDemo: () => void; initialAuthMode?: "register" | "signin"; previewPreferences?: PreviewState }) {
+export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", previewPreferences }: { onOpenDemo: () => void; initialAuthMode?: "register" | "signin"; previewPreferences?: CharacterPreferences }) {
   const client = requireSupabase();
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -340,6 +344,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
     setSection(nextSection);
     const path = pathFor(nextPage, nextSection);
     if (window.location.hash !== path) window.history.pushState(null, "", path);
+    window.scrollTo(0, 0);
   };
 
   const action = async (
@@ -403,6 +408,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       society,
       personalContext,
       lifeState,
+      roomState: lifeState?.room_layout,
       vehicleState,
       wealthState,
       geography,
@@ -592,6 +598,7 @@ type PageProps = {
   society?: SocietyState | null;
   personalContext?: PersonalContext | null;
   lifeState?: LifeState | null;
+  roomState?: RoomState | null;
   vehicleState?: VehicleState | null;
   wealthState?: WealthState | null;
   geography?: GeographyState | null;
@@ -846,6 +853,7 @@ function Overview({
   world,
   personalContext,
   lifeState,
+  roomState,
   navigate,
   refresh,
   busy,
@@ -907,7 +915,7 @@ function Overview({
           </button>
           <button onClick={() => navigate("life")}>
             <House />
-            <strong>{primaryHome?.name ?? "Starter Apartment"}</strong>
+            <strong>{roomState?.name ?? primaryHome?.name ?? "Starter Apartment"}</strong>
             <span>Your home</span>
           </button>
           <button onClick={() => navigate("employment")}>
@@ -922,6 +930,12 @@ function Overview({
           </button>
         </div>
       </section>
+      {roomState && <section className="room-experience">
+        <header className="home-room-heading"><div><h2>{roomState.name}</h2><p>{roomState.location}</p></div>
+          <button className="button button-gold" onClick={() => navigate("life")}>Enter home</button></header>
+        <RoomView title={roomState.name} tier={roomState.tier} style={roomState.style_id}
+          placements={roomState.placements} inventory={roomItems(roomState)} />
+      </section>}
       <section className="story-event">
         <div className="story-portrait">
           <House />
@@ -1347,9 +1361,54 @@ function FishingPage({ player, lifeState, fishingState, busy, action, actionKey,
   </div>;
 }
 
+function roomItems(room: RoomState): RoomInventoryItem[] {
+  return room.placements.map((item) => ({
+    instanceId: item.instanceId, name: item.name, visualStyle: item.assetId, locked: item.locked,
+  }));
+}
+
+function LegacyVisit({ profile }: { profile: PublicLifeProfile }) {
+  const inventory = (profile.furnishings ?? []).map((item, index) => ({
+    instanceId: `legacy-${index}`, name: item.name, visualStyle: item.visual_style, slot: item.slot_type,
+  }));
+  return <RoomView title={profile.primary_home?.name ?? "Residence"} tier={roomTier(profile.primary_home?.visual_style ?? "")}
+    style="sunlit" inventory={inventory} placements={staticRoomPlacements(inventory)} />;
+}
+
+function PersistentRoom({ room, possessions, action, actionKey, onSaved }: {
+  room: RoomState; possessions: OwnedPossession[]; action: PageProps["action"];
+  actionKey: PageProps["actionKey"]; onSaved?: (next: RoomState) => void;
+}) {
+  const [savedRoom, setSavedRoom] = useState<RoomState | null>(null);
+  const current = savedRoom && savedRoom.home_id === room.home_id && (savedRoom.revision ?? -1) > (room.revision ?? -1) ? savedRoom : room;
+  const fixed = roomItems(current).filter((item) => item.locked)
+    .map((item) => ({ ...item, lockReason: "Landlord’s furnishing" }));
+  const inventory = possessions.filter((item) => footprints[item.visual_style]).map((item) => ({
+    instanceId: String(item.id),
+    name: item.name,
+    visualStyle: item.visual_style,
+    locked: item.transfer_locked || (item.furnished && !current.placements.some(({ instanceId }) => instanceId === String(item.id))),
+    lockReason: item.transfer_locked ? "Transfer pending" : "Placed in another home",
+  }));
+  return <RoomEditor key={current.home_id} title={current.name} subtitle={current.location} tier={current.tier}
+    inventory={[...inventory, ...fixed]} initialPlacements={current.placements} initialStyle={current.style_id} revision={current.revision}
+    onSave={(placements, style, revision) => action("save_room_layout", {
+      p_home_id: current.home_id,
+      p_expected_revision: revision,
+      p_style_id: style,
+      p_placements: placements.filter((item) => !fixed.some(({ instanceId }) => instanceId === item.instanceId))
+        .map(({ instanceId, x, y }) => ({ instanceId, x, y })),
+      p_idempotency_key: actionKey(),
+    }, "Your room layout has been saved.", (data) => {
+      setSavedRoom(data as RoomState);
+      onSaved?.(data as RoomState);
+    })} />;
+}
+
 function Life({
   player,
   lifeState,
+  roomState: primaryRoom,
   vehicleState,
   wealthState,
   fishingState,
@@ -1376,6 +1435,19 @@ function Life({
   );
   const [homeAccess, setHomeAccess] = useState(lifeState.profile.home_access);
   const [showVehicles, setShowVehicles] = useState(vehicleState.show_vehicles_publicly);
+  const [alternateRoom, setAlternateRoom] = useState<RoomState | null>(null);
+  const [roomAccessError, setRoomAccessError] = useState("");
+  const roomState = alternateRoom ?? primaryRoom;
+  const openPropertyRoom = async (id: number) => {
+    setRoomAccessError("");
+    const { data, error } = await requireSupabase().rpc("get_room_state", { p_home_id: id });
+    if (data) {
+      setAlternateRoom(data as RoomState);
+      navigate("life", "home");
+    } else {
+      setRoomAccessError(error?.message ?? "This home is currently unavailable for decoration.");
+    }
+  };
   const primaryRental = wealthState.rental_agreements.find((agreement) => agreement.tenant_citizen_id === player.citizen.id && agreement.is_primary && agreement.status !== "ended");
   const ownedPrimary = lifeState.homes.find((home) => home.is_primary) ?? lifeState.homes[0];
   const primaryHome = primaryRental ? {
@@ -1387,6 +1459,9 @@ function Life({
     allowed_slots: primaryRental.allowed_slots,
   } : ownedPrimary;
   const residenceFurnishings = primaryRental ? wealthState.rental_furnishings : lifeState.furnishings;
+  const legacyRoomItems = residenceFurnishings.filter((piece) => piece.home_id === primaryHome?.id).map((piece) => ({
+    instanceId: String(piece.possession_id), name: piece.name, visualStyle: piece.visual_style, slot: piece.slot_type,
+  }));
   const ownedCatalogIds = new Set(
     lifeState.possessions.map((item) => item.possession_catalog_id),
   );
@@ -1431,6 +1506,7 @@ function Life({
         aside={<span className="life-reputation"><ShieldCheck size={15} /> {lifeState.profile.reputation} reputation</span>}
       />
       <ContextNav label="My Life sections" active={section} navigate={(next) => navigate("life", next)} items={[{ id: "home", text: "My Home" }, { id: "character", text: "Character & Style" }, { id: "garage", text: "Garage" }, { id: "properties", text: "Properties" }, { id: "collections", text: "Collections" }, { id: "fishing-journal", text: "Fishing Journal" }, { id: "goals", text: "Goals" }]} />
+      {roomAccessError && <p role="status">{roomAccessError}</p>}
 
       {fishingState && section === "fishing-journal" && <FishingJournal collection={fishingState.collection} showPublic={fishingState.show_collection_publicly} onTogglePublic={(visible) => void action("set_fishing_collection_visibility", { p_visible: visible, p_idempotency_key: actionKey() }, visible ? "Your fishing totals are now public." : "Your fishing journal is private.")} />}
 
@@ -1467,40 +1543,29 @@ function Life({
         </form>
       </section>
 
-      {primaryHome && (
+      {primaryHome && section === "home" && (
         <section className="my-room-section">
-          <div className="section-title">
-            <div><p>YOUR HOME · {primaryHome.location}</p><h2>{primaryHome.name}</h2></div>
-            <span>{primaryHome.prestige} prestige</span>
+          {roomState ? <PersistentRoom room={roomState} possessions={lifeState.possessions} action={action} actionKey={actionKey}
+              onSaved={alternateRoom ? setAlternateRoom : undefined} />
+            : <><RoomView title={primaryHome.name} tier={roomTier(primaryHome.visual_style)} style="sunlit"
+                inventory={legacyRoomItems} placements={staticRoomPlacements(legacyRoomItems)} />
+              <p className="home-availability">Room editing becomes available when the shared world has the room-layout migration.</p></>}
+          <div className="home-room-links">
+            {alternateRoom && <button className="button button-ghost" onClick={() => setAlternateRoom(null)}>Back to my residence</button>}
+            <button className="button button-ghost" onClick={() => navigate("life", "collections")}>Find furnishings</button>
           </div>
-          <div className={`room-scene room-${primaryHome.visual_style}`}>
-            <div className="room-window"><i /></div>
-            <div className="room-rug" />
-            {primaryHome.allowed_slots.map((slot) => {
-              const placed = residenceFurnishings.find((item) => item.home_id === primaryHome.id && item.slot_type === slot);
-              return <div key={slot} className={`room-item room-slot-${slot} ${placed ? `item-${placed.visual_style}` : "empty"}`}><span>{placed?.name ?? titleCase(slot)}</span></div>;
-            })}
-          </div>
-          <div className="room-controls">
-            {primaryHome.allowed_slots.map((slot) => {
-              const placed = residenceFurnishings.find((item) => item.home_id === primaryHome.id && item.slot_type === slot);
-              const choices = lifeState.possessions.filter((item) => item.slot_type === slot);
-              return (
-                <label key={slot}>{titleCase(slot)}
-                  <select value={placed?.possession_id ?? ""} disabled={!choices.length || busy} onChange={(event) => {
-                    if (!event.target.value) {
-                      if (placed) void action("unfurnish_home", { p_home_id: primaryHome.id, p_slot_type: slot, p_idempotency_key: actionKey() }, `${titleCase(slot)} cleared.`);
-                      return;
-                    }
-                    void action("furnish_home", { p_home_id: primaryHome.id, p_slot_type: slot, p_citizen_possession_id: Number(event.target.value), p_idempotency_key: actionKey() }, `${titleCase(slot)} updated.`);
-                  }}>
-                    <option value="">{placed ? "Remove item" : choices.length ? "Choose an item" : "Buy an item first"}</option>
-                    {choices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
-                </label>
-              );
-            })}
-          </div>
+          {roomState && !lifeState.possessions.some((item) => footprints[item.visual_style]) && <div className="home-starters" aria-label="Starter furnishings">
+            {lifeState.shop.filter((item) => ["window_plant", "patchwork_bed", "clay_vase"].includes(item.code)).map((item) =>
+              <article key={item.id}>
+                <div className="home-shop-art"><FurnitureArtwork assetId={item.visual_style} /></div>
+                <h3>{item.name}</h3><p>{money(item.price_cents)} · system stock</p>
+                <button className="button button-gold" disabled={busy || item.remaining_quantity === 0 || player.account.balance_cents < item.price_cents}
+                  onClick={() => void action("purchase_possession", { p_possession_catalog_id: item.id, p_idempotency_key: actionKey() }, `${item.name} is ready to place.`)}>
+                  {item.remaining_quantity === 0 ? "Sold out" : player.account.balance_cents < item.price_cents ? "Keep saving" : "Buy furnishing"}
+                </button>
+              </article>
+            )}
+          </div>}
         </section>
       )}
 
@@ -1592,6 +1657,7 @@ function Life({
               <div className="home-illustration"><House /><i /><b /></div>
               <span>{home.is_primary ? "PRIMARY RESIDENCE" : tenancy ? `RENTED TO ${tenancy.tenant_name}` : saleListing ? "FOR SALE" : rentalListing ? "FOR RENT" : "OWNED"}</span>
               <h3>{home.name}</h3><p>{home.location} · acquired {dateTime(home.acquired_at)}</p>
+              {primaryRoom && !saleListing && !rentalListing && !tenancy && <button className="button button-ghost" disabled={busy} onClick={() => void openPropertyRoom(home.id)}>Enter this home</button>}
               {!home.is_primary && !saleListing && !rentalListing && !tenancy && <button className="button button-gold" disabled={busy} onClick={() => void action("relocate_primary_residence", { p_home_id: home.id, p_idempotency_key: actionKey() }, `${home.name} is now your primary residence; your current location is unchanged.`)}>Make primary residence</button>}
               {!home.is_primary && !starter && !saleListing && !rentalListing && !tenancy && <div className="property-actions">
                 <form onSubmit={(event) => { event.preventDefault(); const price = scToCents(new FormData(event.currentTarget).get("price")); void action("list_property_for_sale", { p_home_id: home.id, p_asking_price_cents: price, p_idempotency_key: actionKey() }, `${home.name} is listed for sale.`); }}>
@@ -1632,7 +1698,7 @@ function Life({
         </div>
         <div className="compact-list rental-obligations">{wealthState.rental_agreements.filter((agreement) => agreement.status !== "ended").map((agreement) => {
           const tenant = agreement.tenant_citizen_id === player.citizen.id;
-          return <div key={agreement.id}><span><strong>{agreement.name} · {agreement.status === "delinquent" ? "Payment retry due" : tenant ? "Your tenancy" : `Tenant: ${agreement.tenant_name}`}</strong><small>{money(agreement.weekly_rent_cents)} due {dateTime(agreement.next_due_at)} · {tenant ? `landlord ${agreement.landlord_name}` : "income depends on this real tenant paying"}</small></span><span className="button-stack">{tenant && <button className="button button-gold" disabled={busy || player.account.balance_cents < agreement.weekly_rent_cents} onClick={() => void action("pay_rent", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, `Paid ${money(agreement.weekly_rent_cents)} rent to ${agreement.landlord_name}.`)}>{player.account.balance_cents < agreement.weekly_rent_cents ? "Not enough money" : "Pay upcoming rent"}</button>}{tenant && !agreement.is_primary && <button className="button button-ghost" disabled={busy} onClick={() => void action("relocate_primary_residence", { p_home_id: agreement.home_id, p_idempotency_key: actionKey() }, `${agreement.name} is now your primary residence; your current location is unchanged.`)}>Make primary</button>}<button className="button button-ghost" disabled={busy} onClick={() => void action("end_rental_agreement", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, "Rental agreement ended; personal possessions remain yours.")}>End agreement</button></span></div>;
+          return <div key={agreement.id}><span><strong>{agreement.name} · {agreement.status === "delinquent" ? "Payment retry due" : tenant ? "Your tenancy" : `Tenant: ${agreement.tenant_name}`}</strong><small>{money(agreement.weekly_rent_cents)} due {dateTime(agreement.next_due_at)} · {tenant ? `landlord ${agreement.landlord_name}` : "income depends on this real tenant paying"}</small></span><span className="button-stack">{tenant && primaryRoom && <button className="button button-ghost" disabled={busy} onClick={() => void openPropertyRoom(agreement.home_id)}>Enter rented home</button>}{tenant && <button className="button button-gold" disabled={busy || player.account.balance_cents < agreement.weekly_rent_cents} onClick={() => void action("pay_rent", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, `Paid ${money(agreement.weekly_rent_cents)} rent to ${agreement.landlord_name}.`)}>{player.account.balance_cents < agreement.weekly_rent_cents ? "Not enough money" : "Pay upcoming rent"}</button>}{tenant && !agreement.is_primary && <button className="button button-ghost" disabled={busy} onClick={() => void action("relocate_primary_residence", { p_home_id: agreement.home_id, p_idempotency_key: actionKey() }, `${agreement.name} is now your primary residence; your current location is unchanged.`)}>Make primary</button>}<button className="button button-ghost" disabled={busy} onClick={() => void action("end_rental_agreement", { p_agreement_id: agreement.id, p_idempotency_key: actionKey() }, "Rental agreement ended; personal possessions remain yours.")}>End agreement</button></span></div>;
         })}</div>
       </section>
 
@@ -1670,7 +1736,7 @@ function Life({
           {lifeState.shop_listings.map((listing) => {
             const owned = ownedCatalogIds.has(listing.product_id);
             return <article key={listing.id} className={`possession-card item-${listing.visual_style}`}>
-              <div className="possession-picture"><Store /></div>
+              {footprints[listing.visual_style] ? <div className="home-shop-art"><FurnitureArtwork assetId={listing.visual_style} /></div> : <div className="possession-picture"><Store /></div>}
               <span>{listing.system_operated ? "SYSTEM FALLBACK" : "PLAYER SHOP"} · {listing.remaining_quantity} left</span>
               <h3>{listing.product_name}</h3><p>{listing.description}</p>
               <small>Sold by {listing.business_name}{listing.owner_username ? ` · ${listing.owner_username}` : ""}</small>
@@ -1692,7 +1758,7 @@ function Life({
             const mine = listing.seller_citizen_id === player.citizen.id;
             const owned = ownedCatalogIds.has(listing.product_id);
             return <article key={listing.id} className={`possession-card item-${listing.visual_style}`}>
-              <div className="possession-picture"><Package /></div><span>SECOND-HAND · {listing.seller_username}</span>
+              {footprints[listing.visual_style] ? <div className="home-shop-art"><FurnitureArtwork assetId={listing.visual_style} /></div> : <div className="possession-picture"><Package /></div>}<span>SECOND-HAND · {listing.seller_username}</span>
               <h3>{listing.product_name}</h3><p>{listing.description}</p><strong>{money(listing.price_cents)}</strong>
               {mine ? <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_resale_listing", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, "Your item is back in your collection.")}>Cancel listing</button>
                 : <button className="button button-ghost" disabled={owned || busy || player.account.balance_cents < listing.price_cents}
@@ -1745,7 +1811,7 @@ function Life({
         <div className="possession-grid">
           {lifeState.shop.map((item) => {
             const owned = ownedCatalogIds.has(item.id);
-            return <article key={item.id} className={`possession-card item-${item.visual_style}`}><div className="possession-picture"><Package /></div><span>{titleCase(item.category)}{item.slot_type ? ` · ${titleCase(item.slot_type)}` : ""}</span><h3>{item.name}</h3><p>{item.description}</p>{item.edition_size != null && <small>Limited edition · {item.remaining_quantity} of {item.edition_size} remain</small>}<strong>{money(item.price_cents)}</strong><button className="button button-ghost" disabled={owned || busy || item.remaining_quantity === 0 || player.account.balance_cents < item.price_cents} onClick={() => { if (window.confirm(`Buy ${item.name} for ${money(item.price_cents)}?`)) void action("purchase_possession", { p_possession_catalog_id: item.id, p_idempotency_key: actionKey() }, `${item.name} added to your collection.`); }}>{owned ? "Owned" : item.remaining_quantity === 0 ? "Edition sold out" : player.account.balance_cents < item.price_cents ? "Not enough money" : "Buy item"}</button></article>;
+            return <article key={item.id} className={`possession-card item-${item.visual_style}`}>{footprints[item.visual_style] ? <div className="home-shop-art"><FurnitureArtwork assetId={item.visual_style} /></div> : <div className="possession-picture"><Package /></div>}<span>{titleCase(item.category)}{item.slot_type ? ` · ${titleCase(item.slot_type)}` : ""}</span><h3>{item.name}</h3><p>{item.description}</p>{item.edition_size != null && <small>{item.collection_code ? "Limited edition" : "Finite system stock"} · {item.remaining_quantity} of {item.edition_size} remain</small>}<strong>{money(item.price_cents)}</strong><button className="button button-ghost" disabled={owned || busy || item.remaining_quantity === 0 || player.account.balance_cents < item.price_cents} onClick={() => { if (window.confirm(`Buy ${item.name} for ${money(item.price_cents)}?`)) void action("purchase_possession", { p_possession_catalog_id: item.id, p_idempotency_key: actionKey() }, `${item.name} added to your collection.`); }}>{owned ? "Owned" : item.remaining_quantity === 0 ? "Edition sold out" : player.account.balance_cents < item.price_cents ? "Not enough money" : "Buy item"}</button></article>;
           })}
         </div>
       </section>
@@ -3097,14 +3163,10 @@ function CitizenProfile({
         </div>
       )}
       {lifeProfile?.can_visit && lifeProfile.primary_home && <div className="visited-home">
-        <strong>Visit {lifeProfile.primary_home.name}</strong>
-        <div className={`room-scene room-${lifeProfile.primary_home.visual_style}`}>
-          <div className="room-window"><i /></div><div className="room-rug" />
-          {lifeProfile.primary_home.allowed_slots.map((slot) => {
-            const placed = lifeProfile.furnishings?.find((item) => item.slot_type === slot);
-            return <div key={slot} className={`room-item room-slot-${slot} ${placed ? `item-${placed.visual_style}` : "empty"}`}><span>{placed?.name ?? titleCase(slot)}</span></div>;
-          })}
-        </div>
+        <strong>{lifeProfile.display_name}’s {lifeProfile.primary_home.name}</strong>
+        {lifeProfile.room_layout ? <RoomView title={lifeProfile.room_layout.name} tier={lifeProfile.room_layout.tier}
+          style={lifeProfile.room_layout.style_id} placements={lifeProfile.room_layout.placements} inventory={roomItems(lifeProfile.room_layout)} />
+          : <LegacyVisit profile={lifeProfile} />}
       </div>}
       {lifeProfile && !lifeProfile.can_visit && citizen.id !== ownId && <small className="privacy-note">This home is open to {lifeProfile.home_access === "friends" ? "friends only" : "nobody right now"}.</small>}
       <div className="achievements">
