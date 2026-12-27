@@ -131,3 +131,27 @@ Fishing creates no currency. A free starter rod removes the entry-cost barrier. 
 The analyser uses a 58% common, 30% uncommon and 12% rare distribution and sensitivity-only player asks of 4, 9 and 20 SC. If all six expected catches found real buyers, the model grosses 44.52 SC before tax and travel, below the 57.20 SC net entry shift. With no demand, proceeds are zero. These are projections, not observed behaviour or guaranteed value. There is no system buyer.
 
 Fish inventory is prepared for later recipes and common ownership, but PX-1C does not add cooking, fish listings or gifting settlement. Those require reviewed extensions to existing contracts, not a parallel economy.
+
+## PX-1E progression rebalance
+
+PX-1E keeps the 3,000 SC future-citizen grant, all existing balances, canonical ownership and historical transactions. It does not retroactively compensate earlier buyers. Catalogue changes affect only future system sales; citizen resale prices remain player chosen, so existing owners receive no appreciation promise.
+
+Paid employment now uses a flexible allowance of two shifts per UTC day and eight per UTC week. Every shift still debits the real employer, pays income tax to the treasury, credits the citizen, advances the same contract and writes a balanced ledger transaction. The cap bounds automation while allowing a player who misses days to catch up in a few longer sessions.
+
+| Goal | Before | PX-1E | Entry shifts after 3,000 SC |
+| --- | ---: | ---: | ---: |
+| Bicycle | 350 SC | 250 SC | 0 |
+| Scooter | 1,600 SC | 900 SC | 0 |
+| Compact car | 6,000 SC | 3,500 SC | 9 |
+| Garden Cottage | 7,500 SC | 4,000 SC | 18 |
+| First enterprise | 12,000 SC | 4,500 SC | 27 |
+| Family car | 12,500 SC | 8,500 SC | 97 |
+| Family Home | 25,000 SC | 14,000 SC | 193 |
+| Hilltop Villa | 75,000 SC | 52,000 SC | 857 |
+| Aster Mansion | 250,000 SC | 180,000 SC | 3,095 |
+
+The enterprise price retains 3,500 SC as business operating cash and moves the remaining 1,000 SC to the treasury. It becomes plausible in three to four engaged weeks without becoming automatically profitable: inputs, operating costs, payroll, freight and genuine buyer demand still determine survival.
+
+At 12% tax, the model reaches a cottage after 18 entry shifts and an enterprise after 27, down from 79 and 158. Casual three-shift participation reaches both within 90 days. These are simulated purchasing-power cases, not observed behaviour, retention evidence or promises of stock availability.
+
+The analyser now reports 7-, 14-, 30- and 90-day cases for casual, regular and engaged participation; populations of one, three, 12, 50 and 100; rental stress, manufacturing sell-through, fishing demand sensitivity, finite stock and payroll runway. At 100 citizens taking the maximum allowance, the 500,000 SC Public Works payroll seed has about 9.6 weeks of base-wage runway. Larger populations therefore need player employment and circulation rather than an indefinitely extracting system employer.

@@ -8,18 +8,18 @@ const economy = {
   },
   goals: {
     pineTable: 36_000,
-    cityBicycle: 35_000,
-    cityScooter: 160_000,
-    compactCar: 600_000,
-    gardenCottage: 750_000,
-    businessRegistration: 1_200_000,
-    familyCar: 1_250_000,
-    familyHome: 2_500_000,
+    cityBicycle: 25_000,
+    cityScooter: 90_000,
+    compactCar: 350_000,
+    gardenCottage: 400_000,
+    businessRegistration: 450_000,
+    familyCar: 850_000,
+    familyHome: 1_400_000,
     premiumSedan: 2_800_000,
     sportsCar: 6_500_000,
-    hilltopVilla: 7_500_000,
+    hilltopVilla: 5_200_000,
     luxuryVehicle: 14_000_000,
-    mansion: 25_000_000,
+    mansion: 18_000_000,
   },
   vehicleStock: {
     bicycle: 40,
@@ -102,12 +102,21 @@ const rows = Object.entries(economy.goals).flatMap(([goal, cents]) =>
   })),
 );
 
-console.log("Deterministic progression model (one optional shift per UTC day)");
+console.log("Deterministic progression model (up to two shifts per day and eight per UTC week)");
 console.table(rows);
+
+const participation = { casual: 3, regular: 6, engaged: 8 };
+console.log("PX-1E horizon model (simulated participation, not predicted player behaviour)");
+console.table([7, 14, 30, 90].flatMap((days) => Object.entries(participation).flatMap(([style, weeklyShifts]) =>
+  Object.entries(economy.wages).map(([career, gross]) => {
+    const shifts = Math.min(Math.floor(days / 7) * weeklyShifts + Math.min(days % 7, weeklyShifts), Math.floor(days / 7) * 8 + Math.min(days % 7, 2 * (days % 7)));
+    const funds = economy.startingCents + shifts * netWage(gross);
+    return { days, style, career, paidShifts: shifts, fundsSC: (funds / 100).toFixed(2), cottage: funds >= economy.goals.gardenCottage, enterprise: funds >= economy.goals.businessRegistration };
+  }))));
 
 const stockTotal = Object.values(economy.vehicleStock).reduce((total, quantity) => total + quantity, 0);
 console.log("Finite founding vehicle supply (dealership stock is not replenished)");
-console.table([3, 12, 50].map((population) => ({
+console.table([1, 3, 12, 50, 100].map((population) => ({
   population,
   totalVehicles: stockTotal,
   vehiclesPerCitizen: (stockTotal / population).toFixed(2),
@@ -127,7 +136,7 @@ console.table(Object.entries(economy.weeklyRentCents).flatMap(([home, rent]) => 
 
 const propertyTotal = Object.values(economy.propertyStock).reduce((sum, value) => sum + value, 0);
 console.log("Finite founding property supply and low-population viability");
-console.table([3, 12, 50].map((population) => ({
+console.table([1, 3, 12, 50, 100].map((population) => ({
   population,
   upgradedDeeds: propertyTotal,
   deedsPerCitizen: (propertyTotal / population).toFixed(2),
@@ -173,7 +182,7 @@ console.table(shipmentScenarios.map((item) => {
 }));
 
 console.log("Player logistics viability (demand and chosen prices are assumptions, not guaranteed profit)");
-console.table([3, 12, 50].flatMap((population) => Object.entries(economy.commercialVehicles).map(([vehicle, values]) => {
+console.table([1, 3, 12, 50, 100].flatMap((population) => Object.entries(economy.commercialVehicles).map(([vehicle, values]) => {
   const utilisation = population <= 3 ? 0.15 : population <= 12 ? 0.45 : 0.7;
   const jobs = Math.max(1, Math.round(population * utilisation));
   const averagePrice = values.operatingCostCents * 2.25;
@@ -236,6 +245,18 @@ if (Math.max(...Object.values(economy.regionalTravel).map((route) => route.coach
 if (Object.keys(economy.regionalSupply).length !== 5) throw new Error("The founding geography must retain exactly five distinct regions.");
 if (maximumAssumedDailyFishingGross >= netWage(economy.wages.agriculture)) throw new Error("Fishing sensitivity gross must not dominate entry employment before tax and travel.");
 if (economy.fishing.dailyKeepLimit > 6) throw new Error("Fishing extraction limit exceeds the reviewed daily bound.");
+if (shiftsToGoal(economy.goals.gardenCottage, economy.wages.agriculture) > 18) throw new Error("Entry cottage exceeds the two-to-three week engaged target.");
+if (shiftsToGoal(economy.goals.businessRegistration, economy.wages.agriculture) > 28) throw new Error("First enterprise exceeds the four-week engaged target.");
+
+console.log("Extraction and concentration bounds");
+console.table([1, 3, 12, 50, 100].map((population) => ({
+  population,
+  maximumPaidShiftsPerWeek: population * 8,
+  entryPayrollSC: (population * 8 * economy.wages.agriculture / 100).toFixed(0),
+  foundingPayrollRunwayWeeks: (50_000_000 / (population * 8 * economy.wages.agriculture)).toFixed(1),
+  upgradedDeedsPerCitizen: (Object.values(economy.propertyStock).reduce((a, b) => a + b, 0) / population).toFixed(2),
+  concentrationRisk: population <= 3 ? "high: one owner can dominate thin markets" : population <= 12 ? "material" : population <= 50 ? "moderate" : "scarcity and resale pressure",
+})));
 
 const starterFurnishings = [
   { name: "Window plant", cents: 2500, supply: 120 },

@@ -81,16 +81,21 @@ try {
     assert.equal(receipt.craft, craft);
     assert.equal(receipt.pace, pace);
     const workplace = await one("select public.get_workplace() as value");
-    assert.equal(workplace.paid, true);
+    assert.equal(workplace.paid, false);
+    assert.equal(workplace.shifts_today, 1);
     assert.equal(workplace.pay_slip.net_cents, receipt.net_cents);
     assert.deepEqual(await finish(assignment.id, invalid, token), receipt);
     assert.deepEqual(await finish(assignment.id, plan), receipt);
-    await assert.rejects(standard(), /already complete/);
+    const second = await begin(profession);
+    await finish(second.assignment.id, plan);
+    assert.equal((await one("select public.get_workplace() as value")).paid, true);
+    await assert.rejects(standard(), /Both paid shifts|allowance/);
   }
   await asUser(4);
   const first = await begin("wood");
   await standard();
-  await assert.rejects(finish(first.assignment.id, [0, 1, 2]), /already complete/);
+  await finish(first.assignment.id, [0, 1, 2]);
+  await assert.rejects(standard(), /Both paid shifts|allowance/);
   await asUser(5);
   const stale = await begin("farm");
   await db.exec("reset role");
@@ -113,12 +118,12 @@ try {
   await one("select public.take_job($1,$2) as value", [boss, key()]);
   await assert.rejects(finish(advanced.assignment.id, [1, 1, 2]), /contract changed/);
   await db.exec("reset role");
-  assert.equal(await one("select count(*)::int as value from public.work_shifts"), 4);
-  assert.equal(await one("select count(*)::int as value from private.work_assignments where receipt is not null"), 3);
+  assert.equal(await one("select count(*)::int as value from public.work_shifts"), 8);
+  assert.equal(await one("select count(*)::int as value from private.work_assignments where receipt is not null"), 4);
   assert.equal(await one(`select count(*)::int as value from (
     select transaction_id from public.ledger_entries group by transaction_id having sum(amount_cents)<>0
   ) unbalanced`), 0);
-  console.log("Employment SQL passed in isolated PostgreSQL for all professions, validation, ownership, replay, both shift orders, expiry, skill unlock, insufficient funds, stock and currency conservation.");
+  console.log("Employment SQL passed in isolated PostgreSQL for all professions, validation, ownership, replay, the two-daily/eight-weekly allowance, expiry, skill unlock, insufficient funds, stock and currency conservation.");
 } finally {
   await db.close();
 }

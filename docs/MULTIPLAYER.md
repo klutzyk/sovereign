@@ -98,3 +98,11 @@ This limits replay, multiple-tab settlement and catch manipulation. It does not 
 `npm run test:milestone8` completes legitimately due travel and shipments through authenticated RPCs, uses run-specific action identifiers, verifies duplicate delivery processing is inert, and reports passed, failed and unavailable coverage separately. `npm run test:logistics` validates three-account access control and checks the forestry/carrier/furniture prerequisites. Unavailable coverage exits with code 2 and must not be described as verified.
 
 The reusable A/B/C identities still inhabit the shared founding world. Their balances, finite catalogue ownership, production cooldowns and elections are explicit prerequisites; no browser reset, privileged fixture RPC or money mint exists. A dedicated QA world remains preferable but requires changing the current one-citizen-per-auth-user identity model or provisioning more confirmed accounts. Fixture setup is never granted to `authenticated`.
+
+## PX-1E rollout
+
+The PX-1E forward migration is `20261227120000_px1e_progression_rebalance.sql`. Confirm `https://nlnazhnuqsyigmqisrco.supabase.co` before applying it. It preserves every existing balance, transaction and owned object. Future system sales use the revised catalogue prices; no retroactive refund, revaluation or confiscation occurs.
+
+After applying, run `scripts/employment-sql-check.mjs` in isolated PostgreSQL and repeat it under the hosted authenticated role. Verify two paid shifts may settle on one UTC day, a third is rejected, the eight-shift UTC-week bound is enforced, standard and interactive work share the allowance, concurrent attempts cannot claim the same numbered slot, and every wage transaction remains balanced. Then verify the 4,500 SC registration settlement divides into 3,500 SC business cash and 1,000 SC treasury income.
+
+The repository environment used for local PX-1E implementation confirmed the target URL and completed the isolated migration chain, but had no Supabase CLI or project-scoped DDL/advisor channel. The migration therefore remains pending hosted application and advisor review; a passing credentialed smoke read is not evidence that pending DDL was applied.

@@ -15,6 +15,10 @@ export type WorkReceipt = {
   craft?: number
   pace?: number
   plan?: WorkPlan
+  shifts_today?: number
+  shifts_this_week?: number
+  daily_limit?: number
+  weekly_limit?: number
 }
 
 const steps = ["Measure and mark", "Saw to length", "Sand the edges", "Fit a trial joint"]
@@ -107,5 +111,6 @@ export function PaySlip({ receipt }: { receipt: WorkReceipt }) {
   return <p role="status"><strong>{format(receipt.net_cents)} net</strong> · {format(receipt.gross_cents)} gross · {format(receipt.tax_cents)} tax
     {receipt.experience_points != null && <> · +10 contract XP ({receipt.experience_points} total)</>}
     {receipt.promoted && receipt.next_wage_cents != null && <> · Promotion to {format(receipt.next_wage_cents)} per shift</>}
+    {receipt.shifts_this_week != null && <> · {receipt.shifts_this_week}/{receipt.weekly_limit ?? 8} paid shifts this UTC week</>}
   </p>
 }

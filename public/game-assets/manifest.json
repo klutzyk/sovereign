@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "policy": "Stable visual keys are independent of authoritative economic identifiers.",
+  "entries": [
+    { "category": "interiors", "key": "starter_apartment", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "5:3", "anchor": "bottom-center", "priority": "high" },
+    { "category": "fishing", "key": "aster_crown_river_steps", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
+    { "category": "fishing", "key": "willowmere_millpond", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
+    { "category": "fishing", "key": "greenweald_mosslight_run", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
+    { "category": "fishing", "key": "ironvale_stillstone_reservoir", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
+    { "category": "fishing", "key": "saltmere_gullwatch_pier", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
+    { "category": "fish", "key": "species_catalogue", "current": "procedural-svg", "status": "procedural-placeholder", "canvas": "11:10", "anchor": "center", "priority": "medium" },
+    { "category": "possessions", "key": "furniture_catalogue", "current": "mixed-procedural-svg", "status": "procedural-placeholder", "canvas": "1:1", "anchor": "bottom-center", "priority": "medium" },
+    { "category": "employment", "key": "farm_field_crew", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "medium" },
+    { "category": "employment", "key": "wood_joinery_bench", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "medium" },
+    { "category": "employment", "key": "retail_market_counter", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "medium" },
+    { "category": "vehicles", "key": "vehicle_catalogue", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "4:3", "anchor": "bottom-center", "priority": "medium" },
+    { "category": "regions", "key": "regional_map", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "low" },
+    { "category": "buildings", "key": "home_catalogue", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "4:3", "anchor": "bottom-center", "priority": "low" },
+    { "category": "clothing", "key": "citizen_outfits", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "3:4", "anchor": "bottom-center", "priority": "low" }
+  ]
+}

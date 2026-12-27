@@ -6,6 +6,7 @@ import { Workplace } from "./Workplace"
 import { RoomEditor, RoomView } from "./home/RoomEditor"
 import { FurnitureArtwork } from "./home/HomeArt"
 import { FishingJournal, PreviewFishing } from "./Fishing"
+import { ambitionProgress, nextAmbitionMilestones } from "./domain/ambitions"
 
 type PreviewPage = "landing" | "character" | "home" | "town" | "activities" | "people" | "life"
 const STORAGE_KEY = "sovereign:px0-preview"
@@ -147,8 +148,18 @@ function PreviewActivities({ state, navigate, act }: { state: PreviewState; navi
 }
 
 function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; act: (action: PreviewAction, feedback?: string) => void; onStart: () => void; onReset: () => void }) {
+  const ambition = ambitionProgress(state.aspiration, {
+    hasJob: Boolean(state.job), shifts: state.worked ? 1 : 0, possessions: state.ownedItems.length,
+    placedItems: previewRoom(state).length, regionsVisited: state.discovered ? 2 : 1,
+    fishDiscovered: state.fishingDiscovered.length, friends: 0, ownsUpgradedHome: false,
+    ownsBusiness: false, completedCollections: 0, reputation: 0,
+  })
   return <section className="preview-page"><PageIntro eyebrow="CHARACTER, HOME & GOALS" title="My Life" detail="Your home, identity and chosen direction come first. Advanced property and collection management stays out of the way until it matters." />
     <div className="life-summary"><CitizenAvatar compact avatar={state.avatar} name={state.name} /><div><span className="eyebrow">{state.name}</span><h2>{aspirations.find((item) => item.id === state.aspiration)?.title}</h2><p>{state.biography || "A new citizen deciding what comes next."}</p></div><div><small>Your money</small><strong>{money(state.balanceCents)}</strong></div></div>
+    <section className="ambition-panel"><header><div><span className="eyebrow">CURRENT AMBITION</span><h2>{ambition.title}</h2><p>{ambition.summary}</p></div><strong>{ambition.milestones.filter((item) => item.complete).length}/{ambition.milestones.length}</strong></header>
+      <div className="ambition-steps">{nextAmbitionMilestones(ambition).map((item) => <article key={item.code} className={item.complete ? "complete" : ""}><i>{item.complete ? "✓" : "→"}</i><span><strong>{item.title}</strong><small>{item.detail}</small></span></article>)}</div>
+      <small>Change direction at any time. Progress comes from what you actually do—there is no separate XP or reward currency.</small>
+    </section>
     <RoomEditor title="Starter Apartment" subtitle="Crown Ward · saved on this device"
       inventory={roomInventory(state)} initialPlacements={previewRoom(state)} initialStyle={state.roomStyle}
       onSave={(placements, style) => {
@@ -158,7 +169,7 @@ function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; ac
         return true
       }} />
     <section className="life-focus">
-      <div><h2>Town furnishings</h2><p>Complete a shift to unlock this preview shop.</p></div>
+      <div><h2>Town furnishings</h2><p>{state.worked ? "Affordable first pieces, paid from your preview balance." : "Complete a shift to unlock this preview shop."}</p></div>
       <div className="shop-grid">{(Object.keys(previewItems) as PreviewItem[]).map((id) => {
         const item = previewItems[id]
         const owned = state.ownedItems.includes(id)

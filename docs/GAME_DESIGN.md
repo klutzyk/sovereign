@@ -112,6 +112,8 @@ All authoritative schedules use UTC and continue through Cron while players are 
 - No paid advantage may create currency, resources, or political power.
 - Goals recognise genuine records such as work, shopping, housing, social participation, and business ownership; there is no artificial XP, streak, energy, or reward currency.
 - Personal goods and property are meaningful currency sinks, never implicit money creation.
+- Personal ambitions present four ownership- and activity-derived milestones and at most three nearby next steps. Changing direction has no cost, hidden class effect, streak requirement or separate experience currency.
+- Paid work uses an eight-shift UTC-week allowance with a two-shift daily ceiling. This supports irregular participation while keeping employer expense and automated extraction bounded.
 - Vehicles establish durable ownership and future travel identity without fuel chores, maintenance timers, driving physics, or non-functional performance statistics.
 - Starter accommodation can never be sold or rented out, so property scarcity cannot remove a citizen's basic home.
 - Rent is existing tenant money, not simulated passive income; property and luxury resale never guarantee appreciation.

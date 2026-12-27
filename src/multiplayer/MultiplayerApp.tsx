@@ -59,6 +59,7 @@ import { FishingGame, FishingJournal, FishingLocationSelector, type FishingState
 import type { CharacterPreferences, PreviewAspiration, PreviewAvatar } from "../domain/preview";
 import { centsToSC, scToCents } from "../domain/money";
 import { footprints, roomTier } from "../domain/homeLayout";
+import { ambitionProgress, nextAmbitionMilestones } from "../domain/ambitions";
 import { RoomEditor, RoomView, staticRoomPlacements, type RoomInventoryItem } from "../home/RoomEditor";
 import { FurnitureArtwork } from "../home/HomeArt";
 import type {
@@ -1467,6 +1468,19 @@ function Life({
   );
   const homeCatalogIds = new Set(lifeState.homes.map((home) => home.home_catalog_id));
   const ownedVehicleCatalogIds = new Set(vehicleState.vehicles.map((vehicle) => vehicle.vehicle_catalog_id));
+  const ambition = ambitionProgress(aspiration, {
+    hasJob: Boolean(player.employment),
+    shifts: Math.floor((player.employment?.experience_points ?? 0) / 10),
+    possessions: lifeState.possessions.length,
+    placedItems: roomState?.placements.length ?? residenceFurnishings.length,
+    regionsVisited: 1,
+    fishDiscovered: fishingState?.collection.length ?? 0,
+    friends: lifeState.friends.length,
+    ownsUpgradedHome: lifeState.homes.some((home) => home.visual_style !== "apartment") || Boolean(primaryRental),
+    ownsBusiness: wealthState.businesses.length > 0,
+    completedCollections: wealthState.collections.filter((collection) => collection.owned_count >= collection.item_count).length,
+    reputation: lifeState.profile.reputation,
+  });
   const saveProfile = (dismissed = lifeState.profile.onboarding_dismissed) =>
     action(
       "update_character_profile",
@@ -1822,8 +1836,11 @@ function Life({
       </section>}
 
       <section className="life-section goals-section">
-        <div className="section-title"><div><p>OPTIONAL GOALS</p><h2>Choose what comes next</h2></div><span>{lifeState.goals.filter((goal) => goal.complete).length}/{lifeState.goals.length} complete</span></div>
-        <div className="goal-list">{lifeState.goals.map((goal) => <button key={goal.code} className={goal.complete ? "complete" : ""} onClick={() => !goal.complete && navigate(goal.target as Page)}><i>{goal.complete ? "✓" : "○"}</i><span><strong>{goal.title}</strong><small>{goal.detail}</small></span><ChevronRight /></button>)}</div>
+        <div className="section-title"><div><p>PERSONAL AMBITION</p><h2>{ambition.title}</h2><span>{ambition.summary}</span></div><span>{ambition.milestones.filter((item) => item.complete).length}/{ambition.milestones.length} milestones</span></div>
+        <div className="ambition-path">{ambition.milestones.map((item) => <button key={item.code} className={item.complete ? "complete" : ""} onClick={() => !item.complete && navigate(item.target as Page)}><i>{item.complete ? "✓" : "→"}</i><span><strong>{item.title}</strong><small>{item.detail}</small></span><ChevronRight /></button>)}</div>
+        <p className="section-intro">Change ambition without penalty in Character &amp; Style. Milestones use authoritative ownership, work, friendship, fishing and business records; they grant no currency.</p>
+        <div className="section-title"><div><p>NEARBY NEXT STEPS</p><h2>A small focus for now</h2></div></div>
+        <div className="goal-list">{nextAmbitionMilestones(ambition).map((item) => <button key={item.code} className={item.complete ? "complete" : ""} onClick={() => !item.complete && navigate(item.target as Page)}><i>{item.complete ? "✓" : "○"}</i><span><strong>{item.title}</strong><small>{item.detail}</small></span><ChevronRight /></button>)}</div>
       </section>
     </div>
   );
@@ -2431,6 +2448,10 @@ type WorkplaceState = {
   professions: Profession[];
   system: boolean;
   paid: boolean;
+  shifts_today: number;
+  shifts_this_week: number;
+  daily_limit: number;
+  weekly_limit: number;
   pay_slip: WorkReceipt | null;
   skills: Partial<Record<Profession, { craft: number; pace: number }>>;
   assignment: { id: string; profession: Profession; advanced: boolean; expires_at: string; receipt: WorkReceipt | null } | null;
@@ -2477,7 +2498,7 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
       <Header
         eyebrow="LABOUR EXCHANGE"
         title="Work"
-        detail="Choose a standard shift or practise a trade. Your employer funds one shift per UTC day."
+        detail="Choose a standard shift or practise a trade. Your employer funds up to two shifts in a day and eight per UTC week, so missed days do not erase your progress."
         aside={
           <div className="header-stat">
             <span>INCOME TAX</span>
@@ -2513,11 +2534,19 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
                   "work_shift",
                   { p_idempotency_key: actionKey() },
                   "Shift completed. Net wages and tax were settled.",
-                  (data) => { setReceipt(data as WorkReceipt); setClosing(true); },
+                  (data) => {
+                    const next = data as WorkReceipt;
+                    setReceipt(next); setClosing(true);
+                    setWorkplace((current) => current ? { ...current,
+                      shifts_today: next.shifts_today ?? current.shifts_today,
+                      shifts_this_week: next.shifts_this_week ?? current.shifts_this_week,
+                      paid: (next.shifts_today ?? 0) >= current.daily_limit || (next.shifts_this_week ?? 0) >= current.weekly_limit,
+                    } : current);
+                  },
                 )
               }
             >
-              <Clock3 size={14} /> {workplace?.paid || receipt ? "Today's shift paid" : "Standard shift"}
+              <Clock3 size={14} /> {workplace?.paid ? "Allowance complete" : receipt ? "Shift paid" : "Standard shift"}
             </button>
             <button
               className="button button-ghost"
@@ -2550,6 +2579,8 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
       {employment && loadError && <p role="status">Interactive assignments are unavailable on this server. Standard shifts are open.</p>}
       {employment && standardReceipt && <Panel>
         <PaySlip receipt={standardReceipt} />
+        {!workplace?.paid && receipt && <button className="button button-ghost" onClick={() => { setReceipt(null); setClosing(false); }}>Plan another paid shift</button>}
+        {workplace && <small>{workplace.shifts_today}/{workplace.daily_limit} today · {workplace.shifts_this_week}/{workplace.weekly_limit} this UTC week</small>}
       </Panel>}
       {employment && workplace && <section aria-label="Workplace assignments">
         <p>{workplace.system ? "System employment · supervised practice assignments" : "Employer practice assignments"} · Results are recorded as skills. Business stock is settled separately.</p>
@@ -2571,8 +2602,20 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
         receipt={receipt ?? assignment.receipt}
         submit={(plan) => void action("finish_work_assignment", {
           p_assignment_id: assignment.id, p_plan: plan, p_idempotency_key: actionKey(),
-        }, "Assignment settled.", (data) => setReceipt(data as WorkReceipt))}
+        }, "Assignment settled.", (data) => {
+          const next = data as WorkReceipt;
+          setReceipt(next);
+          setWorkplace((current) => current ? { ...current,
+            shifts_today: next.shifts_today ?? current.shifts_today,
+            shifts_this_week: next.shifts_this_week ?? current.shifts_this_week,
+            paid: (next.shifts_today ?? 0) >= current.daily_limit || (next.shifts_this_week ?? 0) >= current.weekly_limit,
+          } : current);
+        })}
       />}
+      {employment && assignment && receipt && !closing && !workplace?.paid && <button className="button button-ghost" onClick={() => {
+        setReceipt(null);
+        setWorkplace((current) => current ? { ...current, assignment: null } : current);
+      }}>Choose another assignment</button>}
       <Panel>
         <div className="section-title">
           <div>
