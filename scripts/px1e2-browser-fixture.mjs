@@ -4,7 +4,7 @@ import { landFish } from "./px1e2-sql-scenarios.mjs"
 
 // Local PostgREST and Auth stand-ins for browser QA. All game RPCs still run as
 // the matching authenticated role in the fresh isolated PostgreSQL cluster.
-export async function serveFixture({ citizen, call, key, port }) {
+export async function serveFixture({ citizen, call, key, port, anonymous, prepareSociety }) {
   const sessions = new Map()
   for (const [id, alias] of [[7, "angler"], [8, "buyer"], [9, "visitor"]]) {
     const client = await citizen(id)
@@ -24,6 +24,7 @@ export async function serveFixture({ citizen, call, key, port }) {
   const starts = new Date(Date.now() + 7200000)
   const ends = new Date(starts.getTime() + 3600000)
   await call(visitor, "create_community_event", state.location.current_region_id, "art_exhibition", "River print exhibition", "Original regional prints on display at the riverside workshop.", starts.toISOString(), ends.toISOString(), key())
+  await prepareSociety(sessions)
 
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://127.0.0.1")
@@ -48,13 +49,16 @@ export async function serveFixture({ citizen, call, key, port }) {
       if (url.pathname === "/auth/v1/logout") return reply(200, {})
       const token = request.headers.authorization?.match(/^Bearer fixture-(\w+)$/)?.[1]
       const identity = sessions.get(token)
-      const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1]
-      if (!identity || !rpc) return reply(404, { message: "Fixture endpoint unavailable" })
+      const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z][a-z0-9_]+)$/)?.[1]
+      const caller = identity?.client ?? anonymous
+      if (!rpc || (!identity && !['get_s1_citizen', 'get_s1_accomplishment'].includes(rpc))) {
+        return reply(404, { message: "Fixture endpoint unavailable" })
+      }
       const fieldsList = Object.entries(fields)
       if (fieldsList.some(([name]) => !/^[a-z_]+$/.test(name))) return reply(400, { message: "Invalid RPC argument name" })
       const args = fieldsList.map(([name], index) => name + " => $" + (index + 1)).join(",")
       const values = fieldsList.map(([, value]) => Array.isArray(value) ? JSON.stringify(value) : value)
-      const result = await identity.client.query("select public." + rpc + "(" + args + ") as value", values)
+      const result = await caller.query("select public." + rpc + "(" + args + ") as value", values)
       return reply(200, result.rows[0]?.value ?? null)
     } catch (error) {
       return reply(400, { code: error.code ?? "FIXTURE", message: error.message })

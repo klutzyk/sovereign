@@ -1,5 +1,11 @@
 # Roadmap
 
+## S1 and S2
+
+S1 introduces public citizen identities, earned recognition, national news, rankings and shareable accomplishments. See the [S1 implementation report](S1_IMPLEMENTATION_REPORT.md).
+
+[S2, The Player Government](S2_PLAYER_GOVERNMENT.md), extends the existing elections and institutions into constrained, consequential roles in a society where participation remains optional.
+
 ## Milestone 1 — Playable local founding era (complete)
 
 Responsive deterministic demo with citizen, resource, labour, company, exchange, land, treasury, election, news, hourly/daily advancement, invariant tests, and browser QA.

@@ -1,0 +1,72 @@
+export type PublicRoute = { kind: 'citizen' | 'accomplishment'; id: string }
+
+export function readPublicRoute(path: string): PublicRoute | null {
+  const match = /^\/(citizens|accomplishments)\/([1-9][0-9]{0,18})\/?$/.exec(path)
+  const id = match?.[2]
+  if (!id || BigInt(id) > 9223372036854775807n) return null
+  return { kind: match?.[1] === 'citizens' ? 'citizen' : 'accomplishment', id }
+}
+
+export function shareText(name: string, title: string, world: string, handle: string | null): string {
+  return `${name}${handle ? ` (@${handle})` : ''} · ${title} · ${world} in Sovereign.`
+}
+
+export function xShareUrl(text: string, url: string): string {
+  return `https://twitter.com/intent/tweet?${new URLSearchParams({ text, url })}`
+}
+
+type Card = { name: string; handle: string | null; title: string; detail: string; world: string; url: string; simulated: boolean }
+
+export async function downloadSocietyCard(card: Card): Promise<void> {
+  await document.fonts.load('700 78px "Bricolage Grotesque Variable"')
+  await document.fonts.load('500 32px "Outfit Variable"')
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 630
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas unavailable')
+
+  ctx.fillStyle = '#151a19'
+  ctx.fillRect(0, 0, 1200, 630)
+  const wash = ctx.createLinearGradient(0, 0, 1200, 630)
+  wash.addColorStop(0, '#272e26')
+  wash.addColorStop(1, '#151a19')
+  ctx.fillStyle = wash
+  ctx.fillRect(25, 25, 1150, 580)
+  ctx.strokeStyle = '#786747'
+  ctx.lineWidth = 2
+  ctx.strokeRect(25, 25, 1150, 580)
+  ctx.fillStyle = '#d7b879'
+  ctx.fillRect(76, 143, 1048, 2)
+  ctx.fillRect(76, 519, 1048, 2)
+
+  const line = (text: string, y: number, font: string, color: string) => {
+    ctx.font = font
+    ctx.fillStyle = color
+    ctx.fillText(text, 76, y, 1048)
+  }
+  const bodyFont = '500 32px "Outfit Variable", sans-serif'
+  line(card.simulated ? 'S O V E R E I G N  ·  SIMULATED QA' : 'S O V E R E I G N', 108, '700 31px "Outfit Variable", sans-serif', '#d7b879')
+  line(card.title, 264, '700 78px "Bricolage Grotesque Variable", sans-serif', '#fff4d8')
+  line(card.name + (card.handle ? ` · @${card.handle}` : ''), 347, '600 53px "Outfit Variable", sans-serif', '#ebca89')
+  ctx.font = bodyFont
+  const lines: string[] = []
+  for (const word of card.detail.split(/\s+/)) {
+    const last = lines.length - 1
+    if (last >= 0 && ctx.measureText(`${lines[last]} ${word}`).width <= 1048) lines[last] += ` ${word}`
+    else lines.push(word)
+  }
+  for (const [index, detail] of lines.slice(0, 2).entries()) line(detail, 417 + index * 42, bodyFont, '#e2dfd3')
+  line(`${card.world}  ·  ${card.url}`, 573, '500 25px "Outfit Variable", sans-serif', '#cec2a5')
+
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((image) => {
+    if (image) resolve(image)
+    else reject(new Error('PNG encoding failed'))
+  }, 'image/png'))
+  const href = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = href
+  link.download = 'sovereign-public-record.png'
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(href), 1000)
+}

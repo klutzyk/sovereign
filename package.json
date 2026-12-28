@@ -14,6 +14,7 @@
     "test:milestone8": "node scripts/milestone8-smoke.mjs",
     "test:logistics": "node scripts/logistics-smoke.mjs",
     "test:watch": "vitest",
+    "serve": "node scripts/serve.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

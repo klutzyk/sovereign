@@ -21,6 +21,7 @@ try {
     create role anon; create role authenticated; create role service_role;
     create schema extensions; grant usage on schema extensions to authenticated, anon;
     create schema auth; create table auth.users(id uuid primary key);
+    create table auth.identities(provider_id text not null,user_id uuid not null,provider text not null,identity_data jsonb not null,created_at timestamptz);
     create function auth.uid() returns uuid language sql stable as
       'select nullif(current_setting(''request.jwt.claim.sub'',true),'''')::uuid';
     grant usage on schema auth to authenticated, anon;

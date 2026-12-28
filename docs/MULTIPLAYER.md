@@ -1,5 +1,7 @@
 # Multiplayer operations
 
+[S1 operations](S1_OPERATIONS.md) covers the forward identity and recognition migration, public projections, optional X sign-in and the social metadata server.
+
 ## PX-1D room verification
 
 Run `node scripts/room-sql-check.mjs <directory-containing-embedded-postgres>` against a temporary PostgreSQL cluster. The check uses `embedded-postgres@17.12.0-beta.19`, installed outside the project. It loads the full migration chain, uses isolated Auth and Cron stand-ins, switches to the authenticated role with fixture caller IDs, and runs the multiplayer invariant SQL. Two PostgreSQL connections verify that a competing save waits and then rejects the stale revision. An optional second path exports isolated public and rental projections for visual checks.

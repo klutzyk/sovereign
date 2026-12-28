@@ -1,6 +1,8 @@
 # Sovereign
 
-Sovereign is a persistent multiplayer life and society simulation: start as an ordinary citizen, work, shop, make a home, meet people, build a business, or pursue public office. The default application connects authenticated players to one shared founding nation backed by Supabase. A clearly separated local demo remains available for deterministic experimentation; it is insecure browser state and is never used as a multiplayer fallback.
+Sovereign is a persistent, player-driven online society. Become somebody in Aster by building a business, earning respect at work, setting a fishing record, collecting rare possessions or seeking public office. Multiplayer runs on Supabase. The playable preview and deterministic sandbox use separate simulated state.
+
+See the [S1 implementation report](docs/S1_IMPLEMENTATION_REPORT.md) and [S1 operations guide](docs/S1_OPERATIONS.md) for public profiles, X sign-in configuration, crawler metadata and verification.
 
 ## Quick start
 
@@ -19,7 +21,7 @@ VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
 ```
 
-Never put a database password, secret key, or service-role key in a Vite variable. Local environment files are ignored by Git. If configuration is absent, the app shows a connection gate with an explicit local-demo choice; it does not silently substitute demo data.
+Keep database credentials and server secrets outside Vite variables. Local environment files are ignored by Git. With public Supabase configuration, the app opens shared-world sign-in. Without it, the app offers the separate local preview. The preview is also available at `?mode=preview`.
 
 ## Commands
 
@@ -28,6 +30,7 @@ npm test                  # deterministic local-domain tests
 npm run qa:bootstrap      # create or reuse ignored A/B/C multiplayer QA identities
 npm run test:multiplayer  # live Supabase security smoke test; optional three-player suite
 npm run build             # strict TypeScript and production bundle
+npm run serve             # production bundle plus public share metadata
 npm run preview           # serve the production bundle
 ```
 

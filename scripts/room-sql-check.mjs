@@ -1,5 +1,6 @@
 import { serveFixture } from "./px1e2-browser-fixture.mjs"
 import { landFish, verifyPx1e2 } from "./px1e2-sql-scenarios.mjs"
+import { prepareS1Career, verifyS1 } from "./s1-sql-scenarios.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises"
@@ -63,6 +64,9 @@ try {
     grant usage on schema extensions to anon,authenticated;
     create schema auth;
     create table auth.users(id uuid primary key);
+    create table auth.identities(provider_id text not null, user_id uuid not null references auth.users,
+      provider text not null, identity_data jsonb not null, updated_at timestamptz, created_at timestamptz default now(),
+      unique(provider,provider_id));
     create function auth.uid() returns uuid language sql stable as
       'select nullif(current_setting(''request.jwt.claim.sub'',true),'''')::uuid';
     grant usage on schema auth to anon,authenticated;
@@ -270,11 +274,17 @@ try {
   assert.equal(shelfRoom.placements.find((item) => item.instanceId === String(product.possession_id)).assetId, "civic_bookshelf")
 
   await verifyPx1e2({ owner, citizen, authenticate, call, value, key, legacy: a, enterprise: shop, listing: shopListing })
+  const anonymous = await connect()
+  await anonymous.query('set role anon')
+  await verifyS1({ owner, citizen, authenticate, anonymous, call, value, key,
+    enterprise: { seller: c, businessId: shop.business_id, recipe } })
   await owner.query(await readFile(new URL("../supabase/tests/multiplayer_invariants.sql", import.meta.url), "utf8"))
   if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify({ visit, rental: decoratedRental }))
   console.log("Room SQL passed: full migration chain, legacy upgrade, role grants, ownership, bounds, overlap, stale concurrent save, replay, resale and gifts, friends/blocks/privacy, tenancy/eviction, manufacturing and multiplayer invariants.")
   const browserPort = Number(process.env.SOVEREIGN_BROWSER_FIXTURE_PORT)
-  if (browserPort) await serveFixture({ citizen, call, key, port: browserPort })
+  if (browserPort) await serveFixture({ citizen, call, key, port: browserPort, anonymous, prepareSociety: async (sessions) => {
+    await prepareS1Career({ owner, call, value, key }, sessions.get('buyer').client)
+  } })
 
 } finally {
   await Promise.allSettled(connections.map((client) => client.end()))

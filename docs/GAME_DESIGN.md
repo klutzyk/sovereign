@@ -2,14 +2,14 @@
 
 ## The promise
 
-Sovereign is a living online world where an ordinary citizen can build a home, make friends, earn a fortune, run a business, or even become president. Personal ambition drives the experience; the shared economy and government make each choice matter to other real players.
+**Become somebody in a world of real people.** Sovereign is a persistent, player-driven online society. A citizen can build a recognisable business, earn respect at work, set a fishing record, collect rare possessions, connect regions, or seek public office. Personal ambitions gain meaning because other real players take part in the same economy and institutions.
 
 ## Experience direction
 
-Sovereign is a life and society simulation first. Politics remains a deep optional ambition, not the default task. The warm, illustrated world should be simple to enter and difficult to master. The home experience answers five player questions in order: who am I, where do I live, what can I do now, how am I progressing, and what changed while I was away.
+Politics is optional. Work, commerce, fishing, exploration, collecting and community service offer paths to national recognition. Home leads with the citizen's identity and The Aster Times. People combines the directory, friendships and national rankings. Town, Activities and My Life keep the existing systems within reach. Short, consequential sessions should fit a phone and create accomplishments players can share on X.
 
-- Place and identity lead: the capital, season, citizen role, and personal resources establish context before statistics.
-- Public events are framed as human stories and decisions, with real multiplayer records kept distinct from simulated local-demo activity.
+- Public citizen pages and accomplishment links use stable internal identifiers. Players choose whether to show their biography, verified linked X handle and public recognition. X account attributes have no gameplay effect.
+- The Aster Times publishes consequential, verified gameplay events with deterministic headlines and gives player-organised events their own calendar. A quiet world has room for new stories.
 - Work, business, shopping, friendship, home ownership, and public life are overlapping paths rather than character classes. Technical ledgers and national indicators use progressive disclosure.
 - Bricolage Grotesque provides expressive display type and Outfit provides readable interface text; both are self-hosted in the application bundle.
 - The visual language uses warm paper, civic red, republic teal, harvest gold, sky blue, and simple procedural world illustration. It avoids trading-terminal graphs, generic SaaS cards, and decorative controls.
@@ -17,7 +17,7 @@ Sovereign is a life and society simulation first. Politics remains a deep option
 
 ### PX-0 first experience
 
-The public entry point now leads with the life-and-society fantasy and offers three explicit paths: a no-account playable preview, persistent character registration, and returning-character sign-in. The preview is a deliberately bounded first-day scenario rather than the established Alex Rowan sandbox. It begins with the same documented 3,000 SC founding fund and starter apartment, then connects identity, an aspiration, a consequential job choice, one integer-cent wage/tax settlement, an affordable possession, room furnishing, regional discovery, and a next ambition.
+The entry point opens multiplayer sign-in when configured and offers a no-account playable preview. Registration and returning-player sign-in remain available by email. The preview begins with the documented 3,000 SC founding fund and starter apartment, then connects identity, an aspiration, a consequential job choice, one integer-cent wage and tax settlement, an affordable possession, room furnishing, regional discovery, and a next ambition.
 
 Preview balances and possessions remain local to one browser and can never enter multiplayer. The preview creates no fictional citizens, demand or attendance. Its composable avatar and non-economic preferences may guide registration, while authoritative multiplayer ownership still begins only after confirmed authentication and citizen onboarding. The older deterministic systems sandbox remains available through the explicit `?mode=sandbox` development route and is not presented as ordinary consumer play.
 

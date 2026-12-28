@@ -19,6 +19,8 @@ Supabase Cron catch-up
 
 `src/multiplayer/supabase.ts` creates the official Supabase client from public Vite configuration. `MultiplayerApp.tsx` manages Auth, onboarding, safe read RPCs, navigation, and intent forms. It formats currency but never calculates or applies authoritative outcomes. Sessions use the Supabase client's persisted, refreshed browser session.
 
+S1 adds private records for recognition and national fishing records. Row triggers run in the same transactions as authoritative gameplay. Read RPCs shape public profiles, individual accomplishments, The Aster Times and national standings. An authenticated viewer's two-way blocks apply to those projections. The Vite client renders `/citizens/<id>` and `/accomplishments/<id>`. The optional Node entry point serves the same build and supplies crawler metadata using anonymous RPCs and server-side escaping. See [S1 operations](S1_OPERATIONS.md).
+
 The local prototype remains in `src/App.tsx`, `src/domain`, and `src/adapters/localSimulation.ts`. It is useful for seeded design experiments and is not a security boundary.
 
 ## Database boundary

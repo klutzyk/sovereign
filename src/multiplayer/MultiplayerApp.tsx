@@ -14,6 +14,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import {
   Anvil,
+  ArrowRight,
   Banknote,
   BookOpen,
   Bike,
@@ -55,7 +56,8 @@ import {
   Wheat,
   X,
 } from "lucide-react";
-import { multiplayerFixture, requireSupabase } from "./supabase";
+import { multiplayerFixture, requireSupabase, xAuthEnabled, xAuthRedirect, xProvider } from "./supabase";
+import { AsterTimes, citizenPath, NationalRankings, PublicProfileSettings } from "./SocietyDiscovery";
 import { CitizenAvatar, avatarOptions } from "../CitizenAvatar";
 import { PaySlip, Workplace, type WorkReceipt } from "../Workplace";
 import { professions, type Profession } from "../domain/work";
@@ -104,14 +106,14 @@ type Page =
   | "fishing"
   | "life"
   | "account";
-type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "furnishings" | "decorate" | "fish-inventory" | "fish-market" | "fishing-journal" | "goals" | "citizens" | "friends" | "community" | "discussions" | "explore" | "opportunities" | "travel" | "trade" | "events" | "work" | "hobbies" | "fishing" | "business";
+type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "furnishings" | "decorate" | "fish-inventory" | "fish-market" | "fishing-journal" | "goals" | "citizens" | "friends" | "community" | "discussions" | "rankings" | "explore" | "opportunities" | "travel" | "trade" | "events" | "work" | "hobbies" | "fishing" | "business";
 type Navigate = (page: Page, section?: ContextSection, target?: string) => void;
 const currentTarget = () => window.location.hash.replace(/^#\/?/, "").split("/")[2] ?? "";
 const ambitionRoutes: Record<AmbitionDestination, readonly [Page, ContextSection?]> = {
   furnishings: ["life", "furnishings"], decorate: ["life", "decorate"], properties: ["life", "properties"],
   employment: ["employment"], businesses: ["businesses"], travel: ["world", "travel"], fishing: ["fishing"],
   friends: ["society", "citizens"], people: ["society", "citizens"], collections: ["life", "collections"],
-  recognition: ["world", "opportunities"],
+  recognition: ["society", "rankings"],
 };
 function openDiscovery(entry: DiscoveryEntry, navigate: Navigate) {
   switch (entry.kind) {
@@ -136,8 +138,15 @@ const parseMultiplayerRoute = (): { page: Page; section?: ContextSection } => {
     return { page: "activities", section: section ?? "hobbies" };
   }
   if (area === "account") return { page: "account" };
+  if ((!area || area.startsWith("error=")) && new URLSearchParams(window.location.search).get("x") === "link") return { page: "account" };
   return { page: "overview" };
 };
+
+function xCallbackFailed() {
+  const query = new URLSearchParams(window.location.search);
+  const fragment = new URLSearchParams(window.location.hash.slice(1));
+  return query.has("x") && (query.has("error") || query.has("error_code") || fragment.has("error") || fragment.has("error_code"));
+}
 const pathFor = (page: Page, section?: ContextSection) => {
   if (page === "life") return `#/life/${section ?? "home"}`;
   if (page === "society") return `#/people/${section ?? "citizens"}`;
@@ -504,6 +513,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
           <Account
             player={player}
             email={session.user.email ?? ""}
+            linkError={new URLSearchParams(window.location.search).get("x") === "link" && xCallbackFailed()}
             onLogout={() => client.auth.signOut()}
           />
         );
@@ -677,7 +687,16 @@ function AuthScreen({ onOpenDemo, initialMode, previewPreferences }: { onOpenDem
   const [message, setMessage] = useState<{
     text: string;
     error: boolean;
-  } | null>(null);
+  } | null>(() => xCallbackFailed() ? { text: "X sign-in did not finish. Try again or sign in by email.", error: true } : null);
+  const signInWithX = async () => {
+    setBusy(true);
+    setMessage(null);
+    const { error } = await client.auth.signInWithOAuth({ provider: xProvider, options: { redirectTo: xAuthRedirect(false) } });
+    if (error) {
+      setMessage({ text: error.message, error: true });
+      setBusy(false);
+    }
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
@@ -697,7 +716,7 @@ function AuthScreen({ onOpenDemo, initialMode, previewPreferences }: { onOpenDem
     setBusy(false);
   };
   return (
-    <main className="auth-layout">
+    <main className="auth-layout s1-auth">
       <section className="auth-story">
         <div className="brand-mark auth-brand">
           <div className="crest">
@@ -710,33 +729,14 @@ function AuthScreen({ onOpenDemo, initialMode, previewPreferences }: { onOpenDem
         </div>
         <div>
           <p className="eyebrow">YOUR LIFE IN A SHARED NATION</p>
-          <h1>Your ambitions belong in a living world.</h1>
+          <h1>Become somebody in Aster.</h1>
           <p>
             Build a home, find your calling, make friends and become part of a
             nation shaped by real players.
           </p>
-          <ol>
-            <li>
-              <strong>Create your citizen</strong>
-              <span>
-                Bring your name and personal style into the persistent world.
-              </span>
-            </li>
-            <li>
-              <strong>Make a life</strong>
-              <span>Find work, build a home, collect and explore at your pace.</span>
-            </li>
-            <li>
-              <strong>Join real people</strong>
-              <span>
-                Make friends, trade, gather and take part in public life.
-              </span>
-            </li>
-          </ol>
         </div>
         <small>
-          All multiplayer activity is real player or explicitly labelled system
-          activity.
+          {multiplayerFixture ? "Simulated QA environment" : "A persistent world shaped by real citizens."}
         </small>
       </section>
       <section className="auth-form-wrap">
@@ -752,6 +752,10 @@ function AuthScreen({ onOpenDemo, initialMode, previewPreferences }: { onOpenDem
               ? "Create a secure account. Your citizen, starter home and first aspiration come next."
               : "Resume your citizen, home, relationships and ambitions."}
           </p>
+          {xAuthEnabled && <div className="s1-x-signin">
+            <button className="button button-ghost" type="button" disabled={busy} onClick={() => void signInWithX()}>Sign in with X</button>
+            <p>Your X handle stays hidden until you choose to display it on your public citizen page.</p>
+          </div>}
           <label>
             Email address
             <input name="email" type="email" autoComplete="email" required />
@@ -841,8 +845,7 @@ function OnboardingScreen({
         <p className="eyebrow">CREATE YOUR CITIZEN</p>
         <h1>Make this life yours.</h1>
         <p>
-          Your unique character name appears in public activity. Email, private
-          balances and travel history are never shown to other citizens.
+          Your citizen name and earned recognition appear on a public page. You can manage recognition visibility and choose whether to show a linked X handle in Account.
         </p>
         <div className="onboarding-preview"><CitizenAvatar compact avatar={avatar} name={previewPreferences?.name || "Your citizen"} /><span><small>{previewPreferences?.name ? "From your local preview" : "Your persistent character"}</small><strong>{previewPreferences?.name || "Choose your look"}</strong><em>Appearance is cosmetic and never changes economic or political power.</em></span></div>
         <label>
@@ -899,76 +902,33 @@ function Overview({
   action,
   actionKey,
 }: PageProps & {
-  navigate: (page: Page) => void;
+  navigate: Navigate;
   refresh: () => Promise<void>;
 }) {
   const latest = world.events[0];
   const primaryHome = lifeState?.homes.find((home) => home.is_primary);
   const nextGoal = lifeState?.goals.find((goal) => !goal.complete);
   const displayName = lifeState?.profile.display_name ?? player.citizen.username;
+  const profile = lifeState?.profile;
+  const avatar = profile ? { skin: profile.skin_tone, hair: profile.hairstyle, hairColour: profile.hair_colour,
+    facial: profile.facial_appearance, outfit: profile.outfit, accessory: profile.accessory, background: profile.background } : defaultAvatar;
   const activityPage = (target: string): Page =>
     ["employment", "government", "marketplace", "businesses", "society", "news", "life"].includes(target)
       ? (target as Page)
       : "news";
   return (
     <div className="page-stack home-page">
-      <section className="home-hero">
-        <div className="home-copy">
-          <span className="story-kicker">{player.citizen.title}</span>
-          <h1>
-            Welcome home,
-            <br />
-            <em className={displayName.length > 14 ? "long-name" : undefined}>
-              {displayName}.
-            </em>
-          </h1>
-          <p>Citizen of {player.nation.name}</p>
-        </div>
-        <div
-          className="aster-scene"
-          role="img"
-          aria-label="Illustrated view of the capital of Aster"
-        >
-          <div className="sun" />
-          <div className="hill hill-back" />
-          <div className="hill hill-front" />
-          <div className="civic-building">
-            <i />
-            <span />
-            <b />
-          </div>
-          <div className="house house-one" />
-          <div className="house house-two" />
-          <div className="house house-three" />
-          <div className="river" />
-        </div>
-        <div className="season-stamp">
-          <span>{player.world.name}</span>
-          <small>Live shared world</small>
-        </div>
-        <div className="resource-ribbon">
-          <button onClick={() => navigate("account")}>
-            <WalletCards />
-            <strong>{money(player.account.balance_cents)}</strong>
-            <span>Your money</span>
-          </button>
-          <button onClick={() => navigate("life")}>
-            <House />
-            <strong>{roomState?.name ?? primaryHome?.name ?? "Starter Apartment"}</strong>
-            <span>Your home</span>
-          </button>
-          <button onClick={() => navigate("employment")}>
-            <BriefcaseBusiness />
-            <strong>{player.employment?.business_name ?? "Looking"}</strong>
-            <span>Work</span>
-          </button>
-          <button onClick={() => navigate("account")}>
-            <ShieldCheck />
-            <strong>{player.citizen.reputation}</strong>
-            <span>Reputation</span>
-          </button>
+      <section className="s1-home-identity">
+        <CitizenAvatar compact name={displayName} avatar={avatar} />
+        <div><p>{player.nation.name} · {multiplayerFixture ? "Simulated QA citizens" : `${world.citizen_count} citizens in the shared world`}</p>
+          <h1>{displayName}</h1>
+          <div className="s1-home-links"><a href={citizenPath(player.citizen.id)}>Public profile</a>
+            <button className="text-link" type="button" onClick={() => navigate("employment")}>{player.employment?.business_name ?? "Find work"}</button></div>
         </div>
       </section>
+      <AsterTimes citizen={player.citizen.id} onRankings={() => navigate("society", "rankings")}
+        onOpportunities={() => navigate("world", "opportunities")} onEvent={(id) => navigate("world", "events", "event-" + id)}
+        onProject={(id) => navigate("world", "events", "project-" + id)} />
       {roomState && <section className="room-experience">
         <header className="home-room-heading"><div><h2>{roomState.name}</h2><p>{roomState.location}</p></div>
           <button className="button button-gold" onClick={() => navigate("life")}>Enter home</button></header>
@@ -1079,7 +1039,7 @@ function Overview({
               <CircleUserRound />
             </span>
             <strong>Meet people</strong>
-            <small>{world.citizen_count} real citizens share Aster</small>
+            <small>{world.citizen_count} {multiplayerFixture ? "simulated QA citizens" : "citizens share Aster"}</small>
             <ChevronRight />
           </button>
         </div>
@@ -2805,16 +2765,17 @@ function Society({
       <Header
         eyebrow="THE PEOPLE OF ASTER"
         title="People of Aster"
-        detail="Meet real citizens, share what is happening and join a community when you are ready."
+        detail={multiplayerFixture ? "Explore the directory in this simulated QA world." : "Meet citizens, see what they have accomplished and find a community."}
         aside={
           <div className="header-stat">
             <span>ACTIVE CITIZENS</span>
             <strong>{society.citizens.length}</strong>
-            <small>real player identities</small>
+            <small>{multiplayerFixture ? "simulated QA identities" : "player identities"}</small>
           </div>
         }
       />
-      <ContextNav label="People sections" active={section} navigate={(next) => navigate("society", next)} items={[{ id: "citizens", text: "Citizens" }, { id: "friends", text: "Friends" }, { id: "community", text: "Community" }, { id: "discussions", text: "Discussions" }]} />
+      <ContextNav label="People sections" active={section} navigate={(next) => navigate("society", next)} items={[{ id: "citizens", text: "Citizens" }, { id: "rankings", text: "Rankings" }, { id: "friends", text: "Friends" }, { id: "community", text: "Community" }, { id: "discussions", text: "Discussions" }]} />
+      {section === "rankings" && <NationalRankings />}
       {section === "citizens" && <TownDiscovery busy={busy} open={(entry) => { setSelectedCitizen(null); openDiscovery(entry, navigate); }} />}
       <div className="society-grid">
         <Panel className="citizen-directory">
@@ -3162,6 +3123,7 @@ function CitizenProfile({
           <p>
             {citizen.title} · {citizen.district}
           </p>
+          {!blocked && <a className="text-link" href={citizenPath(citizen.id)}>Open shareable profile <ArrowRight size={14} /></a>}
         </div>
         {citizen.id !== ownId && (
           <button
@@ -3895,7 +3857,8 @@ function World({ player, busy, action, actionKey, lifeState, geography, vehicleS
     const timer = window.setInterval(() => setClock(Date.now() + serverClockOffset), 1000);
     return () => window.clearInterval(timer);
   }, [serverClockOffset]);
-  const eventRegion = geography.events.find((event) => target === "event-" + event.id)?.region_id;
+  const eventRegion = geography.events.find((event) => target === "event-" + event.id)?.region_id
+    ?? geography.projects.find((project) => target === "project-" + project.id)?.region_id;
   const region = geography.regions.find((item) => item.id === (eventRegion ?? (target.startsWith("region-") ? Number(target.slice(7)) : selectedId))) ?? current;
   const regionName = (id: number) => geography.regions.find((item) => item.id === id)?.name ?? "Unknown region";
   const connection = current && region ? geography.connections.find((item) =>
@@ -4027,7 +3990,7 @@ function World({ player, busy, action, actionKey, lifeState, geography, vehicleS
           <details className="event-creator"><summary>Host a local event</summary><form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("create_community_event", { p_region_id: region?.id, p_event_type: String(data.get("type")), p_title: String(data.get("title")), p_description: String(data.get("description")), p_starts_at: new Date(String(data.get("starts"))).toISOString(), p_ends_at: new Date(String(data.get("ends"))).toISOString(), p_idempotency_key: actionKey() }, "Your event is on the regional noticeboard."); }}><label>Event type<select name="type"><option value="local_market">Local market</option><option value="art_exhibition">Art exhibition</option><option value="vehicle_showcase">Vehicle showcase</option><option value="home_exhibition">Home exhibition</option><option value="business_fair">Business fair</option><option value="community_festival">Community festival</option></select></label><label>Title<input name="title" minLength={4} maxLength={80} required /></label><label>Poster text<textarea name="description" minLength={12} maxLength={400} required /></label><label>Starts (your local time)<input name="starts" type="datetime-local" required /></label><label>Ends<input name="ends" type="datetime-local" required /></label><button className="button button-gold" disabled={busy}>Publish event</button></form></details>
         </Panel>
       <Panel className="projects-strip"><div className="section-heading"><div><span className="eyebrow">VISIBLE PUBLIC WORKS</span><h2>Projects in {region?.name}</h2><p>Voluntary contributions and authorised treasury spending are both conserved in the ledger.</p></div><Landmark /></div>
-        <div className="project-cards">{localProjects.map((project) => { const funded = project.citizen_funding_cents + project.government_funding_cents; const percent = Math.round(funded / project.target_cents * 100); const isPresident = player.government.president_citizen_id === player.citizen.id; return <article key={project.id} className={project.status === "complete" ? "complete" : ""}><span>{titleCase(project.project_type)}</span><h3>{project.name}</h3><p>{project.description}</p><div className="project-progress"><i style={{ width: `${percent}%` }} /></div><small>{money(funded)} of {money(project.target_cents)} · {percent}%</small>{project.status === "funding" && <form onSubmit={(event) => { event.preventDefault(); const amount = scToCents(new FormData(event.currentTarget).get("amount")); void action(isPresident ? "fund_public_project" : "contribute_to_project", { p_project_id: project.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, isPresident ? "Treasury funding authorised." : "Voluntary contribution recorded."); }}><input name="amount" type="number" min={isPresident ? 100 : 1} step="0.01" placeholder="Amount in SC" required /><button className="button button-ghost" disabled={busy}>{isPresident ? "Fund from treasury" : "Contribute"}</button></form>}{project.status === "complete" && <strong>Open to the community</strong>}</article>; })}</div>
+        <div className="project-cards">{localProjects.map((project) => { const funded = project.citizen_funding_cents + project.government_funding_cents; const percent = Math.round(funded / project.target_cents * 100); const isPresident = player.government.president_citizen_id === player.citizen.id; return <article key={project.id} id={"project-" + project.id} tabIndex={-1} className={project.status === "complete" ? "complete" : ""}><span>{titleCase(project.project_type)}</span><h3>{project.name}</h3><p>{project.description}</p><div className="project-progress"><i style={{ width: `${percent}%` }} /></div><small>{money(funded)} of {money(project.target_cents)} · {percent}%</small>{project.status === "funding" && <form onSubmit={(event) => { event.preventDefault(); const amount = scToCents(new FormData(event.currentTarget).get("amount")); void action(isPresident ? "fund_public_project" : "contribute_to_project", { p_project_id: project.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, isPresident ? "Treasury funding authorised." : "Voluntary contribution recorded."); }}><input name="amount" type="number" min={isPresident ? 100 : 1} step="0.01" placeholder="Amount in SC" required /><button className="button button-ghost" disabled={busy}>{isPresident ? "Fund from treasury" : "Contribute"}</button></form>}{project.status === "complete" && <strong>Open to the community</strong>}</article>; })}</div>
       </Panel></>}
       {section === "travel" && !!geography.journey_history.length && <Panel><div className="section-heading"><div><span className="eyebrow">PRIVATE TRAVEL RECORD</span><h2>Your recent journeys</h2></div><MapPin /></div><div className="compact-list">{geography.journey_history.map((journey) => <div key={journey.id}><span><strong>{regionName(journey.origin_region_id)} → {regionName(journey.destination_region_id)}</strong><small>{titleCase(journey.method)} · {dateTime(journey.departed_at)}</small></span><b>{money(journey.cost_cents)}</b></div>)}</div></Panel>}
     </div>
@@ -4098,10 +4061,12 @@ function News({ world }: { world: WorldState }) {
 function Account({
   player,
   email,
+  linkError,
   onLogout,
 }: {
   player: PlayerState;
   email: string;
+  linkError: boolean;
   onLogout: () => void;
 }) {
   return (
@@ -4116,6 +4081,8 @@ function Account({
           </button>
         }
       />
+      {linkError && <p role="alert">X account linking did not finish. If the X account is already linked to another citizen, sign in to that citizen.</p>}
+      <PublicProfileSettings citizen={player.citizen.id} />
       <div className="account-grid">
         <Panel className="identity-card">
           <span className="avatar identity-avatar">

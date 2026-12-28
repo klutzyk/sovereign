@@ -161,3 +161,7 @@ The enterprise price retains 3,500 SC as business operating cash and moves the r
 At 12% tax, the model reaches a cottage after 18 entry shifts and an enterprise after 27, down from 79 and 158. Casual three-shift participation reaches both within 90 days. These are simulated purchasing-power cases, not observed behaviour, retention evidence or promises of stock availability.
 
 The analyser now reports 7-, 14-, 30- and 90-day cases for casual, regular and engaged participation; populations of one, three, 12, 50 and 100; rental stress, manufacturing sell-through, fishing demand sensitivity, finite stock and payroll runway. At 100 citizens taking the maximum allowance, the 500,000 SC Public Works payroll seed has about 9.6 weeks of base-wage runway. Larger populations therefore need player employment and circulation rather than an indefinitely extracting system employer.
+
+## S1 recognition
+
+Recognition, public profiles and national standings do not create, transfer or destroy currency or resources. Eligibility uses already settled actions. An established shop needs distinct eligible buyers and an employer milestone needs paid shifts on separate UTC dates. A national fishing length record requires a retained, measured specimen, subject to the existing daily retention limit. Public recognition is separate from balances, voting power, privileges and X follower counts.

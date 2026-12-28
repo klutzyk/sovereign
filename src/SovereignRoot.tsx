@@ -6,16 +6,21 @@ import { characterPreferences, type CharacterPreferences } from './domain/previe
 
 const Sandbox = lazy(() => import('./App'))
 const Multiplayer = lazy(async () => ({ default: (await import('./multiplayer/MultiplayerApp')).MultiplayerApp }))
+const PublicIdentity = lazy(async () => ({ default: (await import('./multiplayer/SocietyDiscovery')).PublicIdentity }))
 
 export default function SovereignRoot() {
   const [mode, setMode] = useState<'preview' | 'multiplayer' | 'sandbox'>(() => {
     const requested = new URLSearchParams(window.location.search).get('mode')
     if (requested === 'sandbox') return 'sandbox'
     if (requested === 'multiplayer') return 'multiplayer'
-    return 'preview'
+    return requested === 'preview' || !multiplayerConfigured ? 'preview' : 'multiplayer'
   })
   const [authIntent, setAuthIntent] = useState<'register' | 'signin'>('signin')
   const [previewPreferences, setPreviewPreferences] = useState<CharacterPreferences | undefined>()
+
+  if (/^\/(citizens|accomplishments)(\/|$)/.test(window.location.pathname)) {
+    return <Suspense fallback={<main className="connection-gate">Opening the public register…</main>}><PublicIdentity /></Suspense>
+  }
 
   if (mode === 'sandbox') {
     return <><button className="mode-switch" onClick={() => setMode('preview')}><ShieldCheck size={15} /> Return to player preview</button><Suspense fallback={<main className="connection-gate">Opening sandbox...</main>}><Sandbox /></Suspense></>
