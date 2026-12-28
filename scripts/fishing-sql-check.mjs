@@ -79,7 +79,7 @@ try {
   const geography = await one("select public.get_geography_state() as value");
   const destination = geography.regions.find((region) => region.code === "willowmere").id;
   await one("select public.begin_travel($1,'public_coach',$2) as value", [destination, key()]);
-  await assert.rejects(one("select public.begin_fishing($1,$2) as value", ["reeds", key()]), /Arrive before fishing/);
+  await assert.rejects(one("select public.begin_fishing($1,$2) as value", ["reeds", key()]), /Arrive in a region/);
 
   await db.exec("reset role");
   const citizen = await one("select id as value from public.citizens where user_id=$1", [user(2)]);

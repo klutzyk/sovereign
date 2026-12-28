@@ -1,0 +1,13 @@
+.raster-slot,.raster-slot > picture { display: contents; }
+.raster-slot img { max-width: 100%; }
+.scene-layer,.scene-image,.registered-appearance { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scene-image { object-fit: fill; }
+.scene-layer.shimmer { animation: artwork-shimmer 7s ease-in-out infinite alternate; }
+.scene-layer.drift { animation: artwork-drift 14s ease-in-out infinite alternate; }
+.registered-appearance img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+@keyframes artwork-shimmer { from { opacity: .45; } to { opacity: .9; } }
+@keyframes artwork-drift { from { opacity: .6; transform: translateX(-.5%); } to { opacity: 1; transform: translateX(.5%); } }
+@media (max-width: 600px) { .scene-layer.drift { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .scene-layer { animation: none !important; } }
+
+.raster-slot > picture.raster-pending { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

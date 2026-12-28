@@ -1,21 +1,4475 @@
 {
-  "version": 1,
-  "policy": "Stable visual keys are independent of authoritative economic identifiers.",
+  "version": 2,
   "entries": [
-    { "category": "interiors", "key": "starter_apartment", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "5:3", "anchor": "bottom-center", "priority": "high" },
-    { "category": "fishing", "key": "aster_crown_river_steps", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
-    { "category": "fishing", "key": "willowmere_millpond", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
-    { "category": "fishing", "key": "greenweald_mosslight_run", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
-    { "category": "fishing", "key": "ironvale_stillstone_reservoir", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
-    { "category": "fishing", "key": "saltmere_gullwatch_pier", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "high" },
-    { "category": "fish", "key": "species_catalogue", "current": "procedural-svg", "status": "procedural-placeholder", "canvas": "11:10", "anchor": "center", "priority": "medium" },
-    { "category": "possessions", "key": "furniture_catalogue", "current": "mixed-procedural-svg", "status": "procedural-placeholder", "canvas": "1:1", "anchor": "bottom-center", "priority": "medium" },
-    { "category": "employment", "key": "farm_field_crew", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "medium" },
-    { "category": "employment", "key": "wood_joinery_bench", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "medium" },
-    { "category": "employment", "key": "retail_market_counter", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "medium" },
-    { "category": "vehicles", "key": "vehicle_catalogue", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "4:3", "anchor": "bottom-center", "priority": "medium" },
-    { "category": "regions", "key": "regional_map", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "16:9", "anchor": "full-bleed", "priority": "low" },
-    { "category": "buildings", "key": "home_catalogue", "current": "procedural-css", "status": "procedural-placeholder", "canvas": "4:3", "anchor": "bottom-center", "priority": "low" },
-    { "category": "clothing", "key": "citizen_outfits", "current": "procedural-react", "status": "procedural-placeholder", "canvas": "3:4", "anchor": "bottom-center", "priority": "low" }
+    {
+      "id": "fishing/aster_crown_river_steps",
+      "category": "fishing",
+      "key": "aster_crown_river_steps",
+      "file": "fishing/aster_crown_river_steps.webp",
+      "width": 1600,
+      "height": 900,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "aster_crown",
+      "brief": "Blue-hour civic river, limestone steps, amber lamps and bridge arches",
+      "frame": {
+        "region": "aster_crown",
+        "actor": [
+          0.14,
+          0.84
+        ],
+        "rodOrigin": [
+          0.166,
+          0.73
+        ],
+        "rodTip": [
+          0.3,
+          0.49
+        ],
+        "water": [
+          0.22,
+          0.48,
+          1,
+          0.83
+        ],
+        "targets": {
+          "reeds": [
+            0.31,
+            0.67
+          ],
+          "arch": [
+            0.58,
+            0.58
+          ],
+          "wall": [
+            0.78,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "id": "fishing_fx/aster_crown_river_steps_water",
+      "category": "fishing_fx",
+      "key": "aster_crown_river_steps_water",
+      "file": "fishing_fx/aster_crown_river_steps_water.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Painted reflection highlights confined to open water",
+      "motion": "shimmer"
+    },
+    {
+      "id": "fishing_fx/aster_crown_river_steps_air",
+      "category": "fishing_fx",
+      "key": "aster_crown_river_steps_air",
+      "file": "fishing_fx/aster_crown_river_steps_air.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Sparse drifting haze and suspended particles above the targets",
+      "motion": "drift"
+    },
+    {
+      "id": "fishing_fx/aster_crown_river_steps_foreground",
+      "category": "fishing_fx",
+      "key": "aster_crown_river_steps_foreground",
+      "file": "fishing_fx/aster_crown_river_steps_foreground.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Near reeds, pier edge or foliage. Occludes the angler below the waist only"
+    },
+    {
+      "id": "fishing/willowmere_millpond",
+      "category": "fishing",
+      "key": "willowmere_millpond",
+      "file": "fishing/willowmere_millpond.webp",
+      "width": 1600,
+      "height": 900,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "willowmere",
+      "brief": "Sunlit willow millpond with reflected timber mill and patches of lilies",
+      "frame": {
+        "region": "willowmere",
+        "actor": [
+          0.14,
+          0.84
+        ],
+        "rodOrigin": [
+          0.166,
+          0.73
+        ],
+        "rodTip": [
+          0.3,
+          0.49
+        ],
+        "water": [
+          0.22,
+          0.48,
+          1,
+          0.83
+        ],
+        "targets": {
+          "lilies": [
+            0.27,
+            0.64
+          ],
+          "mill": [
+            0.57,
+            0.58
+          ],
+          "willow": [
+            0.76,
+            0.69
+          ]
+        }
+      }
+    },
+    {
+      "id": "fishing_fx/willowmere_millpond_water",
+      "category": "fishing_fx",
+      "key": "willowmere_millpond_water",
+      "file": "fishing_fx/willowmere_millpond_water.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Painted reflection highlights confined to open water",
+      "motion": "shimmer"
+    },
+    {
+      "id": "fishing_fx/willowmere_millpond_air",
+      "category": "fishing_fx",
+      "key": "willowmere_millpond_air",
+      "file": "fishing_fx/willowmere_millpond_air.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Sparse drifting haze and suspended particles above the targets",
+      "motion": "drift"
+    },
+    {
+      "id": "fishing_fx/willowmere_millpond_foreground",
+      "category": "fishing_fx",
+      "key": "willowmere_millpond_foreground",
+      "file": "fishing_fx/willowmere_millpond_foreground.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Near reeds, pier edge or foliage. Occludes the angler below the waist only"
+    },
+    {
+      "id": "fishing/greenweald_mosslight_run",
+      "category": "fishing",
+      "key": "greenweald_mosslight_run",
+      "file": "fishing/greenweald_mosslight_run.webp",
+      "width": 1600,
+      "height": 900,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "greenweald",
+      "brief": "Deep mossy woodland, roots, fern pools and broken shafts of light",
+      "frame": {
+        "region": "greenweald",
+        "actor": [
+          0.14,
+          0.84
+        ],
+        "rodOrigin": [
+          0.166,
+          0.73
+        ],
+        "rodTip": [
+          0.3,
+          0.49
+        ],
+        "water": [
+          0.22,
+          0.48,
+          1,
+          0.83
+        ],
+        "targets": {
+          "root": [
+            0.25,
+            0.67
+          ],
+          "run": [
+            0.55,
+            0.59
+          ],
+          "pool": [
+            0.77,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "id": "fishing_fx/greenweald_mosslight_run_water",
+      "category": "fishing_fx",
+      "key": "greenweald_mosslight_run_water",
+      "file": "fishing_fx/greenweald_mosslight_run_water.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Painted reflection highlights confined to open water",
+      "motion": "shimmer"
+    },
+    {
+      "id": "fishing_fx/greenweald_mosslight_run_air",
+      "category": "fishing_fx",
+      "key": "greenweald_mosslight_run_air",
+      "file": "fishing_fx/greenweald_mosslight_run_air.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Sparse drifting haze and suspended particles above the targets",
+      "motion": "drift"
+    },
+    {
+      "id": "fishing_fx/greenweald_mosslight_run_foreground",
+      "category": "fishing_fx",
+      "key": "greenweald_mosslight_run_foreground",
+      "file": "fishing_fx/greenweald_mosslight_run_foreground.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Near reeds, pier edge or foliage. Occludes the angler below the waist only"
+    },
+    {
+      "id": "fishing/ironvale_stillstone_reservoir",
+      "category": "fishing",
+      "key": "ironvale_stillstone_reservoir",
+      "file": "fishing/ironvale_stillstone_reservoir.webp",
+      "width": 1600,
+      "height": 900,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "ironvale",
+      "brief": "Cold slate reservoir, rust cliffs, quarry pine and old dam",
+      "frame": {
+        "region": "ironvale",
+        "actor": [
+          0.14,
+          0.84
+        ],
+        "rodOrigin": [
+          0.166,
+          0.73
+        ],
+        "rodTip": [
+          0.3,
+          0.49
+        ],
+        "water": [
+          0.22,
+          0.48,
+          1,
+          0.83
+        ],
+        "targets": {
+          "shelf": [
+            0.29,
+            0.67
+          ],
+          "inlet": [
+            0.58,
+            0.57
+          ],
+          "dam": [
+            0.79,
+            0.69
+          ]
+        }
+      }
+    },
+    {
+      "id": "fishing_fx/ironvale_stillstone_reservoir_water",
+      "category": "fishing_fx",
+      "key": "ironvale_stillstone_reservoir_water",
+      "file": "fishing_fx/ironvale_stillstone_reservoir_water.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Painted reflection highlights confined to open water",
+      "motion": "shimmer"
+    },
+    {
+      "id": "fishing_fx/ironvale_stillstone_reservoir_air",
+      "category": "fishing_fx",
+      "key": "ironvale_stillstone_reservoir_air",
+      "file": "fishing_fx/ironvale_stillstone_reservoir_air.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Sparse drifting haze and suspended particles above the targets",
+      "motion": "drift"
+    },
+    {
+      "id": "fishing_fx/ironvale_stillstone_reservoir_foreground",
+      "category": "fishing_fx",
+      "key": "ironvale_stillstone_reservoir_foreground",
+      "file": "fishing_fx/ironvale_stillstone_reservoir_foreground.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Near reeds, pier edge or foliage. Occludes the angler below the waist only"
+    },
+    {
+      "id": "fishing/saltmere_gullwatch_pier",
+      "category": "fishing",
+      "key": "saltmere_gullwatch_pier",
+      "file": "fishing/saltmere_gullwatch_pier.webp",
+      "width": 1600,
+      "height": 900,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "saltmere",
+      "brief": "Salt-bright harbour, worn pier boards, kelp and distant fishing roofs",
+      "frame": {
+        "region": "saltmere",
+        "actor": [
+          0.14,
+          0.84
+        ],
+        "rodOrigin": [
+          0.166,
+          0.73
+        ],
+        "rodTip": [
+          0.3,
+          0.49
+        ],
+        "water": [
+          0.22,
+          0.48,
+          1,
+          0.83
+        ],
+        "targets": {
+          "kelp": [
+            0.27,
+            0.68
+          ],
+          "channel": [
+            0.57,
+            0.58
+          ],
+          "piles": [
+            0.78,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "id": "fishing_fx/saltmere_gullwatch_pier_water",
+      "category": "fishing_fx",
+      "key": "saltmere_gullwatch_pier_water",
+      "file": "fishing_fx/saltmere_gullwatch_pier_water.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Painted reflection highlights confined to open water",
+      "motion": "shimmer"
+    },
+    {
+      "id": "fishing_fx/saltmere_gullwatch_pier_air",
+      "category": "fishing_fx",
+      "key": "saltmere_gullwatch_pier_air",
+      "file": "fishing_fx/saltmere_gullwatch_pier_air.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Sparse drifting haze and suspended particles above the targets",
+      "motion": "drift"
+    },
+    {
+      "id": "fishing_fx/saltmere_gullwatch_pier_foreground",
+      "category": "fishing_fx",
+      "key": "saltmere_gullwatch_pier_foreground",
+      "file": "fishing_fx/saltmere_gullwatch_pier_foreground.webp",
+      "width": 960,
+      "height": 540,
+      "aspect": "16:9",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Near reeds, pier edge or foliage. Occludes the angler below the waist only"
+    },
+    {
+      "id": "fishing_fx/float",
+      "category": "fishing_fx",
+      "key": "float",
+      "file": "fishing_fx/float.webp",
+      "width": 160,
+      "height": 100,
+      "aspect": "8:5",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "float",
+      "brief": "Small two-tone float centred at its waterline"
+    },
+    {
+      "id": "fishing_fx/bite_ring",
+      "category": "fishing_fx",
+      "key": "bite_ring",
+      "file": "fishing_fx/bite_ring.webp",
+      "width": 160,
+      "height": 100,
+      "aspect": "8:5",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "bite_ring",
+      "brief": "Soft broken elliptical ripple centred at its origin"
+    },
+    {
+      "id": "fish/crown_dace",
+      "category": "fish",
+      "key": "crown_dace",
+      "file": "fish/crown_dace.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "crown_dace",
+      "brief": "Crown Dace. A quick silver river fish with a tiny gold brow mark."
+    },
+    {
+      "id": "fish/lantern_carp",
+      "category": "fish",
+      "key": "lantern_carp",
+      "file": "fish/lantern_carp.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "lantern_carp",
+      "brief": "Lantern Carp. Copper scales glow like city lanterns beneath dark water."
+    },
+    {
+      "id": "fish/archive_eel",
+      "category": "fish",
+      "key": "archive_eel",
+      "file": "fish/archive_eel.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "archive_eel",
+      "brief": "Archive Eel. An ink-blue eel once said to shelter below the old records hall."
+    },
+    {
+      "id": "fish/willow_roach",
+      "category": "fish",
+      "key": "willow_roach",
+      "file": "fish/willow_roach.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "willow_roach",
+      "brief": "Willow Roach. Leaf-green fins let it vanish under the millpond canopy."
+    },
+    {
+      "id": "fish/orchard_perch",
+      "category": "fish",
+      "key": "orchard_perch",
+      "file": "fish/orchard_perch.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "orchard_perch",
+      "brief": "Orchard Perch. A plump striped perch coloured like late-summer fruit."
+    },
+    {
+      "id": "fish/moonpond_bream",
+      "category": "fish",
+      "key": "moonpond_bream",
+      "file": "fish/moonpond_bream.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "moonpond_bream",
+      "brief": "Moonpond Bream. Its broad pearl flank catches even the faintest moonlight."
+    },
+    {
+      "id": "fish/moss_minnow",
+      "category": "fish",
+      "key": "moss_minnow",
+      "file": "fish/moss_minnow.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "moss_minnow",
+      "brief": "Moss Minnow. A small speckled fish that hovers beside moss-covered roots."
+    },
+    {
+      "id": "fish/fernfin_trout",
+      "category": "fish",
+      "key": "fernfin_trout",
+      "file": "fish/fernfin_trout.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "fernfin_trout",
+      "brief": "Fernfin Trout. Crimson spots and tall green fins distinguish this forest trout."
+    },
+    {
+      "id": "fish/ghostroot_char",
+      "category": "fish",
+      "key": "ghostroot_char",
+      "file": "fish/ghostroot_char.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "ghostroot_char",
+      "brief": "Ghostroot Char. A pale, elusive char found where cold water passes ancient roots."
+    },
+    {
+      "id": "fish/slate_gudgeon",
+      "category": "fish",
+      "key": "slate_gudgeon",
+      "file": "fish/slate_gudgeon.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "slate_gudgeon",
+      "brief": "Slate Gudgeon. A sturdy bottom fish patterned like fractured highland stone."
+    },
+    {
+      "id": "fish/ember_pike",
+      "category": "fish",
+      "key": "ember_pike",
+      "file": "fish/ember_pike.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "ember_pike",
+      "brief": "Ember Pike. Long-jawed and swift, with orange fins against a charcoal back."
+    },
+    {
+      "id": "fish/redcrag_salmon",
+      "category": "fish",
+      "key": "redcrag_salmon",
+      "file": "fish/redcrag_salmon.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "redcrag_salmon",
+      "brief": "Redcrag Salmon. A powerful highland salmon bearing a red ridge along its spine."
+    },
+    {
+      "id": "fish/salt_sprat",
+      "category": "fish",
+      "key": "salt_sprat",
+      "file": "fish/salt_sprat.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "salt_sprat",
+      "brief": "Salt Sprat. A bright schooling fish with a sharp cobalt stripe."
+    },
+    {
+      "id": "fish/harbour_gurnard",
+      "category": "fish",
+      "key": "harbour_gurnard",
+      "file": "fish/harbour_gurnard.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "harbour_gurnard",
+      "brief": "Harbour Gurnard. Its fan-like coral fins appear to walk over the harbour floor."
+    },
+    {
+      "id": "fish/aster_ray",
+      "category": "fish",
+      "key": "aster_ray",
+      "file": "fish/aster_ray.webp",
+      "width": 550,
+      "height": 500,
+      "aspect": "11:10",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "aster_ray",
+      "brief": "Aster Ray. A midnight ray scattered with pale stars, seen beyond the kelp line."
+    },
+    {
+      "id": "interiors/starter_apartment",
+      "category": "interiors",
+      "key": "starter_apartment",
+      "file": "interiors/starter_apartment.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "0:sunlit",
+      "brief": "starter apartment with sunlit finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 0,
+        "finish": "sunlit",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 12,
+        "rows": 8
+      }
+    },
+    {
+      "id": "interiors/starter_apartment_sage",
+      "category": "interiors",
+      "key": "starter_apartment_sage",
+      "file": "interiors/starter_apartment_sage.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "0:sage",
+      "brief": "starter apartment with sage finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 0,
+        "finish": "sage",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 12,
+        "rows": 8
+      }
+    },
+    {
+      "id": "interiors/starter_apartment_harbour",
+      "category": "interiors",
+      "key": "starter_apartment_harbour",
+      "file": "interiors/starter_apartment_harbour.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "0:harbour",
+      "brief": "starter apartment with harbour finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 0,
+        "finish": "harbour",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 12,
+        "rows": 8
+      }
+    },
+    {
+      "id": "interiors/starter_apartment_plum",
+      "category": "interiors",
+      "key": "starter_apartment_plum",
+      "file": "interiors/starter_apartment_plum.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "0:plum",
+      "brief": "starter apartment with plum finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 0,
+        "finish": "plum",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 12,
+        "rows": 8
+      }
+    },
+    {
+      "id": "interior_fx/starter_apartment_foreground",
+      "category": "interior_fx",
+      "key": "starter_apartment_foreground",
+      "file": "interior_fx/starter_apartment_foreground.webp",
+      "width": 1000,
+      "height": 600,
+      "aspect": "5:3",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Optional near-corner occluder below or outside the placement grid"
+    },
+    {
+      "id": "interiors/garden_cottage",
+      "category": "interiors",
+      "key": "garden_cottage",
+      "file": "interiors/garden_cottage.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "1:sunlit",
+      "brief": "garden cottage with sunlit finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 1,
+        "finish": "sunlit",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 13,
+        "rows": 8
+      }
+    },
+    {
+      "id": "interiors/garden_cottage_sage",
+      "category": "interiors",
+      "key": "garden_cottage_sage",
+      "file": "interiors/garden_cottage_sage.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "1:sage",
+      "brief": "garden cottage with sage finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 1,
+        "finish": "sage",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 13,
+        "rows": 8
+      }
+    },
+    {
+      "id": "interiors/garden_cottage_harbour",
+      "category": "interiors",
+      "key": "garden_cottage_harbour",
+      "file": "interiors/garden_cottage_harbour.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "1:harbour",
+      "brief": "garden cottage with harbour finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 1,
+        "finish": "harbour",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 13,
+        "rows": 8
+      }
+    },
+    {
+      "id": "interiors/garden_cottage_plum",
+      "category": "interiors",
+      "key": "garden_cottage_plum",
+      "file": "interiors/garden_cottage_plum.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "1:plum",
+      "brief": "garden cottage with plum finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 1,
+        "finish": "plum",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 13,
+        "rows": 8
+      }
+    },
+    {
+      "id": "interior_fx/garden_cottage_foreground",
+      "category": "interior_fx",
+      "key": "garden_cottage_foreground",
+      "file": "interior_fx/garden_cottage_foreground.webp",
+      "width": 1000,
+      "height": 600,
+      "aspect": "5:3",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Optional near-corner occluder below or outside the placement grid"
+    },
+    {
+      "id": "interiors/family_home",
+      "category": "interiors",
+      "key": "family_home",
+      "file": "interiors/family_home.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "2:sunlit",
+      "brief": "family home with sunlit finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 2,
+        "finish": "sunlit",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 13,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/family_home_sage",
+      "category": "interiors",
+      "key": "family_home_sage",
+      "file": "interiors/family_home_sage.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "2:sage",
+      "brief": "family home with sage finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 2,
+        "finish": "sage",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 13,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/family_home_harbour",
+      "category": "interiors",
+      "key": "family_home_harbour",
+      "file": "interiors/family_home_harbour.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "2:harbour",
+      "brief": "family home with harbour finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 2,
+        "finish": "harbour",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 13,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/family_home_plum",
+      "category": "interiors",
+      "key": "family_home_plum",
+      "file": "interiors/family_home_plum.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "2:plum",
+      "brief": "family home with plum finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 2,
+        "finish": "plum",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 13,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interior_fx/family_home_foreground",
+      "category": "interior_fx",
+      "key": "family_home_foreground",
+      "file": "interior_fx/family_home_foreground.webp",
+      "width": 1000,
+      "height": 600,
+      "aspect": "5:3",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Optional near-corner occluder below or outside the placement grid"
+    },
+    {
+      "id": "interiors/hilltop_villa",
+      "category": "interiors",
+      "key": "hilltop_villa",
+      "file": "interiors/hilltop_villa.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "3:sunlit",
+      "brief": "hilltop villa with sunlit finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 3,
+        "finish": "sunlit",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 14,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/hilltop_villa_sage",
+      "category": "interiors",
+      "key": "hilltop_villa_sage",
+      "file": "interiors/hilltop_villa_sage.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "3:sage",
+      "brief": "hilltop villa with sage finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 3,
+        "finish": "sage",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 14,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/hilltop_villa_harbour",
+      "category": "interiors",
+      "key": "hilltop_villa_harbour",
+      "file": "interiors/hilltop_villa_harbour.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "3:harbour",
+      "brief": "hilltop villa with harbour finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 3,
+        "finish": "harbour",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 14,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/hilltop_villa_plum",
+      "category": "interiors",
+      "key": "hilltop_villa_plum",
+      "file": "interiors/hilltop_villa_plum.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "3:plum",
+      "brief": "hilltop villa with plum finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 3,
+        "finish": "plum",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 14,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interior_fx/hilltop_villa_foreground",
+      "category": "interior_fx",
+      "key": "hilltop_villa_foreground",
+      "file": "interior_fx/hilltop_villa_foreground.webp",
+      "width": 1000,
+      "height": 600,
+      "aspect": "5:3",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Optional near-corner occluder below or outside the placement grid"
+    },
+    {
+      "id": "interiors/aster_mansion",
+      "category": "interiors",
+      "key": "aster_mansion",
+      "file": "interiors/aster_mansion.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "4:sunlit",
+      "brief": "aster mansion with sunlit finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 4,
+        "finish": "sunlit",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 14,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/aster_mansion_sage",
+      "category": "interiors",
+      "key": "aster_mansion_sage",
+      "file": "interiors/aster_mansion_sage.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "4:sage",
+      "brief": "aster mansion with sage finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 4,
+        "finish": "sage",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 14,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/aster_mansion_harbour",
+      "category": "interiors",
+      "key": "aster_mansion_harbour",
+      "file": "interiors/aster_mansion_harbour.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "4:harbour",
+      "brief": "aster mansion with harbour finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 4,
+        "finish": "harbour",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 14,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interiors/aster_mansion_plum",
+      "category": "interiors",
+      "key": "aster_mansion_plum",
+      "file": "interiors/aster_mansion_plum.webp",
+      "width": 1500,
+      "height": 900,
+      "aspect": "5:3",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "4:plum",
+      "brief": "aster mansion with plum finish. Empty room; keep door outside wall grid",
+      "frame": {
+        "tier": 4,
+        "finish": "plum",
+        "wall": [
+          0.04,
+          0.11,
+          0.96,
+          0.51
+        ],
+        "floor": [
+          0.04,
+          0.56,
+          0.96,
+          0.98
+        ],
+        "door": [
+          0.96,
+          0.13,
+          1,
+          0.56
+        ],
+        "columns": 14,
+        "rows": 9
+      }
+    },
+    {
+      "id": "interior_fx/aster_mansion_foreground",
+      "category": "interior_fx",
+      "key": "aster_mansion_foreground",
+      "file": "interior_fx/aster_mansion_foreground.webp",
+      "width": 1000,
+      "height": 600,
+      "aspect": "5:3",
+      "alpha": true,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Optional near-corner occluder below or outside the placement grid"
+    },
+    {
+      "id": "possessions/patchwork",
+      "category": "possessions",
+      "key": "patchwork",
+      "file": "possessions/patchwork.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.31,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "patchwork",
+      "brief": "Patchwork. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 4,
+        "depth": 2,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/amber_lamp",
+      "category": "possessions",
+      "key": "amber_lamp",
+      "file": "possessions/amber_lamp.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.39,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "amber_lamp",
+      "brief": "Amber lamp. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 1,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/pine_table",
+      "category": "possessions",
+      "key": "pine_table",
+      "file": "possessions/pine_table.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.29,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "pine_table",
+      "brief": "Pine table. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 3,
+        "depth": 2,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/green_sofa",
+      "category": "possessions",
+      "key": "green_sofa",
+      "file": "possessions/green_sofa.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.34,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "green_sofa",
+      "brief": "Green sofa. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 4,
+        "depth": 2,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/window_plant",
+      "category": "possessions",
+      "key": "window_plant",
+      "file": "possessions/window_plant.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.29,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "window_plant",
+      "brief": "Window plant. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 2,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/town_print",
+      "category": "possessions",
+      "key": "town_print",
+      "file": "possessions/town_print.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "scale": 0.26,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "town_print",
+      "brief": "Town print. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 3,
+        "depth": 1,
+        "plane": "wall"
+      }
+    },
+    {
+      "id": "possessions/river_stone",
+      "category": "possessions",
+      "key": "river_stone",
+      "file": "possessions/river_stone.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.18,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "river_stone",
+      "brief": "River stone. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 1,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "premium/meridian_watch",
+      "category": "premium",
+      "key": "meridian_watch",
+      "file": "premium/meridian_watch.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.22,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "meridian_watch",
+      "brief": "Meridian watch. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 1,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "premium/larkspur_brooch",
+      "category": "premium",
+      "key": "larkspur_brooch",
+      "file": "premium/larkspur_brooch.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.21,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "larkspur_brooch",
+      "brief": "Larkspur brooch. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 1,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "premium/silverrun_canvas",
+      "category": "premium",
+      "key": "silverrun_canvas",
+      "file": "premium/silverrun_canvas.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "scale": 0.27,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "silverrun_canvas",
+      "brief": "Silverrun canvas. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 4,
+        "depth": 1,
+        "plane": "wall"
+      }
+    },
+    {
+      "id": "premium/foundry_compass",
+      "category": "premium",
+      "key": "foundry_compass",
+      "file": "premium/foundry_compass.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.22,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "foundry_compass",
+      "brief": "Foundry compass. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 1,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "premium/ball_programme",
+      "category": "premium",
+      "key": "ball_programme",
+      "file": "premium/ball_programme.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.22,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "ball_programme",
+      "brief": "Ball programme. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 1,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "premium/solstice_cabinet",
+      "category": "premium",
+      "key": "solstice_cabinet",
+      "file": "premium/solstice_cabinet.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.44,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "solstice_cabinet",
+      "brief": "Solstice cabinet. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 3,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "premium/harbour_glass",
+      "category": "premium",
+      "key": "harbour_glass",
+      "file": "premium/harbour_glass.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.24,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "harbour_glass",
+      "brief": "Harbour glass. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 1,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/oak_chair",
+      "category": "possessions",
+      "key": "oak_chair",
+      "file": "possessions/oak_chair.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.27,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "oak_chair",
+      "brief": "Oak chair. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 2,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/woven_rug",
+      "category": "possessions",
+      "key": "woven_rug",
+      "file": "possessions/woven_rug.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.16,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "woven_rug",
+      "brief": "Woven rug. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 4,
+        "depth": 2,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/civic_bookshelf",
+      "category": "possessions",
+      "key": "civic_bookshelf",
+      "file": "possessions/civic_bookshelf.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.43,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "civic_bookshelf",
+      "brief": "Civic bookshelf. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 3,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/copper_pendant",
+      "category": "possessions",
+      "key": "copper_pendant",
+      "file": "possessions/copper_pendant.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "scale": 0.31,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "copper_pendant",
+      "brief": "Copper pendant. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 2,
+        "depth": 1,
+        "plane": "wall"
+      }
+    },
+    {
+      "id": "possessions/linen_settee",
+      "category": "possessions",
+      "key": "linen_settee",
+      "file": "possessions/linen_settee.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.34,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "linen_settee",
+      "brief": "Linen settee. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 3,
+        "depth": 2,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/painted_sideboard",
+      "category": "possessions",
+      "key": "painted_sideboard",
+      "file": "possessions/painted_sideboard.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.28,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "painted_sideboard",
+      "brief": "Painted sideboard. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 3,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/clay_vase",
+      "category": "possessions",
+      "key": "clay_vase",
+      "file": "possessions/clay_vase.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "scale": 0.23,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "clay_vase",
+      "brief": "Clay vase. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 1,
+        "depth": 1,
+        "plane": "floor"
+      }
+    },
+    {
+      "id": "possessions/valley_tapestry",
+      "category": "possessions",
+      "key": "valley_tapestry",
+      "file": "possessions/valley_tapestry.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "scale": 0.29,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "valley_tapestry",
+      "brief": "Valley tapestry. Ground or mount alignment follows the specified anchor.",
+      "footprint": {
+        "width": 3,
+        "depth": 1,
+        "plane": "wall"
+      }
+    },
+    {
+      "id": "characters/portrait_skin_light",
+      "category": "characters",
+      "key": "portrait_skin_light",
+      "file": "characters/portrait_skin_light.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait skin layer, light . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "skin"
+      }
+    },
+    {
+      "id": "characters/portrait_skin_warm",
+      "category": "characters",
+      "key": "portrait_skin_warm",
+      "file": "characters/portrait_skin_warm.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait skin layer, warm . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "skin"
+      }
+    },
+    {
+      "id": "characters/portrait_skin_deep",
+      "category": "characters",
+      "key": "portrait_skin_deep",
+      "file": "characters/portrait_skin_deep.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait skin layer, deep . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "skin"
+      }
+    },
+    {
+      "id": "characters/portrait_skin_dark",
+      "category": "characters",
+      "key": "portrait_skin_dark",
+      "file": "characters/portrait_skin_dark.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait skin layer, dark . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "skin"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_crop_umber",
+      "category": "characters",
+      "key": "portrait_hair_crop_umber",
+      "file": "characters/portrait_hair_crop_umber.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, crop umber. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_crop_black",
+      "category": "characters",
+      "key": "portrait_hair_crop_black",
+      "file": "characters/portrait_hair_crop_black.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, crop black. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_crop_copper",
+      "category": "characters",
+      "key": "portrait_hair_crop_copper",
+      "file": "characters/portrait_hair_crop_copper.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, crop copper. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_crop_silver",
+      "category": "characters",
+      "key": "portrait_hair_crop_silver",
+      "file": "characters/portrait_hair_crop_silver.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, crop silver. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_waves_umber",
+      "category": "characters",
+      "key": "portrait_hair_waves_umber",
+      "file": "characters/portrait_hair_waves_umber.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, waves umber. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_waves_black",
+      "category": "characters",
+      "key": "portrait_hair_waves_black",
+      "file": "characters/portrait_hair_waves_black.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, waves black. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_waves_copper",
+      "category": "characters",
+      "key": "portrait_hair_waves_copper",
+      "file": "characters/portrait_hair_waves_copper.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, waves copper. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_waves_silver",
+      "category": "characters",
+      "key": "portrait_hair_waves_silver",
+      "file": "characters/portrait_hair_waves_silver.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, waves silver. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_coils_umber",
+      "category": "characters",
+      "key": "portrait_hair_coils_umber",
+      "file": "characters/portrait_hair_coils_umber.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, coils umber. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_coils_black",
+      "category": "characters",
+      "key": "portrait_hair_coils_black",
+      "file": "characters/portrait_hair_coils_black.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, coils black. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_coils_copper",
+      "category": "characters",
+      "key": "portrait_hair_coils_copper",
+      "file": "characters/portrait_hair_coils_copper.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, coils copper. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_coils_silver",
+      "category": "characters",
+      "key": "portrait_hair_coils_silver",
+      "file": "characters/portrait_hair_coils_silver.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, coils silver. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_bob_umber",
+      "category": "characters",
+      "key": "portrait_hair_bob_umber",
+      "file": "characters/portrait_hair_bob_umber.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, bob umber. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_bob_black",
+      "category": "characters",
+      "key": "portrait_hair_bob_black",
+      "file": "characters/portrait_hair_bob_black.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, bob black. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_bob_copper",
+      "category": "characters",
+      "key": "portrait_hair_bob_copper",
+      "file": "characters/portrait_hair_bob_copper.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, bob copper. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_hair_bob_silver",
+      "category": "characters",
+      "key": "portrait_hair_bob_silver",
+      "file": "characters/portrait_hair_bob_silver.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait hair layer, bob silver. Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/portrait_facial_soft",
+      "category": "characters",
+      "key": "portrait_facial_soft",
+      "file": "characters/portrait_facial_soft.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait facial layer, soft . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "facial"
+      }
+    },
+    {
+      "id": "characters/portrait_facial_bright",
+      "category": "characters",
+      "key": "portrait_facial_bright",
+      "file": "characters/portrait_facial_bright.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait facial layer, bright . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "facial"
+      }
+    },
+    {
+      "id": "characters/portrait_facial_freckled",
+      "category": "characters",
+      "key": "portrait_facial_freckled",
+      "file": "characters/portrait_facial_freckled.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait facial layer, freckled . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "facial"
+      }
+    },
+    {
+      "id": "characters/portrait_facial_serene",
+      "category": "characters",
+      "key": "portrait_facial_serene",
+      "file": "characters/portrait_facial_serene.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait facial layer, serene . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "facial"
+      }
+    },
+    {
+      "id": "clothing/portrait_outfit_teal",
+      "category": "clothing",
+      "key": "portrait_outfit_teal",
+      "file": "clothing/portrait_outfit_teal.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait outfit layer, teal . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "outfit"
+      }
+    },
+    {
+      "id": "clothing/portrait_outfit_gold",
+      "category": "clothing",
+      "key": "portrait_outfit_gold",
+      "file": "clothing/portrait_outfit_gold.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait outfit layer, gold . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "outfit"
+      }
+    },
+    {
+      "id": "clothing/portrait_outfit_red",
+      "category": "clothing",
+      "key": "portrait_outfit_red",
+      "file": "clothing/portrait_outfit_red.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait outfit layer, red . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "outfit"
+      }
+    },
+    {
+      "id": "clothing/portrait_outfit_blue",
+      "category": "clothing",
+      "key": "portrait_outfit_blue",
+      "file": "clothing/portrait_outfit_blue.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait outfit layer, blue . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "outfit"
+      }
+    },
+    {
+      "id": "characters/portrait_background_sun",
+      "category": "characters",
+      "key": "portrait_background_sun",
+      "file": "characters/portrait_background_sun.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait background layer, sun . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "background"
+      }
+    },
+    {
+      "id": "characters/portrait_background_sky",
+      "category": "characters",
+      "key": "portrait_background_sky",
+      "file": "characters/portrait_background_sky.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait background layer, sky . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "background"
+      }
+    },
+    {
+      "id": "characters/portrait_background_leaf",
+      "category": "characters",
+      "key": "portrait_background_leaf",
+      "file": "characters/portrait_background_leaf.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait background layer, leaf . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "background"
+      }
+    },
+    {
+      "id": "characters/portrait_background_lilac",
+      "category": "characters",
+      "key": "portrait_background_lilac",
+      "file": "characters/portrait_background_lilac.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait background layer, lilac . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "background"
+      }
+    },
+    {
+      "id": "characters/portrait_accessory_glasses",
+      "category": "characters",
+      "key": "portrait_accessory_glasses",
+      "file": "characters/portrait_accessory_glasses.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait accessory layer, glasses . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "accessory"
+      }
+    },
+    {
+      "id": "characters/portrait_accessory_scarf",
+      "category": "characters",
+      "key": "portrait_accessory_scarf",
+      "file": "characters/portrait_accessory_scarf.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "portrait accessory layer, scarf . Match pose master registration.",
+      "frame": {
+        "pose": "portrait",
+        "layer": "accessory"
+      }
+    },
+    {
+      "id": "characters/angler_skin_light",
+      "category": "characters",
+      "key": "angler_skin_light",
+      "file": "characters/angler_skin_light.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler skin layer, light . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "skin"
+      }
+    },
+    {
+      "id": "characters/angler_skin_warm",
+      "category": "characters",
+      "key": "angler_skin_warm",
+      "file": "characters/angler_skin_warm.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler skin layer, warm . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "skin"
+      }
+    },
+    {
+      "id": "characters/angler_skin_deep",
+      "category": "characters",
+      "key": "angler_skin_deep",
+      "file": "characters/angler_skin_deep.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler skin layer, deep . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "skin"
+      }
+    },
+    {
+      "id": "characters/angler_skin_dark",
+      "category": "characters",
+      "key": "angler_skin_dark",
+      "file": "characters/angler_skin_dark.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler skin layer, dark . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "skin"
+      }
+    },
+    {
+      "id": "characters/angler_hair_crop_umber",
+      "category": "characters",
+      "key": "angler_hair_crop_umber",
+      "file": "characters/angler_hair_crop_umber.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, crop umber. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_crop_black",
+      "category": "characters",
+      "key": "angler_hair_crop_black",
+      "file": "characters/angler_hair_crop_black.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, crop black. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_crop_copper",
+      "category": "characters",
+      "key": "angler_hair_crop_copper",
+      "file": "characters/angler_hair_crop_copper.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, crop copper. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_crop_silver",
+      "category": "characters",
+      "key": "angler_hair_crop_silver",
+      "file": "characters/angler_hair_crop_silver.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, crop silver. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_waves_umber",
+      "category": "characters",
+      "key": "angler_hair_waves_umber",
+      "file": "characters/angler_hair_waves_umber.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, waves umber. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_waves_black",
+      "category": "characters",
+      "key": "angler_hair_waves_black",
+      "file": "characters/angler_hair_waves_black.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, waves black. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_waves_copper",
+      "category": "characters",
+      "key": "angler_hair_waves_copper",
+      "file": "characters/angler_hair_waves_copper.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, waves copper. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_waves_silver",
+      "category": "characters",
+      "key": "angler_hair_waves_silver",
+      "file": "characters/angler_hair_waves_silver.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, waves silver. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_coils_umber",
+      "category": "characters",
+      "key": "angler_hair_coils_umber",
+      "file": "characters/angler_hair_coils_umber.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, coils umber. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_coils_black",
+      "category": "characters",
+      "key": "angler_hair_coils_black",
+      "file": "characters/angler_hair_coils_black.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, coils black. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_coils_copper",
+      "category": "characters",
+      "key": "angler_hair_coils_copper",
+      "file": "characters/angler_hair_coils_copper.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, coils copper. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_coils_silver",
+      "category": "characters",
+      "key": "angler_hair_coils_silver",
+      "file": "characters/angler_hair_coils_silver.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, coils silver. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_bob_umber",
+      "category": "characters",
+      "key": "angler_hair_bob_umber",
+      "file": "characters/angler_hair_bob_umber.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, bob umber. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_bob_black",
+      "category": "characters",
+      "key": "angler_hair_bob_black",
+      "file": "characters/angler_hair_bob_black.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, bob black. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_bob_copper",
+      "category": "characters",
+      "key": "angler_hair_bob_copper",
+      "file": "characters/angler_hair_bob_copper.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, bob copper. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_hair_bob_silver",
+      "category": "characters",
+      "key": "angler_hair_bob_silver",
+      "file": "characters/angler_hair_bob_silver.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler hair layer, bob silver. Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "hair"
+      }
+    },
+    {
+      "id": "characters/angler_facial_soft",
+      "category": "characters",
+      "key": "angler_facial_soft",
+      "file": "characters/angler_facial_soft.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler facial layer, soft . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "facial"
+      }
+    },
+    {
+      "id": "characters/angler_facial_bright",
+      "category": "characters",
+      "key": "angler_facial_bright",
+      "file": "characters/angler_facial_bright.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler facial layer, bright . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "facial"
+      }
+    },
+    {
+      "id": "characters/angler_facial_freckled",
+      "category": "characters",
+      "key": "angler_facial_freckled",
+      "file": "characters/angler_facial_freckled.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler facial layer, freckled . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "facial"
+      }
+    },
+    {
+      "id": "characters/angler_facial_serene",
+      "category": "characters",
+      "key": "angler_facial_serene",
+      "file": "characters/angler_facial_serene.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler facial layer, serene . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "facial"
+      }
+    },
+    {
+      "id": "clothing/angler_outfit_teal",
+      "category": "clothing",
+      "key": "angler_outfit_teal",
+      "file": "clothing/angler_outfit_teal.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler outfit layer, teal . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "outfit"
+      }
+    },
+    {
+      "id": "clothing/angler_outfit_gold",
+      "category": "clothing",
+      "key": "angler_outfit_gold",
+      "file": "clothing/angler_outfit_gold.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler outfit layer, gold . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "outfit"
+      }
+    },
+    {
+      "id": "clothing/angler_outfit_red",
+      "category": "clothing",
+      "key": "angler_outfit_red",
+      "file": "clothing/angler_outfit_red.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler outfit layer, red . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "outfit"
+      }
+    },
+    {
+      "id": "clothing/angler_outfit_blue",
+      "category": "clothing",
+      "key": "angler_outfit_blue",
+      "file": "clothing/angler_outfit_blue.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler outfit layer, blue . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "outfit"
+      }
+    },
+    {
+      "id": "characters/angler_accessory_glasses",
+      "category": "characters",
+      "key": "angler_accessory_glasses",
+      "file": "characters/angler_accessory_glasses.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler accessory layer, glasses . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "accessory"
+      }
+    },
+    {
+      "id": "characters/angler_accessory_scarf",
+      "category": "characters",
+      "key": "angler_accessory_scarf",
+      "file": "characters/angler_accessory_scarf.webp",
+      "width": 600,
+      "height": 800,
+      "aspect": "3:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "planned",
+      "fallback": null,
+      "brief": "angler accessory layer, scarf . Match pose master registration.",
+      "frame": {
+        "pose": "angler",
+        "layer": "accessory"
+      }
+    },
+    {
+      "id": "employment/farm_field_crew",
+      "category": "employment",
+      "key": "farm_field_crew",
+      "file": "employment/farm_field_crew.webp",
+      "width": 1280,
+      "height": 560,
+      "aspect": "16:7",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "farm_field_crew",
+      "brief": "Working garden and orchard rows, late morning"
+    },
+    {
+      "id": "employment/wood_joinery_bench",
+      "category": "employment",
+      "key": "wood_joinery_bench",
+      "file": "employment/wood_joinery_bench.webp",
+      "width": 1280,
+      "height": 560,
+      "aspect": "16:7",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "wood_joinery_bench",
+      "brief": "Small joinery studio and stacked timber"
+    },
+    {
+      "id": "employment/retail_market_counter",
+      "category": "employment",
+      "key": "retail_market_counter",
+      "file": "employment/retail_market_counter.webp",
+      "width": 1280,
+      "height": 560,
+      "aspect": "16:7",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "retail_market_counter",
+      "brief": "Local shop counter and shelves"
+    },
+    {
+      "id": "employment_objects/plant",
+      "category": "employment_objects",
+      "key": "plant",
+      "file": "employment_objects/plant.webp",
+      "width": 480,
+      "height": 340,
+      "aspect": "24:17",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "plant",
+      "brief": "Isolated plant used in a workplace task."
+    },
+    {
+      "id": "employment_objects/bed",
+      "category": "employment_objects",
+      "key": "bed",
+      "file": "employment_objects/bed.webp",
+      "width": 480,
+      "height": 340,
+      "aspect": "24:17",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "bed",
+      "brief": "Isolated bed used in a workplace task."
+    },
+    {
+      "id": "employment_objects/print",
+      "category": "employment_objects",
+      "key": "print",
+      "file": "employment_objects/print.webp",
+      "width": 480,
+      "height": 340,
+      "aspect": "24:17",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "print",
+      "brief": "Isolated print used in a workplace task."
+    },
+    {
+      "id": "employment_objects/produce",
+      "category": "employment_objects",
+      "key": "produce",
+      "file": "employment_objects/produce.webp",
+      "width": 480,
+      "height": 340,
+      "aspect": "24:17",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "produce",
+      "brief": "Isolated produce used in a workplace task."
+    },
+    {
+      "id": "employment_objects/parcel",
+      "category": "employment_objects",
+      "key": "parcel",
+      "file": "employment_objects/parcel.webp",
+      "width": 480,
+      "height": 340,
+      "aspect": "24:17",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "parcel",
+      "brief": "Isolated parcel used in a workplace task."
+    },
+    {
+      "id": "employment_objects/jar",
+      "category": "employment_objects",
+      "key": "jar",
+      "file": "employment_objects/jar.webp",
+      "width": 480,
+      "height": 340,
+      "aspect": "24:17",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "jar",
+      "brief": "Isolated jar used in a workplace task."
+    },
+    {
+      "id": "employment_objects/wrap",
+      "category": "employment_objects",
+      "key": "wrap",
+      "file": "employment_objects/wrap.webp",
+      "width": 480,
+      "height": 340,
+      "aspect": "24:17",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "wrap",
+      "brief": "Isolated wrap used in a workplace task."
+    },
+    {
+      "id": "employment_objects/seed",
+      "category": "employment_objects",
+      "key": "seed",
+      "file": "employment_objects/seed.webp",
+      "width": 480,
+      "height": 340,
+      "aspect": "24:17",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 2,
+      "status": "placeholder",
+      "fallback": "seed",
+      "brief": "Isolated seed used in a workplace task."
+    },
+    {
+      "id": "buildings/apartment",
+      "category": "buildings",
+      "key": "apartment",
+      "file": "buildings/apartment.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "apartment",
+      "brief": "Starter apartment exterior."
+    },
+    {
+      "id": "buildings/cottage",
+      "category": "buildings",
+      "key": "cottage",
+      "file": "buildings/cottage.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "cottage",
+      "brief": "Garden cottage exterior."
+    },
+    {
+      "id": "buildings/family",
+      "category": "buildings",
+      "key": "family",
+      "file": "buildings/family.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "family",
+      "brief": "Family home exterior."
+    },
+    {
+      "id": "buildings/villa",
+      "category": "buildings",
+      "key": "villa",
+      "file": "buildings/villa.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "villa",
+      "brief": "Hilltop villa exterior."
+    },
+    {
+      "id": "buildings/mansion",
+      "category": "buildings",
+      "key": "mansion",
+      "file": "buildings/mansion.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "mansion",
+      "brief": "Aster mansion exterior."
+    },
+    {
+      "id": "regions/aster_crown",
+      "category": "regions",
+      "key": "aster_crown",
+      "file": "regions/aster_crown.webp",
+      "width": 1280,
+      "height": 720,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Blue-hour civic river, limestone steps, amber lamps and bridge arches. Use a wider regional vista."
+    },
+    {
+      "id": "regions/willowmere",
+      "category": "regions",
+      "key": "willowmere",
+      "file": "regions/willowmere.webp",
+      "width": 1280,
+      "height": 720,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Sunlit willow millpond with reflected timber mill and patches of lilies. Use a wider regional vista."
+    },
+    {
+      "id": "regions/greenweald",
+      "category": "regions",
+      "key": "greenweald",
+      "file": "regions/greenweald.webp",
+      "width": 1280,
+      "height": 720,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Deep mossy woodland, roots, fern pools and broken shafts of light. Use a wider regional vista."
+    },
+    {
+      "id": "regions/ironvale",
+      "category": "regions",
+      "key": "ironvale",
+      "file": "regions/ironvale.webp",
+      "width": 1280,
+      "height": 720,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Cold slate reservoir, rust cliffs, quarry pine and old dam. Use a wider regional vista."
+    },
+    {
+      "id": "regions/saltmere",
+      "category": "regions",
+      "key": "saltmere",
+      "file": "regions/saltmere.webp",
+      "width": 1280,
+      "height": 720,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Salt-bright harbour, worn pier boards, kelp and distant fishing roofs. Use a wider regional vista."
+    },
+    {
+      "id": "regions/regional_map",
+      "category": "regions",
+      "key": "regional_map",
+      "file": "regions/regional_map.webp",
+      "width": 1600,
+      "height": 900,
+      "aspect": "16:9",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "planned",
+      "fallback": null,
+      "brief": "Hand-painted regional overview. No embedded markers; route UI is separate."
+    },
+    {
+      "id": "vehicles/aster_pedal",
+      "category": "vehicles",
+      "key": "aster_pedal",
+      "file": "vehicles/aster_pedal.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "aster_pedal",
+      "brief": "Aster pedal, fictional design with visible wheel contact."
+    },
+    {
+      "id": "vehicles/wren_scooter",
+      "category": "vehicles",
+      "key": "wren_scooter",
+      "file": "vehicles/wren_scooter.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "wren_scooter",
+      "brief": "Wren scooter, fictional design with visible wheel contact."
+    },
+    {
+      "id": "vehicles/morrow_compact",
+      "category": "vehicles",
+      "key": "morrow_compact",
+      "file": "vehicles/morrow_compact.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "morrow_compact",
+      "brief": "Morrow compact, fictional design with visible wheel contact."
+    },
+    {
+      "id": "vehicles/hearthline_family",
+      "category": "vehicles",
+      "key": "hearthline_family",
+      "file": "vehicles/hearthline_family.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "hearthline_family",
+      "brief": "Hearthline family, fictional design with visible wheel contact."
+    },
+    {
+      "id": "vehicles/vesper_regent",
+      "category": "vehicles",
+      "key": "vesper_regent",
+      "file": "vehicles/vesper_regent.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "vesper_regent",
+      "brief": "Vesper regent, fictional design with visible wheel contact."
+    },
+    {
+      "id": "vehicles/kestrel_sprint",
+      "category": "vehicles",
+      "key": "kestrel_sprint",
+      "file": "vehicles/kestrel_sprint.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "kestrel_sprint",
+      "brief": "Kestrel sprint, fictional design with visible wheel contact."
+    },
+    {
+      "id": "vehicles/auric_solenne",
+      "category": "vehicles",
+      "key": "auric_solenne",
+      "file": "vehicles/auric_solenne.webp",
+      "width": 800,
+      "height": 600,
+      "aspect": "4:3",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "auric_solenne",
+      "brief": "Auric solenne, fictional design with visible wheel contact."
+    },
+    {
+      "id": "landing/shared_nation",
+      "category": "landing",
+      "key": "shared_nation",
+      "file": "landing/shared_nation.webp",
+      "width": 1200,
+      "height": 1200,
+      "aspect": "1:1",
+      "alpha": false,
+      "anchor": [
+        0,
+        0
+      ],
+      "scale": 1,
+      "priority": 1,
+      "status": "placeholder",
+      "fallback": "landing",
+      "brief": "Aster at dusk from street level: lamplit homes, a civic tower, planted window boxes and several human-scale stories."
+    },
+    {
+      "id": "clothing/market_scarf",
+      "category": "clothing",
+      "key": "market_scarf",
+      "file": "clothing/market_scarf.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "catalogue",
+      "brief": "Woven Market Day Scarf folded loosely, saffron and muted green cloth."
+    },
+    {
+      "id": "premium/crown_coat",
+      "category": "premium",
+      "key": "crown_coat",
+      "file": "premium/crown_coat.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "catalogue",
+      "brief": "Crown Evening Coat displayed flat with subtle formal embroidery and restrained buttons."
+    },
+    {
+      "id": "possessions/founders_pin",
+      "category": "possessions",
+      "key": "founders_pin",
+      "file": "possessions/founders_pin.webp",
+      "width": 600,
+      "height": 480,
+      "aspect": "5:4",
+      "alpha": true,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "scale": 1,
+      "priority": 3,
+      "status": "placeholder",
+      "fallback": "catalogue",
+      "brief": "Small brass civic pin with an original Aster emblem, isolated at a gentle table angle."
+    }
   ]
 }

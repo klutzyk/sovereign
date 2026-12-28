@@ -1,5 +1,7 @@
 import { useId, type ReactNode } from "react"
 import type { RoomStyleId } from "../domain/homeLayout"
+import { Artwork } from "../art/Artwork"
+import { furnitureId, interiorKey } from "../art/scenes"
 import clayVase from "./art/clay-vase.svg"
 
 type ArtSource = { vector: ReactNode } | { src: string }
@@ -40,9 +42,9 @@ export const art: Record<string, Art> = {
 export function FurnitureArtwork({ assetId }: { assetId: string }) {
   const source = art[assetId]?.source
   if (!source) return null
-  if ("src" in source) return <img alt="" src={source.src} draggable={false} />
-  return <svg viewBox="0 0 120 96" preserveAspectRatio={art[assetId]?.anchor[1] === 0 ? "xMidYMin meet" : "xMidYMax meet"}
+  const fallback = "src" in source ? <img alt="" src={source.src} draggable={false} /> : <svg viewBox="0 0 120 96" preserveAspectRatio={art[assetId]?.anchor[1] === 0 ? "xMidYMin meet" : "xMidYMax meet"}
     aria-hidden="true" fill="none" stroke={ink} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round">{source.vector}</svg>
+  return <Artwork id={furnitureId(assetId)} className={art[assetId]?.anchor[1] === 0 ? "wall-raster" : "floor-raster"} fallback={fallback} />
 }
 
 const finishes = {
@@ -57,7 +59,7 @@ export function Interior({ style, tier }: { style: RoomStyleId; tier: number }) 
   const [wall, floor, curtain, trim] = finishes[style]
   const windowX = tier === 1 || tier === 4 ? 210 : 125
   const windowWidth = tier >= 2 ? 213 : 145
-  return <svg className="interior-art" viewBox="0 0 800 480" preserveAspectRatio="none" aria-hidden="true">
+  return <Artwork id={"interiors/" + interiorKey(tier, style)} className="scene-image" fallback={<svg className="interior-art" viewBox="0 0 800 480" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id={uid + "wall"} x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stopColor="#352a23" stopOpacity=".28"/><stop offset=".55" stopColor="#fff1ce" stopOpacity=".22"/><stop offset="1" stopColor="#46332e" stopOpacity=".34"/></linearGradient>
       <linearGradient id={uid + "sky"} x2="0" y2="1"><stop stopColor="#6c9fae"/><stop offset="1" stopColor="#edcf99"/></linearGradient>
@@ -105,5 +107,5 @@ export function Interior({ style, tier }: { style: RoomStyleId; tier: number }) 
     </g>
     {tier >= 2 && <path fill="none" stroke={trim} opacity=".6" strokeWidth="3" d="M115 38h462v171H115zM390 52h166v137H390z"/>}
     <path fill="#fff0c0" opacity=".15" d={`m${windowX} 261 ${windowWidth} 0 200 155-260 22z`}/>
-  </svg>
+  </svg>} />
 }

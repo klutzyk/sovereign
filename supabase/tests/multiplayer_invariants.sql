@@ -288,3 +288,24 @@ begin
     raise exception 'settled catch lacks permanent discovery';
   end if;
 end $$;
+
+-- PX-1E2 specimens and transfer reservations. Run after migrations.
+do $$
+begin
+  if exists(select 1 from private.fishing_catches c join public.fishing_species s on s.id=c.species_id
+    join public.regions r on r.id=c.region_id where not r.code=any(s.habitat_codes))
+  then raise exception 'fish was caught outside its habitat'; end if;
+  if exists(select 1 from private.fishing_catches where kept group by citizen_id,(caught_at at time zone 'UTC')::date having count(*)>6)
+  then raise exception 'daily fish retention exceeded six catches'; end if;
+  if exists(select 1 from public.resale_listings l join private.fishing_catches c on c.id=l.fish_catch_id
+    where l.status='open' and c.owner_citizen_id is distinct from l.seller_citizen_id)
+    or exists(select 1 from public.possession_gifts g join private.fishing_catches c on c.id=g.fish_catch_id
+    where g.status='pending' and c.owner_citizen_id is distinct from g.sender_citizen_id)
+    or exists(select 1 from public.resale_listings l join public.possession_gifts g on g.fish_catch_id=l.fish_catch_id
+    where l.status='open' and g.status='pending')
+  then raise exception 'fish reservation conflicts with canonical ownership'; end if;
+  if exists(select 1 from public.resale_listings l left join public.ledger_transactions t on t.id=l.transaction_id
+    where l.fish_catch_id is not null and l.status='sold'
+      and (t.transaction_type is distinct from 'fish_resale' or t.reference_id is distinct from l.id))
+  then raise exception 'fish sale lacks its ledger transaction'; end if;
+end $$;

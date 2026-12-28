@@ -310,3 +310,29 @@ const allStarterSpend = starterFurnishings.reduce((sum, { cents }) => sum + cent
 const cottageWeekly = economy.weeklyRentCents.cottage;
 console.log(`Five starter pieces cost ${sc(allStarterSpend)} SC. A reference cottage renter with seven entry shifts has ${sc(firstShift * 7 - cottageWeekly)} SC after rent, before all other spending.`);
 console.log("Rooms and finishes create no currency or stock. An item stays owned through placement and removal, remains unavailable for trade while placed, and returns to its owner after a tenancy.");
+
+console.log("PX-1E2 fish resale sensitivity. Asking prices and sell-through are scenario inputs.");
+const referenceMarketTaxBps = 500;
+const saleNet = (price) => price - Math.ceil(price * referenceMarketTaxBps / 10000);
+const fishMixes = {
+  common: saleNet(economy.fishing.assumedPlayerAskCents.common),
+  mixed: Object.entries(economy.fishing.probability).reduce((total, [rarity, chance]) => total + chance * saleNet(economy.fishing.assumedPlayerAskCents[rarity]), 0),
+  rare: saleNet(economy.fishing.assumedPlayerAskCents.rare),
+};
+console.table(Object.entries(fishMixes).flatMap(([mix, expectedUnitNet]) => [0, .5, 1].map((sellThrough) => {
+  const sellerNet = Math.round(economy.fishing.dailyKeepLimit * sellThrough * expectedUnitNet);
+  return {
+    mix, sellThrough, sellerNetSC: sc(sellerNet),
+    afterOrchardCoachReturnSC: sc(sellerNet - 2 * economy.regionalTravel.orchardRoad.coachCents),
+    afterCoastCoachReturnSC: sc(sellerNet - 2 * economy.regionalTravel.coastRoad.coachCents),
+    entryShiftSC: sc(firstShift),
+  };
+})));
+console.table([1, 3, 12, 50, 100].map((population) => ({
+  population, maximumNewSpecimensPerUTCday: population * economy.fishing.dailyKeepLimit,
+  localBuyerCeiling: population - 1,
+  liquidity: population === 1 ? "none" : population === 3 ? "one buyer can set the market" : "depends on active buyers, location and budgets",
+})));
+if (Math.round(fishMixes.mixed * economy.fishing.dailyKeepLimit) >= firstShift) {
+  throw new Error("A mixed day at full sell-through exceeds the reference entry shift after market tax.");
+}

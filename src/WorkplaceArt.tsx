@@ -1,8 +1,10 @@
+import { Artwork } from "./art/Artwork"
 import type { Profession } from "./domain/work"
 
 export function WorkplaceArt({ profession }: { profession: Profession }) {
-  return (
-    <svg className="workplace-art" viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice" role="img" aria-label={{ farm: "Sunlit crop rows beside a red barn", wood: "A joiner's bench with a hand saw and stacked boards", retail: "A market counter with baskets and wrapped parcels" }[profession]}>
+  const label = { farm: "Sunlit crop rows beside a red barn", wood: "A joiner?s bench with a hand saw and stacked boards", retail: "A market counter with baskets and wrapped parcels" }[profession]
+  const id = { farm: "farm_field_crew", wood: "wood_joinery_bench", retail: "retail_market_counter" }[profession]
+  return <Artwork id={"employment/" + id} className="workplace-art workplace-raster" alt={label} fallback={<svg className="workplace-art" viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice" role="img" aria-label={label}>
       {profession === "farm" ? <>
         <path fill="#a9d6d4" d="M0 0h640v280H0z"/>
         <circle fill="#ffe3a0" cx="498" cy="74" r="40"/>
@@ -43,12 +45,11 @@ export function WorkplaceArt({ profession }: { profession: Profession }) {
           </g>
         </>}
       </>}
-    </svg>
-  )
+    </svg>} />
 }
 
 export function ObjectArt({ item }: { item: "plant" | "bed" | "print" | "produce" | "parcel" | "jar" | "wrap" | "seed" }) {
-  return <svg viewBox="0 0 96 68" aria-hidden="true" className="work-object" fill="none" stroke="#694b3b" strokeWidth="2.5" strokeLinejoin="round">
+  return <Artwork id={"employment_objects/" + item} className="work-object object-raster" fallback={<svg viewBox="0 0 96 68" aria-hidden="true" className="work-object" fill="none" stroke="#694b3b" strokeWidth="2.5" strokeLinejoin="round">
     <ellipse cx="48" cy="59" rx="37" ry="5" fill="#694b3b" opacity=".15" stroke="none"/>
     {item === "plant" && <><path fill="#c77958" d="M31 38h35l-7 20H38Z"/><path fill="#5e916a" d="M49 38C25 33 27 15 26 14c14 1 22 8 23 24Zm0 0C44 19 51 8 61 5c3 11 0 23-12 33Zm0 0c5-14 15-19 25-17-2 10-11 17-25 17Z"/></>}
     {item === "bed" && <><path fill="#ab794b" d="M14 17h8v40h-8zm59 24h8v16h-8z"/><path fill="#faf0d3" d="m20 29 39-3 22 16H21Z"/><path fill="#5b998c" d="m42 30 17-4 22 16v8H21v-8Z"/><path stroke="#edcb86" d="M45 41h22m-12-7 12 8"/></>}
@@ -58,5 +59,5 @@ export function ObjectArt({ item }: { item: "plant" | "bed" | "print" | "produce
     {item === "seed" && <><path fill="#dfbc85" d="M34 12h28l-5 13 12 21q7 12-9 12H37q-16 0-9-12l12-21Z"/><path d="M38 25h19"/><path fill="#7e9962" d="M48 50q-12-7-5-16 11 4 5 16z"/></>}
     {item === "produce" && <><path fill="#db9d56" d="M16 34h64l-9 24H26z"/><path fill="#b95649" d="M31 34c-12-11 3-23 12-12 2-16 19-13 19 0 10-5 16 6 10 12Z"/><path stroke="#528059" d="m46 20 4-10 8 2M31 45h33m-29 7h25"/></>}
     {item === "parcel" && <><path fill="#e0b982" d="m20 25 37-13 21 11v31L40 63 20 52Z"/><path d="m20 25 20 12 38-14M40 37v26"/><path stroke="#faf0d3" strokeWidth="5" d="m31 20 22 13v23"/></>}
-  </svg>
+  </svg>} />
 }

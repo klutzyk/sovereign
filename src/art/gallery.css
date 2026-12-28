@@ -1,0 +1,25 @@
+.asset-gallery { max-width: 1320px; margin: auto; padding: clamp(12px,3vw,36px); color: #f3e6cc; }
+.asset-gallery a { color: #eed272; }
+.asset-gallery h1,.asset-gallery h2 { margin: .35rem 0; overflow-wrap: anywhere; }
+.gallery-workbench,.gallery-contexts { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: minmax(0,1fr) minmax(0,2fr); }
+.gallery-contexts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.gallery-workbench section,.gallery-contexts section[aria-label] { border: 1px solid #49615a; background: #102826; border-radius: 12px; padding: 14px; min-width: 0; }
+.asset-gallery input,.asset-gallery select,.gallery-list button { min-height: 44px; max-width: 100%; }
+.asset-gallery label { display: inline-grid; gap: 5px; margin: 5px 12px 8px 0; }
+.gallery-list { max-height: 385px; overflow-y: auto; display: grid; align-content: start; gap: 4px; }
+.gallery-list button { text-align: left; overflow-wrap: anywhere; padding: 5px 8px; border: 1px solid #53706a; border-radius: 5px; background: #183633; color: #efe5d3; }
+.gallery-list button[aria-pressed=true] { border-color: #dfba57; }
+.gallery-preview { background: #193532; min-height: 94px; text-align: center; }
+.gallery-preview > svg,.gallery-preview > img,.gallery-image { max-height: 330px; max-width: 100%; width: min(260px,100%); object-fit: contain; }
+.gallery-inspection dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 5px 12px; }
+.gallery-inspection dd { margin: 0; overflow-wrap: anywhere; }
+@media(max-width: 760px) { .gallery-workbench,.gallery-contexts { grid-template-columns: 1fr; } .gallery-list { max-height: 200px; } }
+
+body:has(.asset-gallery) { background: #091c1b; }
+
+.asset-gallery > header > h1 { font: 800 clamp(1.7rem,4vw,2.6rem)/1.05 "Bricolage Grotesque Variable",sans-serif; }
+.asset-gallery h2 { font-weight: 750; }
+.gallery-contexts { align-items: start; }
+.gallery-preview .fishing-game { text-align: left; }
+.gallery-registry > label { display: grid; margin-inline-end: 0; }
+.gallery-registry input,.gallery-registry select { width: 100%; min-width: 0; }

@@ -580,3 +580,48 @@
 }
 
 .context-nav{display:flex;gap:6px;overflow-x:auto;padding:6px;border:1px solid #d6c49e;border-radius:14px;background:#f4ead4;scrollbar-width:thin}.context-nav button{flex:0 0 auto;min-height:38px;padding:8px 13px;border:0;border-radius:9px;background:transparent;color:#5d5a50;font:700 .72rem Outfit,sans-serif}.context-nav button.active{background:#175e58;color:#fff;box-shadow:0 3px #0c3c38}.life-page>.life-identity,.life-page>.my-room-section,.life-page>.life-section{display:none}.life-view-character>.life-identity,.life-view-home>.my-room-section,.life-view-garage>.garage-section,.life-view-garage>.dealership-section,.life-view-garage>.vehicle-resale-section,.life-view-garage>.vehicle-history,.life-view-properties>.property-portfolio,.life-view-properties>.property-market,.life-view-properties>.rental-market,.life-view-properties>.properties-catalog,.life-view-collections>.player-shops,.life-view-collections>.resale-shop,.life-view-collections>.collection-actions,.life-view-collections>.town-shop,.life-view-collections>.purchase-history,.life-view-goals>.goals-section{display:block}.society-page>.society-grid,.society-page>.friends-panel,.society-page>.community-panel,.society-page>.conversation-layout{display:none}.society-view-citizens>.society-grid,.society-view-friends>.friends-panel,.society-view-community>.community-panel,.society-view-discussions>.conversation-layout{display:grid}.society-view-friends>.friends-panel,.society-view-community>.community-panel{display:block}@media(max-width:600px){.context-nav{margin-left:-4px;margin-right:-4px}.context-nav button{padding:8px 10px}.life-page>.life-guide{display:none}}
+
+.catalogue-raster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+.life-page.life-view-decorate > .my-room-section,.life-page.life-view-furnishings > .player-shops,.life-page.life-view-furnishings > .resale-shop,.life-page.life-view-furnishings > .town-shop { display: block; }
+.life-page.life-view-collections > .player-shops,.life-page.life-view-collections > .resale-shop,.life-page.life-view-collections > .town-shop,.world-view-fish-market > .living-world-layout { display: none; }
+.fish-exchange > header,.specimen-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+.fish-exchange h2,.fish-exchange h3 { margin: 0; }
+.fish-exchange h3,.fish-history,.specimen-pages { margin-top: 14px; }
+.specimen-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 10px; }
+.specimen-card { min-width: 0; display: grid; align-content: start; gap: 7px; padding: 10px; border: 1px solid #b9ab90; border-radius: 12px; }
+.specimen-summary { display: flex; align-items: center; min-width: 0; gap: 8px; }
+.specimen-summary .fish-art { width: 61px; flex: 0 0 61px; }
+.specimen-summary small,.specimen-summary strong { display: block; }
+.specimen-card label,.specimen-card form { display: grid; gap: 5px; min-width: 0; }
+.specimen-card form { margin-top: 10px; }
+.specimen-card summary,.fish-history summary { min-height: 44px; cursor: pointer; align-content: center; }
+.context-nav button { min-height: 44px; }
+
+.town-discovery-board h2 { margin: 0 0 8px; }
+.town-discovery-board .compact-list > div { gap: 8px; }
+.town-discovery-board .button { min-height: 44px; }
+.fishing-destinations > summary { padding: 10px 14px; min-height: 44px; align-content: center; cursor: pointer; }
+.region-landmark { position: relative; }
+.region-landmark span { position: relative; z-index: 1; }
+
+.context-nav-select { display: none; }
+@media(max-width: 800px) {
+  .context-nav { display: block; overflow: visible; padding: 0; background: transparent; border: 0; margin-inline: 0; }
+  .context-nav > button { display: none; }
+  .context-nav-select { display: block; width: 100%; min-height: 44px; }
+}
+
+.world-page > .living-world-layout[hidden] { display: none; }
+.fish-exchange,.town-discovery-board { padding: clamp(12px,2vw,20px); }
+.fish-exchange h2,.town-discovery-board h2 { font: 800 clamp(1.25rem,3vw,1.6rem)/1.05 "Bricolage Grotesque Variable",sans-serif; }
+.fish-exchange > header { margin-bottom: 10px; }
+.event-region { display: flex; align-items: center; gap: 10px; margin-block: 8px; }
+.event-region select { min-height: 44px; }
+@media(max-width: 600px) {
+  .life-page > .page-header { gap: 6px; padding-block: 15px; min-height: 0; }
+  .life-page .life-reputation { padding-block: 6px; }
+  .life-page .ambition-path > button { grid-template-columns: auto minmax(0,1fr) auto; }
+}
+
+.fixture-banner { margin: 0; padding: 6px 12px; text-align: center; background: #193c39; color: #f0e5cd; font-size: .75rem; }

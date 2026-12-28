@@ -126,11 +126,17 @@ The deterministic analysis models carriers at 3, 12 and 50-player populations. P
 
 ## Fishing resources and sustainability
 
-Fishing creates no currency. A free starter rod removes the entry-cost barrier. Completing a catch records discovery; keeping explicitly adds one species-specific unit to citizen fish inventory, while releasing adds none. A citizen may retain at most six economically useful catches per UTC day. Discovery and release practice continue after that bound. Sessions expire after ten minutes and one citizen may hold only one active session.
+Fishing creates no currency. A free starter rod removes the entry-cost barrier. Completing a catch records discovery; keeping explicitly creates one owned specimen, while releasing adds no owned stock. A citizen may retain at most six economically useful catches per UTC day. Discovery and release practice continue after that bound. Sessions expire after ten minutes and one citizen may hold only one active session.
 
 The analyser uses a 58% common, 30% uncommon and 12% rare distribution and sensitivity-only player asks of 4, 9 and 20 SC. If all six expected catches found real buyers, the model grosses 44.52 SC before tax and travel, below the 57.20 SC net entry shift. With no demand, proceeds are zero. These are projections, not observed behaviour or guaranteed value. There is no system buyer.
 
-Fish inventory is prepared for later recipes and common ownership, but PX-1C does not add cooking, fish listings or gifting settlement. Those require reviewed extensions to existing contracts, not a parallel economy.
+### PX-1E2 specimen exchange
+
+Kept catches can be listed in the region where the seller is present. Buyers must be present in that region. Gifts require consent and a meeting between friends in the same region. An open listing or gift reserves the specimen. It can have only one owner, and permanent discovery and personal records stay with the original angler. Keeping or releasing generates no money. Historical specimens preserve their dimensions as unknown. Price, size, condition and rarity have no automatic cash value.
+
+A fish sale divides existing buyer currency between the seller and treasury using the ordinary market tax in integer cents. The 5% tax below is a reference rate. At six retained catches and 58/30/12% modeled rarity, a zero-demand day yields zero sale proceeds. At 50% sell-through the expected seller receives about 21.15 SC before travel. At 100% the figure is 42.29 SC, compared with 57.20 SC for one net entry shift. An 8?11 SC coach fare each way can absorb most of a half-sold batch. The simulation includes all-common and all-rare batches as sensitivity bounds, alongside the mixed catch. A rare-only full batch could reach 114 SC at the assumed prices. This is a high-end selection case, conditional on six rare fish and buyers willing and able to pay.
+
+At population one there is no eligible buyer. At three, a single buyer can account for all liquidity, and regional separation can eliminate it entirely. At 12 and above, greater potential demand may coexist with regional concentration and uneven purchasing power. The daily cap bounds new retained stock to six times the active anglers, while repeated sorting for rare fish or transfers among a small circle can still concentrate valuable specimens. There is no automated settlement or system buyer. Review actual listings, unique buyers, net trade volume, regional sell-through, and retention patterns before rebalancing; the current numbers are scenario inputs.
 
 ## PX-1E progression rebalance
 

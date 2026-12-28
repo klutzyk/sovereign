@@ -89,7 +89,7 @@ The migration adds minute-level `sovereign-travel-arrivals` and `sovereign-shipm
 
 Fishing uses `begin_fishing`, `hook_fish`, `reel_fish`, `settle_fishing`, `cancel_fishing` and `set_fishing_collection_visibility`. Mutations use caller-scoped idempotency and rate limits. A partial unique index prevents active sessions across tabs. Sessions expire after ten minutes, and only the current reel cue is returned.
 
-Location comes from `citizen_locations`, never a browser region parameter, and active travel blocks starting. Settlement locks the session, enforces the six-kept-catches UTC bound, creates one catch and increments inventory only when kept. Public collection reads require opt-in and omit timestamps, location history and private catches.
+Fishing reads the citizen location from the database and blocks gameplay settlement during active travel. The catch record stores original angler, habitat and condition. New settlements include bounded specimen measurements, and only retained catches receive an owner. Public collection reads require opt-in and respect both directions of blocking.
 
 This limits replay, multiple-tab settlement and catch manipulation. It does not claim bot-proof browser play: automation can follow exposed cues. Economic extraction is bounded while release play remains available.
 
@@ -106,3 +106,23 @@ The PX-1E forward migration is `20261227120000_px1e_progression_rebalance.sql`. 
 After applying, run `scripts/employment-sql-check.mjs` in isolated PostgreSQL and repeat it under the hosted authenticated role. Verify two paid shifts may settle on one UTC day, a third is rejected, the eight-shift UTC-week bound is enforced, standard and interactive work share the allowance, concurrent attempts cannot claim the same numbered slot, and every wage transaction remains balanced. Then verify the 4,500 SC registration settlement divides into 3,500 SC business cash and 1,000 SC treasury income.
 
 The repository environment used for local PX-1E implementation confirmed the target URL and completed the isolated migration chain, but had no Supabase CLI or project-scoped DDL/advisor channel. The migration therefore remains pending hosted application and advisor review; a passing credentialed smoke read is not evidence that pending DDL was applied.
+
+## PX-1E2 verification and hosted rollout
+
+The forward migrations are `20261228084507_px1e2_fishing_exchange.sql` and `20261228085213_px1e2_town_discovery.sql`. Their prerequisite is the full committed chain including the PX-1E progression migration. The current session has the project-scoped MCP entry configured for `nlnazhnuqsyigmqisrco`, but no database or advisor tools from that server were available. The Supabase CLI reached the target and returned `AccessTokenRequiredError` during its remote migration-list check. This session did not obtain hosted migration history or apply DDL.
+
+### Restore the project connection
+
+1. In Codex, check the existing entry with `codex mcp get supabase`. It must point at `https://mcp.supabase.com/mcp?project_ref=nlnazhnuqsyigmqisrco` with database, debugging and development capabilities. Run `codex mcp login supabase`, grant access in the browser to the organization that owns this project, then reload the Codex session and confirm `get_project_url` or the linked database target.
+2. For the CLI path, run `npx supabase@3.8.0 login` in the operator's terminal, or provide the session with a scoped token that permits database, project and advisor access for this project. Keep the token in the local credential store or process environment. The public app key and QA citizen logins do not grant schema access.
+3. Run `npx supabase@3.8.0 migration list --remote=nlnazhnuqsyigmqisrco`. Compare each version against `supabase/migrations`. Snapshot existing balances, deeds, possessions and ledger counts through the authorized database channel. Run `npx supabase@3.8.0 db push --remote=nlnazhnuqsyigmqisrco --dry-run --skip-vault` and compare the proposed IDs to the reviewed list. Resolve a history discrepancy before applying the migration.
+4. Apply the reviewed list using project-scoped MCP or `npx supabase@3.8.0 db push --remote=nlnazhnuqsyigmqisrco --skip-vault`. Recompare migration history, constraints, indexes and function grants. Run `npx supabase@3.8.0 db query --remote=nlnazhnuqsyigmqisrco --read-only --file supabase/tests/multiplayer_invariants.sql`.
+5. Run `npx supabase@3.8.0 db advisors --remote=nlnazhnuqsyigmqisrco --type all --level info` for security and performance. Inspect project health in the Supabase Dashboard or the project-scoped MCP health report. The authenticated-only read projections and action functions are intentional definer boundaries. Check unrelated advisor findings and verify snapshots, revised catalogue prices, two-shift daily settlement, the weekly cap, and the new flows using dedicated confirmed QA accounts.
+
+See the [Supabase MCP connection guide](https://supabase.com/docs/guides/getting-started/mcp) and [migration guide](https://supabase.com/docs/guides/deployment/database-migrations).
+
+### Isolated verification
+
+Use a separate directory for the test dependency. With `embedded-postgres` installed there, run `node scripts/room-sql-check.mjs <directory>`. The test provisions a fresh PostgreSQL cluster on loopback and runs the complete migration chain, authenticated-role scenarios and invariant SQL. Auth claim lookup and Cron scheduling are local stand-ins. The suite exercises vehicle resale with founding stock, candidacy in a fixture election, co-located market buyers and new fish-exchange races. It also verifies a legacy catch and preserved balance, ownership and ledger records across migration. It never uses a linked project. The companion `scripts/fishing-sql-check.mjs` and `scripts/employment-sql-check.mjs` accept an isolated PGlite package path.
+
+For browser QA, set `SOVEREIGN_BROWSER_FIXTURE_PORT=5176` in the shell running the PostgreSQL script. In a second shell set `VITE_SUPABASE_URL=http://127.0.0.1:5176` and `VITE_SUPABASE_PUBLISHABLE_KEY=local-browser-fixture`, then run `npm run dev -- --host 127.0.0.1 --port 5177` and visit `http://127.0.0.1:5177/?mode=multiplayer`. The loopback-only fixture accepts `angler@fixture.local`, `buyer@fixture.local` and `visitor@fixture.local` with the fixture password `local-fixture`. These are generated test identities. Gameplay runs through the actual isolated PostgreSQL RPCs under the matching role. The stand-in does not verify hosted Auth, PostgREST, or advisory behavior.

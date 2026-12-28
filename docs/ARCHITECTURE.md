@@ -81,7 +81,7 @@ Marketplace wrappers retain the established settlement functions in the private 
 
 `src/domain/fishing.ts` owns stable locations, species, cue mapping and deterministic preview selection. `src/Fishing.tsx` renders the shared environment, accessible decisions, reveal and journal. Preview fishing is browser-local and non-transferable.
 
-Persistent authority lives in `20261226110000_px1c_fishing.sql`. Private sessions hide species identity until a validated reel completes. RPCs validate caller, current region, active travel, ownership, status, expiry, choice, replay key and daily retention. Only a kept catch increments species inventory. Browser roles cannot access private session, catch, inventory, discovery or preference tables.
+Persistent authority lives in `20261226110000_px1c_fishing.sql`. Private sessions hide species identity until a validated reel completes. RPCs validate caller, current region, active travel, ownership, status, expiry, choice, replay key and daily retention. PX-1E2 gives an owned specimen to each kept catch. Current inventory is projected from that canonical owner. The original angler, UTC retention, habitat and discovery history remain unchanged after a transfer. Browser roles use reviewed read and action RPCs.
 
 ## PX-1D room placement
 
@@ -110,3 +110,13 @@ PX-1A permits one narrow preview-to-registration bridge: bounded name, biography
 `20261227120000_px1e_progression_rebalance.sql` changes future catalogue prices and the paid-work cadence without rewriting balances, deeds, vehicles, possessions or ledger history. A contract row lock serialises allowance checks. `(citizen_id, work_day, shift_number)` prevents duplicate daily slots, while the function counts the UTC week before settlement. Existing employer, citizen and treasury locks, balanced ledger entries, action idempotency and role grants remain the authority boundary.
 
 `docs/VISUAL_ASSETS.md` and `public/game-assets/manifest.json` define presentation keys and replacement constraints independently of canonical economic IDs. Missing external art falls back to the existing procedural renderer. Asset replacement cannot change room footprints, ownership, supply or activity settlement.
+
+## PX-1E2 fish resale and society reads
+
+The exchange migration extends the existing resale and gift tables with a mutually exclusive catch reference. A migration check reconciles historical catch counts against the old aggregate before replacing it with an ownership view. Legacy catches retain unknown measurements. New settlements generate bounded species measurements on the server, preserve location and condition, and store the original angler for personal bests. The six-kept UTC-day limit applies to catches by that angler, independently of current ownership.
+
+Listings and offers lock the catch and reject an existing reservation. Resale uses the current market tax, the listing's fixed region, locked buyer location, and stable account lock order. Acceptance moves the catch owner once in the same transaction as the balanced ledger, and caller-scoped replay prevents duplicate transfers. Gift acceptance requires mutual friendship, regional presence and consent. Browser roles cannot query private catch rows or mutate shared transfer records directly.
+
+The Town discovery read projects live enterprises, stock, job vacancies, home sharing, collections, public events and transport offers. It requires an active citizen, scopes to the viewer's nation and world, filters both directions of blocking, and applies home friendship and collection visibility checks. Entries link to their existing views. The projection returns neither citizen travel history nor private economic records.
+
+The renderer reads stable visual IDs from the static art manifest. Raster overlays are decorative and cannot change hit targets or settlement. The Vite-only asset gallery uses fixture state and is excluded from the production bundle. See [Art production](ART_PRODUCTION.md) for the complete delivery contract.

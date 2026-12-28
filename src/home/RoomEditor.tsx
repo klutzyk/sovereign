@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { ArrowLeft, Redo2, Save, Trash2, Undo2 } from "lucide-react"
 import { footprints, legacyPlacement, placementError, roomBounds, roomStyles, type FurniturePlacement, type RoomStyleId } from "../domain/homeLayout"
 import { art, FurnitureArtwork, Interior } from "./HomeArt"
+import { AmbientLayer, assetById, hasRaster } from "../art/Artwork"
+import { furnitureId, interiorArtwork } from "../art/scenes"
 import "./room.css"
 
 export type RoomInventoryItem = {
@@ -31,7 +33,8 @@ function stageItemStyle(item: FurniturePlacement, tier: number): CSSProperties {
   const visual = art[item.assetId]
   if (!footprint || !visual) return {}
   const box = geometry(item.x, item.y, tier)
-  const [anchorX, anchorY] = visual.anchor
+  const raster = assetById.get(furnitureId(item.assetId))
+  const [anchorX, anchorY] = hasRaster(raster) && raster ? raster.anchor : visual.anchor
   return {
     left: `${box.left + box.width * footprint.width * anchorX}%`,
     top: `${box.top + box.height * footprint.depth * anchorY}%`,
@@ -61,6 +64,7 @@ function Scene({ title, tier = 0, inventory, placements, style, selected, select
         <FurnitureArtwork assetId={item.assetId} />
       </button>
     })}
+    <AmbientLayer id={"interior_fx/" + (interiorArtwork[tier] ?? interiorArtwork[0]) + "_foreground"} depth={15} />
     {inspected && !select && <output className="home-inspect">{inspected}</output>}
     {children}
   </div>
@@ -75,14 +79,15 @@ type EditorProps = Omit<RoomProps, keyof Layout> & {
   initialPlacements: FurniturePlacement[]
   initialStyle?: RoomStyleId
   revision?: number | null
+  initialOpen?: boolean
   onSave?: (placements: FurniturePlacement[], style: RoomStyleId, revision: number | null) => Promise<boolean> | boolean
 }
 
-export function RoomEditor({ title, subtitle, tier = 0, inventory, initialPlacements, initialStyle = "sunlit", revision = null, onSave }: EditorProps) {
+export function RoomEditor({ title, subtitle, tier = 0, inventory, initialPlacements, initialStyle = "sunlit", revision = null, initialOpen = false, onSave }: EditorProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [open, setOpen] = useState(false)
-  const [baseRevision, setBaseRevision] = useState<number | null>(null)
-  const [history, setHistory] = useState<Layout[]>([])
+  const [open, setOpen] = useState(initialOpen)
+  const [baseRevision, setBaseRevision] = useState<number | null>(initialOpen ? revision : null)
+  const [history, setHistory] = useState<Layout[]>(() => initialOpen ? [{ placements: initialPlacements, style: initialStyle }] : [])
   const [index, setIndex] = useState(0)
   const [selection, select] = useState<string | null>(null)
   const [cursor, setCursor] = useState({ x: 0, y: 2 })

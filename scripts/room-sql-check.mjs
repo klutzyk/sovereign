@@ -1,3 +1,5 @@
+import { serveFixture } from "./px1e2-browser-fixture.mjs"
+import { landFish, verifyPx1e2 } from "./px1e2-sql-scenarios.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises"
@@ -116,7 +118,24 @@ try {
   await call(a, "relocate_primary_residence", aStarter, key())
   const bed = await buy(a, "patchwork_bed")
   await call(a, "furnish_home", aStarter, "bed", bed, key())
-  for (const file of files.slice(upgrade)) await apply(file)
+  const upgradeState = () => value(owner, `
+    select jsonb_build_object(
+      'accounts', (select jsonb_agg(to_jsonb(a) order by id) from public.accounts a),
+      'ledger', (select jsonb_agg(to_jsonb(t) order by id) from public.ledger_transactions t),
+      'homes', (select jsonb_agg(jsonb_build_array(id,citizen_id,home_catalog_id,is_primary) order by id) from public.citizen_homes),
+      'possessions', (select jsonb_agg(to_jsonb(p) order by id) from public.citizen_possessions p)
+    ) as value`)
+  const beforeUpgrade = await upgradeState()
+  const exchangeUpgrade = files.findIndex((file) => file.includes("px1e2_fishing_exchange"))
+  assert.ok(exchangeUpgrade > upgrade)
+  for (const file of files.slice(upgrade, exchangeUpgrade)) await apply(file)
+  const historicalSession = await landFish(a, call, key)
+  await call(a, "settle_fishing", historicalSession, true, key())
+  for (const file of files.slice(exchangeUpgrade)) await apply(file)
+  const afterUpgrade = await upgradeState()
+  assert.deepEqual(afterUpgrade, beforeUpgrade, "forward migrations preserve balances, ledgers and existing ownership")
+  assert.equal(await value(owner, "select price_cents::int as value from public.home_catalog where code='garden_cottage'"), 400000)
+  assert.equal(await value(owner, "select price_cents::int as value from public.vehicle_catalog where code='aster_pedal_1'"), 25000)
   assert.equal(
     Number(await value(owner, "select count(*) as value from private.room_footprints")),
     22,
@@ -250,9 +269,13 @@ try {
   const shelfRoom = await save(b, buyerRoom, "harbour", [...buyerRoom.placements, cell(product.possession_id, 5, 3)])
   assert.equal(shelfRoom.placements.find((item) => item.instanceId === String(product.possession_id)).assetId, "civic_bookshelf")
 
+  await verifyPx1e2({ owner, citizen, authenticate, call, value, key, legacy: a, enterprise: shop, listing: shopListing })
   await owner.query(await readFile(new URL("../supabase/tests/multiplayer_invariants.sql", import.meta.url), "utf8"))
   if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify({ visit, rental: decoratedRental }))
   console.log("Room SQL passed: full migration chain, legacy upgrade, role grants, ownership, bounds, overlap, stale concurrent save, replay, resale and gifts, friends/blocks/privacy, tenancy/eviction, manufacturing and multiplayer invariants.")
+  const browserPort = Number(process.env.SOVEREIGN_BROWSER_FIXTURE_PORT)
+  if (browserPort) await serveFixture({ citizen, call, key, port: browserPort })
+
 } finally {
   await Promise.allSettled(connections.map((client) => client.end()))
   if (running) await postgres.stop()

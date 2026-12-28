@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { Artwork } from "./art/Artwork"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { ArrowRight, BriefcaseBusiness, Check, CircleUserRound, Compass, House, Landmark, Map, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Users, WalletCards } from "lucide-react"
 import { CitizenAvatar, avatarOptions } from "./CitizenAvatar"
 import { applyPreviewAction, initialPreviewState, previewItems, previewRoom, previewJobs, previewProfessions, type PreviewAction, type PreviewAspiration, type PreviewAvatar, type PreviewItem, type PreviewJob, type PreviewState } from "./domain/preview"
@@ -6,7 +7,7 @@ import { Workplace } from "./Workplace"
 import { RoomEditor, RoomView } from "./home/RoomEditor"
 import { FurnitureArtwork } from "./home/HomeArt"
 import { FishingJournal, PreviewFishing } from "./Fishing"
-import { ambitionProgress, nextAmbitionMilestones } from "./domain/ambitions"
+import { ambitionProgress, nextAmbitionMilestones, type AmbitionDestination } from "./domain/ambitions"
 
 type PreviewPage = "landing" | "character" | "home" | "town" | "activities" | "people" | "life"
 const STORAGE_KEY = "sovereign:px0-preview"
@@ -80,7 +81,7 @@ export function PreviewApp({ onStartPersistent, onReturning, onOpenSandbox }: { 
         {page === "town" && <PreviewTown state={state} act={act} />}
         {page === "activities" && <PreviewActivities state={state} navigate={setPage} act={act} />}
         {page === "people" && <PreviewPeople onStart={() => onStartPersistent(state)} />}
-        {page === "life" && <PreviewLife state={state} act={act} onStart={() => onStartPersistent(state)} onReset={() => { act({ type: "reset" }); setPage("landing") }} />}
+        {page === "life" && <PreviewLife state={state} act={act} navigate={setPage} onStart={() => onStartPersistent(state)} onReset={() => { act({ type: "reset" }); setPage("landing") }} />}
       </main>
       <button className="sandbox-link" onClick={onOpenSandbox}>Open development sandbox</button>
       {moment?.page === page && <div className="preview-moment" role="status"><Check size={18} />{moment.message}</div>}
@@ -93,11 +94,15 @@ function Landing({ onTry, onStart, onReturn }: { onTry: () => void; onStart: () 
     <header><div className="preview-brand"><span><Landmark size={18} /></span><strong>SOVEREIGN</strong></div><button className="text-link" onClick={onReturn}>Returning citizen? Sign in</button></header>
     <section className="px-hero">
       <div className="px-hero-copy"><p className="eyebrow">A MULTIPLAYER LIFE & SOCIETY SIMULATION</p><h1>Your life.<br />Your ambitions.<br /><em>Your world.</em></h1><p>Build a home, find your calling, make friends and become part of a living nation shaped by real players.</p><div className="px-actions"><button className="button button-gold" onClick={onTry}>Try the playable preview <ArrowRight size={17} /></button><button className="button button-ghost" onClick={onStart}>Start a persistent life</button></div><small>No account needed to try · about 10 minutes · progress stays on this device</small></div>
-      <div className="px-hero-world" aria-label="Illustration of a citizen at home in Aster"><div className="hero-sun" /><div className="hero-hill hill-a" /><div className="hero-hill hill-b" /><div className="hero-house"><i /><span /><b /></div><CitizenAvatar avatar={initialPreviewState().avatar} name="A citizen of Aster" /><div className="hero-caption"><span>A place to call yours</span><strong>One shared nation. Many possible lives.</strong></div></div>
+      <LandingScene />
     </section>
     <section className="px-paths"><article><House /><strong>Make a life</strong><span>A home, a career, possessions and goals that reflect you.</span></article><article><Users /><strong>Find your people</strong><span>Real citizens, friendships, visits and community occasions.</span></article><article><Compass /><strong>Shape your story</strong><span>Explore regions, build a business or take part in public life.</span></article></section>
     <footer><span>Multiplayer activity comes from real people or is clearly labelled as system activity.</span><button onClick={onReturn}>Sign in to an existing character</button></footer>
   </main>
+}
+
+export function LandingScene() {
+  return <div className="px-hero-world" aria-label="Illustration of a citizen at home in Aster"><Artwork id="landing/shared_nation" eager className="scene-image hero-raster" fallback={<><div className="hero-sun" /><div className="hero-hill hill-a" /><div className="hero-hill hill-b" /><div className="hero-house"><i /><span /><b /></div><CitizenAvatar avatar={initialPreviewState().avatar} name="A citizen of Aster" /></>} /><div className="hero-caption"><span>A place to call yours</span><strong>One shared nation. Many possible lives.</strong></div></div>
 }
 
 function CharacterCreator({ initial, onBack, onComplete }: { initial: PreviewState; onBack: () => void; onComplete: (identity: { name: string; biography: string; aspiration: PreviewAspiration; avatar: PreviewAvatar }) => void }) {
@@ -147,7 +152,18 @@ function PreviewActivities({ state, navigate, act }: { state: PreviewState; navi
   </section>
 }
 
-function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; act: (action: PreviewAction, feedback?: string) => void; onStart: () => void; onReset: () => void }) {
+function PreviewLife({ state, act, navigate, onStart, onReset }: { state: PreviewState; navigate: (page: PreviewPage) => void; act: (action: PreviewAction, feedback?: string) => void; onStart: () => void; onReset: () => void }) {
+  const shop = useRef<HTMLDetailsElement>(null)
+  const [decorateRequest, setDecorateRequest] = useState(0)
+  const previewTargets: Partial<Record<AmbitionDestination, () => void>> = {
+    furnishings: () => { if (shop.current) { shop.current.open = true; shop.current.scrollIntoView({ block: "start" }) } },
+    decorate: () => setDecorateRequest((request) => request + 1),
+    employment: () => navigate("activities"),
+    fishing: () => navigate("activities"),
+    travel: () => navigate("town"),
+    friends: () => navigate("people"),
+    people: () => navigate("people"),
+  }
   const ambition = ambitionProgress(state.aspiration, {
     hasJob: Boolean(state.job), shifts: state.worked ? 1 : 0, possessions: state.ownedItems.length,
     placedItems: previewRoom(state).length, regionsVisited: state.discovered ? 2 : 1,
@@ -157,10 +173,10 @@ function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; ac
   return <section className="preview-page"><PageIntro eyebrow="CHARACTER, HOME & GOALS" title="My Life" detail="Your home, identity and chosen direction come first. Advanced property and collection management stays out of the way until it matters." />
     <div className="life-summary"><CitizenAvatar compact avatar={state.avatar} name={state.name} /><div><span className="eyebrow">{state.name}</span><h2>{aspirations.find((item) => item.id === state.aspiration)?.title}</h2><p>{state.biography || "A new citizen deciding what comes next."}</p></div><div><small>Your money</small><strong>{money(state.balanceCents)}</strong></div></div>
     <section className="ambition-panel"><header><div><span className="eyebrow">CURRENT AMBITION</span><h2>{ambition.title}</h2><p>{ambition.summary}</p></div><strong>{ambition.milestones.filter((item) => item.complete).length}/{ambition.milestones.length}</strong></header>
-      <div className="ambition-steps">{nextAmbitionMilestones(ambition).map((item) => <article key={item.code} className={item.complete ? "complete" : ""}><i>{item.complete ? "✓" : "→"}</i><span><strong>{item.title}</strong><small>{item.detail}</small></span></article>)}</div>
+      <div className="ambition-steps">{nextAmbitionMilestones(ambition).map((item) => <article key={item.code} className={item.complete ? "complete" : ""}><i>{item.complete ? "✓" : "→"}</i><span><strong>{item.title}</strong><small>{item.detail}</small>{!item.complete && <button type="button" className="text-link" onClick={previewTargets[item.target] ?? onStart}>{previewTargets[item.target] ? "Open" : "Continue in multiplayer"}</button>}</span></article>)}</div>
       <small>Change direction at any time. Progress comes from what you actually do—there is no separate XP or reward currency.</small>
     </section>
-    <RoomEditor title="Starter Apartment" subtitle="Crown Ward · saved on this device"
+    <RoomEditor key={decorateRequest} initialOpen={decorateRequest > 0} title="Starter Apartment" subtitle="Crown Ward · saved on this device"
       inventory={roomInventory(state)} initialPlacements={previewRoom(state)} initialStyle={state.roomStyle}
       onSave={(placements, style) => {
         const update = { type: "save_room", placements, style } as const
@@ -168,8 +184,8 @@ function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; ac
         act(update, "Room saved on this device.")
         return true
       }} />
-    <section className="life-focus">
-      <div><h2>Town furnishings</h2><p>{state.worked ? "Affordable first pieces, paid from your preview balance." : "Complete a shift to unlock this preview shop."}</p></div>
+    <details className="life-focus preview-furnishings" ref={shop}><summary>Town furnishings</summary>
+      <p>{state.worked ? "Affordable first pieces." : "Complete a shift to unlock this preview shop."}</p>
       <div className="shop-grid">{(Object.keys(previewItems) as PreviewItem[]).map((id) => {
         const item = previewItems[id]
         const owned = state.ownedItems.includes(id)
@@ -181,7 +197,7 @@ function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; ac
           </button>
         </article>
       })}</div>
-    </section>
+    </details>
     {state.fishingDiscovered.length > 0 && <FishingJournal collection={state.fishingDiscovered.map((speciesId) => ({ species_id: speciesId, first_discovered_at: new Date(0).toISOString(), catches: 1, kept: state.fishingKept.includes(speciesId) ? 1 : 0, best_quality: 100 }))} />}
     {state.furnishedItem && <section className="next-ambition"><Sparkles /><div><span className="eyebrow">A REASON TO CONTINUE</span><h2>{aspirations.find((item) => item.id === state.aspiration)?.title}</h2><p>Your preview has reached its first personal reward. A persistent citizen begins with the same founding fund and starter home, then joins a world of real ownership and real people.</p></div><button className="button button-gold" onClick={onStart}>Carry my look into registration</button></section>}
     <button className="text-link reset-preview" onClick={onReset}><RotateCcw size={14} /> Reset local preview</button>
@@ -190,7 +206,7 @@ function PreviewLife({ state, act, onStart, onReset }: { state: PreviewState; ac
 
 function PreviewTown({ state, act }: { state: PreviewState; act: (action: PreviewAction, feedback?: string) => void }) {
   return <section className="preview-page"><PageIntro eyebrow="EXPLORE ASTER" title="A nation made of distinct places" detail="Regions change what you can find and who you might meet. This preview shows documented places and system opportunities, not invented crowds." />
-    <div className="region-map"><div className="map-road" /><button className="region crown"><i /><strong>Aster Crown</strong><span>Your home · library · civic life</span></button><button className="region willow"><i /><strong>Willowmere</strong><span>Gardens · food · open valley</span></button><button className="region green"><i /><strong>Greenweald</strong><span>Forest · furniture · craft</span></button></div>
+    <div className="region-map"><Artwork id="regions/regional_map" className="scene-image" /><div className="map-road" /><button className="region crown"><i /><strong>Aster Crown</strong><span>Your home · library · civic life</span></button><button className="region willow"><i /><strong>Willowmere</strong><span>Gardens · food · open valley</span></button><button className="region green"><i /><strong>Greenweald</strong><span>Forest · furniture · craft</span></button></div>
     <div className="town-discovery"><Compass /><div><span className="eyebrow">NEARBY DISCOVERY</span><h2>Open studio afternoon</h2><p>A system-guided preview of Greenweald's furniture trade. In multiplayer, community events always name their real organiser and attendance.</p></div><button className="button button-gold" disabled={state.discovered} onClick={() => act({ type: "discover" }, "Greenweald added to your next-places list.")}>{state.discovered ? "Discovered" : "Save as my next outing"}</button></div>
   </section>
 }
