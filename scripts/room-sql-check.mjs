@@ -1,6 +1,7 @@
 import { serveFixture } from "./px1e2-browser-fixture.mjs"
 import { landFish, verifyPx1e2 } from "./px1e2-sql-scenarios.mjs"
 import { prepareS1Career, verifyS1 } from "./s1-sql-scenarios.mjs"
+import { establishCivicCitizens, setDecisionPhase, setElectionPhase, verifyS2 } from "./s2-sql-scenarios.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises"
@@ -135,7 +136,7 @@ try {
   for (const file of files.slice(upgrade, exchangeUpgrade)) await apply(file)
   const historicalSession = await landFish(a, call, key)
   await call(a, "settle_fishing", historicalSession, true, key())
-  for (const file of files.slice(exchangeUpgrade)) await apply(file)
+  for (const file of files.slice(exchangeUpgrade).filter((name) => !name.includes("_s2_"))) await apply(file)
   const afterUpgrade = await upgradeState()
   assert.deepEqual(afterUpgrade, beforeUpgrade, "forward migrations preserve balances, ledgers and existing ownership")
   assert.equal(await value(owner, "select price_cents::int as value from public.home_catalog where code='garden_cottage'"), 400000)
@@ -278,13 +279,42 @@ try {
   await anonymous.query('set role anon')
   await verifyS1({ owner, citizen, authenticate, anonymous, call, value, key,
     enterprise: { seller: c, businessId: shop.business_id, recipe } })
+  for (const file of files.filter((name) => name.includes("_s2_"))) await apply(file)
+  await verifyS2({ owner, citizen, authenticate, anonymous, call, value, key, legacy: [a, b, c] })
   await owner.query(await readFile(new URL("../supabase/tests/multiplayer_invariants.sql", import.meta.url), "utf8"))
   if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify({ visit, rental: decoratedRental }))
   console.log("Room SQL passed: full migration chain, legacy upgrade, role grants, ownership, bounds, overlap, stale concurrent save, replay, resale and gifts, friends/blocks/privacy, tenancy/eviction, manufacturing and multiplayer invariants.")
   const browserPort = Number(process.env.SOVEREIGN_BROWSER_FIXTURE_PORT)
-  if (browserPort) await serveFixture({ citizen, call, key, port: browserPort, anonymous, prepareSociety: async (sessions) => {
-    await prepareS1Career({ owner, call, value, key }, sessions.get('buyer').client)
-  } })
+  if (browserPort) {
+    let election
+    await serveFixture({
+      citizen, call, key, port: browserPort, anonymous,
+      prepareSociety: async (sessions) => {
+        await prepareS1Career({ owner, call, value, key }, sessions.get("buyer").client)
+        await owner.query("update public.citizens set created_at=now()")
+        await owner.query("update public.elections set status='cancelled',outcome='charter_transition',certified_at=now() where status='open'")
+        const extras = [await citizen(50), await citizen(51)]
+        await establishCivicCitizens(owner, call, key, [...sessions.values()].map(({ client }) => client).concat(extras))
+        await owner.query("select private.finalize_government_windows()")
+        election = await value(owner, "select id as value from public.elections where status='open'")
+        await call(sessions.get("buyer").client, "register_campaign", election, "Make trade work for everyone",
+          ["trade", "living_costs"], "I will lower barriers to regional trade and protect affordable food.", true, key())
+      },
+      civicPhase: async (phase) => {
+        if (["polls", "certify"].includes(phase)) {
+          await setElectionPhase(owner, election, phase === "polls" ? "voting" : "closed")
+        } else if (["referendum-polls", "referendum-certify"].includes(phase)) {
+          const proposal = await value(owner, "select id as value from public.policy_proposals where status='voting'")
+          assert.ok(proposal, "An isolated referendum must already be open")
+          await setDecisionPhase(owner, proposal, phase === "referendum-polls" ? "voting" : "closed")
+        } else {
+          throw new Error("Unknown fixture phase")
+        }
+        await owner.query("select private.finalize_government_windows()")
+        return { election, phase }
+      },
+    })
+  }
 
 } finally {
   await Promise.allSettled(connections.map((client) => client.end()))

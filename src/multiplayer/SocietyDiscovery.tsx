@@ -4,6 +4,7 @@ import { CitizenAvatar } from '../CitizenAvatar'
 import type { PreviewAvatar } from '../domain/preview'
 import { multiplayerConfigured, multiplayerFixture, requireSupabase, xAuthRedirect, xLinkEnabled, xProvider } from './supabase'
 import { downloadSocietyCard, readPublicRoute, shareText, xShareUrl } from './societySharing'
+import { CampaignCard, civicUTC, DecisionCard, decisionStatus, electionResult, type Decision, type Election, type PublicCampaign } from './Government'
 import './society-discovery.css'
 
 const categories = {
@@ -14,8 +15,8 @@ const categories = {
   collecting: ['Collections', 'Recognised sets completed through ownership.'],
   exploration: ['Exploration', 'Milestones earned through regional travel.'],
   community: ['Community service', 'Established regional carriers that delivered cargo to independent citizens across multiple routes.'],
-  public_service: ['Public service', 'Regional projects brought to completion while serving as president.'],
-  politics: ['Politics', 'Elections won with qualifying independent ballots.'],
+  public_service: ['Public service', 'Verified contributions to completed public projects.'],
+  politics: ['Politics', 'Certified elections and verified service in office.'],
   recognition: ['Recognition', 'Number of different categories in which a citizen earned recognition, excluding record updates.'],
 } as const
 type Category = keyof typeof categories
@@ -29,7 +30,8 @@ type Citizen = {
   fish_collection: string[] | null; recognition: Award[] | null; records: Award[] | null
 }
 type Edition = {
-  headlines: { key: string; recognition_id: string | null; project_id: string | null; citizen_id: string | null; name: string | null; category: Category; title: string; detail: string; published_at: string }[]
+  headlines: { key: string; recognition_id: string | null; project_id: string | null; candidate_id?: string; election_id?: string; proposal_id?: string;
+    citizen_id: string | null; name: string | null; category: Category; title: string; detail: string; published_at: string }[]
   people: { id: string; name: string; detail: string }[]
   records: NamedAward[]
   community: { id: string; title: string; starts_at: string; region: string; citizen_id: string; name: string }[]
@@ -40,6 +42,13 @@ type ReadResult<T> = { data: T | null; pending: boolean; error: boolean }
 
 export const citizenPath = (id: string | number) => `/citizens/${id}`
 const awardPath = (id: string) => `/accomplishments/${id}`
+function headlinePath(story: Edition['headlines'][number]) {
+  if (story.recognition_id) return awardPath(story.recognition_id)
+  if (story.candidate_id) return '/campaigns/' + story.candidate_id
+  if (story.election_id) return '/elections/' + story.election_id
+  if (story.proposal_id) return '/decisions/' + story.proposal_id
+  return story.key.startsWith('civic-') ? '/?mode=multiplayer#/town/government' : null
+}
 const displayDate = (date: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date))
 const eventTime = (date: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(date)) + ' UTC'
 const isToday = (date: string) => new Date(date).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
@@ -90,13 +99,13 @@ export function AsterTimes({ citizen, onRankings, onOpportunities, onEvent, onPr
         <p className="s1-kicker">Official news</p>
         {pending ? <p role="status">Opening the edition…</p> : error ? <p role="status">The edition is temporarily unavailable.</p> : !lead ? <div className="s1-lead"><h3>A quiet day in Aster</h3><p>There are no qualifying public headlines in the past seven days.</p></div> : <>
           <div className="s1-lead"><span className="s1-eyebrow">{isToday(lead.published_at) ? 'Today’s headline' : 'Latest headline'} · {categories[lead.category][0]}</span>
-            <h3>{lead.recognition_id ? <a href={awardPath(lead.recognition_id)}>{lead.title}</a> : lead.title}</h3>
+            <h3>{headlinePath(lead) ? <a href={headlinePath(lead)!}>{lead.title}</a> : lead.title}</h3>
             <p>{lead.detail}</p>
             <small>{lead.citizen_id && <><a href={citizenPath(lead.citizen_id)}>{lead.name}</a> · </>}<time dateTime={lead.published_at}>{eventTime(lead.published_at)}</time></small>
             {lead.project_id && <button className="text-link" type="button" onClick={() => onProject(lead.project_id!)}>See the public project <ArrowRight size={14} /></button>}
           </div>
           <ul className="s1-rows s1-headlines">{data?.headlines.slice(1).map((story) => <li key={story.key}>
-            <div>{story.recognition_id ? <a href={awardPath(story.recognition_id)}>{story.title}</a> : <strong>{story.title}</strong>}
+            <div>{headlinePath(story) ? <a href={headlinePath(story)!}>{story.title}</a> : <strong>{story.title}</strong>}
               <p>{story.citizen_id && <><a href={citizenPath(story.citizen_id)}>{story.name}</a> · </>}{story.detail}</p>
               {story.project_id && <button className="text-link" type="button" onClick={() => onProject(story.project_id!)}>See the public project <ArrowRight size={14} /></button>}</div>
             <small><time dateTime={story.published_at}>{eventTime(story.published_at)}</time></small>
@@ -183,7 +192,63 @@ function PublicShell({ children }: { children: ReactNode }) {
 
 export function PublicIdentity() {
   const route = readPublicRoute(window.location.pathname)
-  return <PublicShell>{!route || !multiplayerConfigured ? <PublicUnavailable missing={Boolean(multiplayerConfigured)} /> : route.kind === 'citizen' ? <CitizenPage id={route.id} /> : <AccomplishmentPage id={route.id} />}</PublicShell>
+  let record: ReactNode = <PublicUnavailable missing={Boolean(multiplayerConfigured)} />
+  if (route && multiplayerConfigured) {
+    switch (route.kind) {
+      case 'citizen': record = <CitizenPage id={route.id} />; break
+      case 'accomplishment': record = <AccomplishmentPage id={route.id} />; break
+      case 'campaign': record = <PublicCampaignPage id={route.id} />; break
+      case 'election': record = <PublicElectionPage id={route.id} />; break
+      case 'decision': record = <PublicDecisionPage id={route.id} />; break
+    }
+  }
+  return <PublicShell>{record}</PublicShell>
+}
+
+function PublicCampaignPage({ id }: { id: string }) {
+  const { data, pending, error } = useSocietyRead<PublicCampaign>('get_s2_campaign', true, JSON.stringify({ p_id: id }))
+  if (pending) return <p role="status">Opening the campaign…</p>
+  if (!data?.citizen) return <PublicUnavailable missing={!error} />
+  const title = data.slogan ?? 'Presidential campaign'
+  return <div className="civic-public-record">
+    <div className="s1-public-intro"><p className="s1-kicker">{data.election.nation} · Presidential campaign</p><h1>{title}</h1>
+      <p><a href={'/elections/' + data.election.id}>{electionResult(data.election)} <ArrowRight size={14} /></a></p></div>
+    <CampaignCard campaign={data} currentPage winner={data.id === data.election.winner_candidate_id} />
+    <ShareTools name={data.citizen.name} handle={data.citizen.x_handle} title={title} detail={data.manifesto ?? 'A campaign for president.'}
+      world={data.election.world} path={'/campaigns/' + id} />
+  </div>
+}
+
+function PublicElectionPage({ id }: { id: string }) {
+  const { data, pending, error } = useSocietyRead<Election>('get_s2_election', true, JSON.stringify({ p_id: id }))
+  if (pending) return <p role="status">Opening the election…</p>
+  if (!data) return <PublicUnavailable missing={!error} />
+  const title = electionResult(data)
+  const candidates = [...data.candidates].sort((left, right) =>
+    Number(right.id === data.winner_candidate_id) - Number(left.id === data.winner_candidate_id))
+  return <div className="civic-public-record">
+    <div className="s1-public-intro"><p className="s1-kicker">{data.nation} · Presidential election</p><h1>{title}</h1>
+      <p>{data.status === 'open' ? 'Polls close ' + civicUTC(data.ends_at) : 'Election ended ' + civicUTC(data.certified_at ?? data.ends_at)}</p>
+      {data.turnout !== null && <p>{data.turnout} ballots cast{data.quorum && ' · ' + data.quorum + ' needed to certify a winner'}</p>}
+      {data.status === 'open' && <a className="text-link" href="/?mode=multiplayer#/town/government">Follow the election in Town <ArrowRight size={14} /></a>}
+    </div>
+    {candidates.length ? <div className="civic-candidates">{candidates.map((candidate) =>
+      <CampaignCard key={candidate.id} campaign={candidate} winner={candidate.id === data.winner_candidate_id} />)}</div> : <p>No candidates are listed.</p>}
+    <ShareTools name={data.nation} handle={null} title={title} detail={data.title} world={data.world} path={'/elections/' + id} />
+  </div>
+}
+
+function PublicDecisionPage({ id }: { id: string }) {
+  const { data, pending, error } = useSocietyRead<Decision>('get_s2_decision', true, JSON.stringify({ p_id: id }))
+  if (pending) return <p role="status">Opening the decision…</p>
+  if (!data) return <PublicUnavailable missing={!error} />
+  return <div className="civic-public-record">
+    <div className="s1-public-intro"><p className="s1-kicker">{data.nation} · National decision</p><h1>{data.title}</h1></div>
+    <DecisionCard decision={data} currentPage><p>{data.decided_at ? 'Certified ' + civicUTC(data.decided_at) : 'Polls close ' + civicUTC(data.closes_at)}</p>
+      {data.project_id && <a className="text-link" href={'/?mode=multiplayer#/town/events/project-' + data.project_id}>View regional project <ArrowRight size={14} /></a>}</DecisionCard>
+    <ShareTools name={data.proposer?.name ?? data.nation} handle={data.proposer?.x_handle ?? null} title={data.title}
+      detail={decisionStatus(data)} world={data.world} path={'/decisions/' + id} />
+  </div>
 }
 
 function PublicUnavailable({ missing }: { missing: boolean }) {

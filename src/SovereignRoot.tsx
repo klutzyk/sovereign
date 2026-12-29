@@ -18,7 +18,7 @@ export default function SovereignRoot() {
   const [authIntent, setAuthIntent] = useState<'register' | 'signin'>('signin')
   const [previewPreferences, setPreviewPreferences] = useState<CharacterPreferences | undefined>()
 
-  if (/^\/(citizens|accomplishments)(\/|$)/.test(window.location.pathname)) {
+  if (/^\/(citizens|accomplishments|campaigns|elections|decisions)(\/|$)/.test(window.location.pathname)) {
     return <Suspense fallback={<main className="connection-gate">Opening the public register…</main>}><PublicIdentity /></Suspense>
   }
 

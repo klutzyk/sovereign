@@ -32,6 +32,7 @@ Versioned migrations under `supabase/migrations` define:
 - Assets and work: `land_plots`, `business_recipes`, `businesses`, `employment_contracts`, `work_shifts`.
 - Exchange: `market_orders`, `market_trades`, including recorded treasury subsidy amounts.
 - Republic: `government_institutions`, `elections`, `candidates`, `ballots`, `policy_proposals`, `policy_votes`.
+- Civic charter: private population and roll checks, fixed terms, appointments, escrow commitments and referendum receipts. Browser clients read civic projections or submit intents through restricted action RPCs.
 - Time and history: `simulation_ticks`, `world_events`.
 - Society: `citizen_achievements`, `political_parties`, memberships, endorsements, public statements, comments, reactions, reports, and citizen blocks.
 - Personal life: fixed `home_catalog` and `possession_catalog` records plus citizen-owned homes, possessions, primary residence, room furnishings, profile privacy and onboarding state.

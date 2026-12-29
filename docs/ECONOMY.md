@@ -4,7 +4,11 @@
 
 The Sovereign Crown uses integer cents (`1 SC = 100 cents`). PostgreSQL `bigint` stores all balances and settlement amounts. The UI only formats those integers for display.
 
-Currency exists in citizen, business, national treasury, and founding reserve accounts. Every mutation writes a named ledger transaction and entries whose signed amounts sum to zero. A deferred constraint trigger rejects an unbalanced transaction. Account checks and locked updates prevent negative balances.
+Currency exists in citizen, business, national treasury, founding reserve and explicitly linked escrow accounts. Every mutation writes a named ledger transaction and entries whose signed amounts sum to zero. A deferred constraint trigger rejects an unbalanced transaction. Account checks and locked updates prevent negative balances.
+
+S2 project pledges move from the citizen account to the project escrow. An appropriation reserves the eligible gap and any historical pledges still in treasury by transferring that amount from treasury to the same escrow. Citizens see the exact reservation and remaining balance before approving. On approval, escrow transfers the project’s unspent funding to the founding reserve. On rejection, only the treasury-funded reservation returns to treasury. The balance invariants include every escrow account.
+
+A project can draw at most 2,500 SC in new treasury spending, and a reservation must leave 10,000 SC plus other earlier project pledges available. Existing benefits and essential transactions retain their rules. The cap is 0.5% of the 500,000 SC genesis treasury. At that scale the three-decision allowance and competition among projects constrain the agenda more than the default balance. Tight treasury cases still prevent reservations without affecting balances already committed.
 
 The initial money supply is allocated explicitly at genesis. Citizens who joined during the founding milestones keep their original 15,000 SC endowment and every asset bought with it. New citizens receive a 3,000 SC starting fund from the founding reserve exactly once. This is enough to make personal choices without immediately buying an upgraded home or enterprise. Registering a business still moves 12,000 SC from the citizen: 3,500 SC becomes business operating cash and the remainder enters the treasury. No work or production action creates money.
 

@@ -265,7 +265,7 @@ export interface GeographyState {
   journey_history: Array<{ id: number; origin_region_id: number; destination_region_id: number; method: string; cost_cents: number; departed_at: string; arrived_at: string | null }>;
   shipments: Array<{ id: number; origin_region_id: number; destination_region_id: number; resource_name: string; quantity: number; method: string; delivery_cost_cents: number; status: string; created_at: string; arrives_at: string; delivered_at: string | null }>;
   events: Array<{ id: number; region_id: number; organiser_citizen_id: number; organiser_name: string; event_type: string; title: string; description: string; starts_at: string; ends_at: string; status: string; attendance_count: number; attending: boolean }>;
-  projects: Array<{ id: number; region_id: number; name: string; description: string; project_type: string; target_cents: number; citizen_funding_cents: number; government_funding_cents: number; status: string; completed_at: string | null }>;
+  projects: Array<{ id: number; region_id: number; name: string; description: string; project_type: string; target_cents: number; citizen_funding_cents: number; government_funding_cents: number; status: string; completed_at: string | null; appropriation_pending?: boolean }>;
 }
 export interface LogisticsState {
   capital_contributions_enabled?: boolean;

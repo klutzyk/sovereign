@@ -1,16 +1,36 @@
-# S2 — The Player Government
+# The government of Aster
 
-S2 builds strategic public office on Aster's existing election, policy, treasury and regional project systems. Citizens can give political work their full attention or build a successful career outside it. Office grants enumerated responsibilities for a fixed term and produces visible consequences for players, employers and regions.
+Politics sits under Town. Citizens can build a career, do business, travel, host events, or earn recognition through the same systems regardless of who holds office.
 
-| Office | Responsibilities and first playable decisions |
-| --- | --- |
-| President | Propose a bounded budget, nominate a cabinet and commission approved national projects. |
-| Vice President | Run cabinet coordination and exercise narrowly defined acting powers under a recorded succession rule. |
-| Cabinet ministers | Manage approved appropriations for defined portfolios such as trade, labour or transport. Choose which eligible commitments to fund and publish a public receipt. |
-| Senate | Introduce, amend and vote on bounded budgets, policy and confirmations through fixed windows and published quorum rules. |
-| Regional governors | Set regional infrastructure priorities and execute eligible regional projects within their appropriations. |
-| Future offices | Add responsibilities only when a real decision, bounded authority and a player-visible consequence are available. |
+## The charter
 
-Model candidates, appointments, terms, confirmation votes, resignations, succession and delegations as separate server records. Each action RPC derives the caller's active role and term, checks the permitted action and approved budget, and settles funds through the balanced ledger. Use expiry and locking for concurrent decisions. Record an immutable audit entry and publish a narrow public summary. Keep treasury reserves, per-action expenditure caps, proposal limits, quorum and term windows in server-enforced rules. Roles can change taxes, infrastructure and public services within the charter. Private assets remain governed by the existing ownership and transaction rules.
+| Role | Authority | Limits |
+| --- | --- | --- |
+| Founding and caretaker administration | Keeps existing treasury rules and ordinary gameplay operating during a vacancy. Opens elections when the roll supports one. | Enacted policies stay in effect during a vacancy. |
+| President | Introduces national policy, proposes projects when Treasury is vacant or inactive, and appoints a willing Treasury minister when the population permits. | Ten-day terms. Three decisions per term across both offices. Citizens approve spending and policy changes. |
+| Treasury minister | Chooses which eligible regional project to put to a national vote and submits the funding gap with a rationale. | An optional appointment from 25 established active citizens. Authority ends with the presidential term or resignation. After 72 hours without activity, the president can handle project proposals until the minister returns. |
+| Citizens | Register campaigns, join or start parties, publicly endorse a contender, discuss choices, and cast secret ballots. Can co-fund or finish a project independently. | One ballot per eligible citizen per contest. One current individual endorsement per election. Party endorsements carry no ballot weight. |
 
-Use S1's private recognition and newspaper projections for confirmed appointments, election results, delivered projects and completed terms with documented service. Publish official actions separately from campaign statements. Give ordinary citizens playable ways to engage through businesses, employment, public reporting, regional activity or optional voting. Verify concurrent votes, term transitions, succession, revocation, appropriation boundaries, privacy and currency conservation in isolation before rollout.
+An account becomes eligible after 48 hours and completed activity on at least two UTC dates in the previous 14 days. A campaign or referendum freezes its roll at opening. Population changes affect subsequent windows and appointments. Serving terms and open campaigns survive temporary departures. A suspended citizen loses active authority immediately.
+
+At five eligible citizens Aster can open a 48-hour campaign followed by 48 hours of voting. A unique plurality winner takes office after certification. An uncontested candidate needs qualifying turnout. Quorum is the greatest of three, 20% of the roll capped at 25 ballots, and 10% of the roll. Fractions round up. Ties, low turnout and empty races leave the office vacant and allow another campaign after 48 hours. Elections are timed around the incumbent’s expiry.
+
+Each national decision has 24 hours for discussion and 24 hours for voting. The same quorum formula applies, with approval requiring more votes for than against. A decision opened by a serving officer belongs to the electorate once introduced and can settle after that officer leaves.
+
+## Competing priorities
+
+Markets, payroll and business sales use the enacted tax rates when transactions settle. Public benefits retain existing eligibility rules. The charter bounds the proposed value and size of each change. Tax savings for buyers and workers reduce receipts for future projects if activity holds steady. Larger benefits put more pressure on the same treasury. Actual receipts depend on player activity.
+
+Treasury proposes a single funded project at a time. The amount is the full remaining eligible gap, bounded by the spending cap and treasury floor. A road can reduce fares and journey times. A park, market hall or community centre can give organisers an additional event listing when they use the corresponding venue. Region, activity and treasury capacity determine who benefits.
+
+Earlier project contributions and certified decisions remain in the historical record. New pledges go to escrow. On approval, escrow settles to the founding reserve and the project opens. When approval fails, the reserved treasury amount returns to the treasury and citizen pledges stay attached to the project. A project can also reach its target through voluntary contributions.
+
+## Institutions deferred
+
+Citizen referendums cover the same decisions across population tiers. A National Council would introduce a second campaign, a second roll and additional vacancies before the game has evidence that representative negotiation makes the decisions better. The presidency provides a contested national race. A willing Treasury minister gives larger populations a distinct spending responsibility with a single extra office.
+
+Other ministries and governors need recurring work that justifies the seats. Public works therefore compete nationally across regions. Citizens can already use independent parties, informal alliances, public discussion and voluntary projects. Initiative petitions, approval ratings, impeachment, a vice presidency and constitutional amendment votes would add administration before the first policy loop has been playtested.
+
+The Aster Times covers elections and decisions alongside careers, commerce, fishing, collecting and other pursuits. A president can earn recognition by completing an elected term with a citizen-approved decision. Substantial project backers and officers who deliver approved projects can earn public service recognition through S1’s privacy and sharing controls.
+
+See [the implementation report](S2_IMPLEMENTATION_REPORT.md) for verification and rollout status.

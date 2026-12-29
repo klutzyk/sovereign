@@ -1,6 +1,7 @@
 import { BuildingPicture, CataloguePossession, VehiclePicture } from "../art/CatalogueArtwork";
 import { TownDiscovery, type DiscoveryEntry } from "./TownDiscovery";
 import { FishExchange } from "./FishExchange";
+import { Government, publicProjectEffect } from "./Government";
 import { Artwork } from "../art/Artwork";
 import {
   useCallback,
@@ -29,7 +30,6 @@ import {
   Factory,
   Fish,
   Flag,
-  Gavel,
   Gem,
   House,
   Landmark,
@@ -70,7 +70,6 @@ import { RoomEditor, RoomView, staticRoomPlacements, type RoomInventoryItem } fr
 import { FurnitureArtwork } from "../home/HomeArt";
 import type {
   Business,
-  Candidate,
   InventoryItem,
   MarketOrder,
   PersonalContext,
@@ -79,7 +78,6 @@ import type {
   RoomState,
   PlayerState,
   PoliticalParty,
-  Proposal,
   PublicCitizen,
   PublicLifeProfile,
   PublicVehicleProfile,
@@ -106,7 +104,7 @@ type Page =
   | "fishing"
   | "life"
   | "account";
-type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "furnishings" | "decorate" | "fish-inventory" | "fish-market" | "fishing-journal" | "goals" | "citizens" | "friends" | "community" | "discussions" | "rankings" | "explore" | "opportunities" | "travel" | "trade" | "events" | "work" | "hobbies" | "fishing" | "business";
+type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "furnishings" | "decorate" | "fish-inventory" | "fish-market" | "fishing-journal" | "goals" | "citizens" | "friends" | "community" | "discussions" | "rankings" | "explore" | "opportunities" | "travel" | "trade" | "events" | "government" | "work" | "hobbies" | "fishing" | "business";
 type Navigate = (page: Page, section?: ContextSection, target?: string) => void;
 const currentTarget = () => window.location.hash.replace(/^#\/?/, "").split("/")[2] ?? "";
 const ambitionRoutes: Record<AmbitionDestination, readonly [Page, ContextSection?]> = {
@@ -130,7 +128,7 @@ const parseMultiplayerRoute = (): { page: Page; section?: ContextSection } => {
   const [area, section] = window.location.hash.replace(/^#\/?/, "").split("/") as [string, ContextSection | undefined];
   if (area === "life") return { page: "life", section: section ?? "home" };
   if (area === "people") return { page: "society", section: section ?? "citizens" };
-  if (area === "town") return { page: "world", section: section ?? "explore" };
+  if (area === "town") return { page: section === "government" ? "government" : "world", section: section ?? "explore" };
   if (area === "activities") {
     if (section === "work") return { page: "employment", section };
     if (section === "fishing") return { page: "fishing", section };
@@ -150,7 +148,7 @@ function xCallbackFailed() {
 const pathFor = (page: Page, section?: ContextSection) => {
   if (page === "life") return `#/life/${section ?? "home"}`;
   if (page === "society") return `#/people/${section ?? "citizens"}`;
-  if (page === "world" || page === "marketplace" || page === "government" || page === "news") return `#/town/${section ?? (page === "marketplace" ? "trade" : page === "government" ? "events" : "explore")}`;
+  if (page === "world" || page === "marketplace" || page === "government" || page === "news") return `#/town/${section ?? (page === "marketplace" ? "trade" : page === "government" ? "government" : "explore")}`;
   if (page === "employment") return "#/activities/work";
   if (page === "fishing") return "#/activities/fishing";
   if (page === "businesses") return "#/activities/business";
@@ -164,6 +162,11 @@ const navItems: Array<{ page: Page; label: string; icon: typeof Map }> = [
   { page: "activities", label: "Activities", icon: BriefcaseBusiness },
   { page: "society", label: "People", icon: CircleUserRound },
   { page: "life", label: "My Life", icon: House },
+];
+const townSections: Array<{ id: ContextSection; text: string }> = [
+  { id: "explore", text: "Explore" }, { id: "opportunities", text: "Local Opportunities" }, { id: "travel", text: "Travel" },
+  { id: "trade", text: "Trade" }, { id: "fish-market", text: "Fish listings" }, { id: "events", text: "Events & Projects" },
+  { id: "government", text: "Government" },
 ];
 const money = (cents: number) =>
   `${(cents / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SC`;
@@ -365,6 +368,15 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
   useEffect(() => {
     if (authReady) void refresh();
   }, [authReady, refresh]);
+  const activeCitizen = player?.citizen.id;
+  useEffect(() => {
+    if (!activeCitizen || page !== "world" || section !== "events") return;
+    let current = true;
+    void client.rpc("get_geography_state").then(({ data, error }) => {
+      if (current && data && !error) setGeography(data as GeographyState);
+    });
+    return () => { current = false; };
+  }, [activeCitizen, client, page, section, target]);
   useEffect(() => {
     if (!notice) return;
     const id = window.setTimeout(() => setNotice(null), 4500);
@@ -503,7 +515,12 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
       case "employment":
         return <Employment {...shared} navigate={navigate} />;
       case "government":
-        return <Government {...shared} />;
+        return <div className="page-stack">
+          <ContextNav label="Town sections" active="government" navigate={(next) => navigate(next === "government" ? "government" : "world", next)} items={townSections} />
+          <Government citizen={player.citizen.id} party={society?.parties.find((party) => party.id === society.my_party_id)?.name ?? null}
+            canEndorseForParty={Boolean(society?.parties.some((party) => party.can_manage))} government={world.government}
+            programs={personalContext?.programs} busy={busy} action={action} actionKey={actionKey} target={target} />
+        </div>;
       case "world":
         return geography ? <World {...shared} geography={geography} logistics={logistics} section={section ?? "explore"} navigate={navigate} target={target} /> : <LoadingScreen message="Charting Aster's regionsâ€¦" />;
       case "news":
@@ -591,7 +608,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
           {navItems.map((item) => (
             <button
               key={item.page}
-              className={page === item.page ? "active" : ""}
+              className={page === item.page || (item.page === "world" && page === "government") ? "active" : ""}
               onClick={() => {
                 navigate(item.page);
                 setMobileNav(false);
@@ -3018,14 +3035,15 @@ function Society({
         <div className="statement-feed">
           {society.statements.length ? (
             society.statements.map((statement) => (
+              <div key={statement.id} id={"statement-" + statement.id} tabIndex={-1}>
               <StatementCard
-                key={statement.id}
                 statement={statement}
                 ownId={player.citizen.id}
                 busy={busy}
                 action={action}
                 actionKey={actionKey}
               />
+              </div>
             ))
           ) : (
             <Panel>
@@ -3490,362 +3508,6 @@ function StatementCard({
   );
 }
 
-function Government({
-  player,
-  world,
-  society,
-  personalContext,
-  busy,
-  action,
-  actionKey,
-}: PageProps) {
-  const election = world.election;
-  const [policyType, setPolicyType] = useState("market_tax");
-  const candidate = election?.candidates.find(
-    (item) => item.citizen_id === player.citizen.id,
-  );
-  const candidacy = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!election) return;
-    const data = new FormData(event.currentTarget);
-    await action(
-      "declare_candidacy",
-      {
-        p_election_id: election.id,
-        p_party_name: String(data.get("party")),
-        p_statement: String(data.get("statement")),
-        p_idempotency_key: actionKey(),
-      },
-      "Your candidacy is now part of the public record.",
-    );
-  };
-  const proposal = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    await action(
-      "propose_policy",
-      {
-        p_title: String(data.get("title")),
-        p_summary: String(data.get("summary")),
-        p_policy_type: String(data.get("type")),
-        p_proposed_value: policyType === "welfare_payment" ? scToCents(data.get("value")) : Number(data.get("value")),
-        p_idempotency_key: actionKey(),
-      },
-      "Policy opened for a 24-hour national vote.",
-    );
-  };
-  const isPresident =
-    world.government.president_citizen_id === player.citizen.id;
-  const programs = personalContext?.programs;
-  const managedParty = society?.parties.find((party) => party.can_manage);
-  const valueLabel = policyType === "welfare_payment" ? "Daily payment (SC)" : "Basis points";
-  const valueMax = policyType === "welfare_payment" ? 1000 : policyType === "market_tax" ? 1000 : 5000;
-  return (
-    <div className="page-stack">
-      <Header
-        eyebrow="CIVIC INSTITUTIONS"
-        title="Government"
-        detail={
-          world.government.president_username
-            ? `${world.government.president_username} serves under a limited constitutional term.`
-            : "The temporary founding charter governs until citizens elect the first president."
-        }
-        aside={
-          <div className="header-stat">
-            <span>NATIONAL TREASURY</span>
-            <strong>{money(world.government.treasury_balance_cents)}</strong>
-            <small>public balance</small>
-          </div>
-        }
-      />
-      <div className="policy-stats">
-        <Panel>
-          <span>MARKET TAX</span>
-          <strong>{(world.government.market_tax_bps / 100).toFixed(2)}%</strong>
-        </Panel>
-        <Panel>
-          <span>INCOME TAX</span>
-          <strong>{(world.government.income_tax_bps / 100).toFixed(2)}%</strong>
-        </Panel>
-        <Panel>
-          <span>CORPORATE TAX</span>
-          <strong>
-            {(world.government.corporate_tax_bps / 100).toFixed(2)}%
-          </strong>
-        </Panel>
-        <Panel>
-          <span>PRESIDENTIAL TERM</span>
-          <strong>{world.government.presidential_term_days} days</strong>
-        </Panel>
-      </div>
-      {programs && (
-        <div className="program-grid">
-          <Panel className="programme-card">
-            <span className="eyebrow">CITIZEN WELFARE</span>
-            <h2>{programs.welfare_payment_cents ? money(programs.welfare_payment_cents) : "Not funded"}</h2>
-            <p>Once per UTC day when wellbeing is {programs.welfare_eligibility_wellbeing} or lower. Every payment comes from the national treasury.</p>
-            <small>{programs.welfare_effective_at ? `Effective ${dateTime(programs.welfare_effective_at)}` : "Requires an enacted policy"}</small>
-            <button className="button button-gold" disabled={busy || !programs.welfare_eligible || programs.welfare_claimed_today || !programs.welfare_effective_at || programs.welfare_payment_cents === 0} onClick={() => void action("claim_welfare", { p_idempotency_key: actionKey() }, "Welfare payment transferred from the national treasury.")}>{programs.welfare_claimed_today ? "Paid today" : programs.welfare_eligible ? "Claim today's payment" : "Not currently eligible"}</button>
-          </Panel>
-          <Panel className="programme-card">
-            <span className="eyebrow">ESSENTIAL FOOD SUBSIDY</span>
-            <h2>{(programs.food_subsidy_bps / 100).toFixed(2)}%</h2>
-            <p>Automatic on up to {programs.food_subsidy_daily_unit_limit} food units per citizen each UTC day, capped at {money(programs.food_subsidy_max_unit_price_cents)} per unit.</p>
-            <small>{programs.food_subsidy_effective_at ? `${programs.food_subsidized_units_today}/${programs.food_subsidy_daily_unit_limit} units used today · effective ${dateTime(programs.food_subsidy_effective_at)}` : "Requires an enacted policy"}</small>
-          </Panel>
-        </div>
-      )}
-      {election ? (
-        <Panel>
-          <div className="section-title">
-            <div>
-              <p>{titleCase(election.status)} ELECTION</p>
-              <h2>{election.title}</h2>
-            </div>
-            <span className="trust-label">
-              Closes {dateTime(election.ends_at)}
-            </span>
-          </div>
-          <div className="election-grid">
-            <div className="candidate-list">
-              {election.candidates.length ? (
-                election.candidates.map((item) => (
-                  <CandidateCard
-                    key={item.id}
-                    candidate={item}
-                    busy={busy}
-                    voted={election.has_voted}
-                    onVote={() =>
-                      action(
-                        "cast_ballot",
-                        {
-                          p_election_id: election.id,
-                          p_candidate_id: item.id,
-                          p_idempotency_key: actionKey(),
-                        },
-                        `Ballot cast for ${item.username}.`,
-                      )
-                    }
-                    endorsedBy={society?.parties.find((party) => party.endorsed_candidate_id === item.id)?.name}
-                    onEndorse={managedParty ? () => action("endorse_candidate", { p_candidate_id: item.id, p_idempotency_key: actionKey() }, `${managedParty.name} endorsed ${item.username}.`) : undefined}
-                  />
-                ))
-              ) : (
-                <Empty text="No human citizen has declared candidacy yet." />
-              )}
-            </div>
-            {!candidate && (
-              <form className="civic-form" onSubmit={candidacy}>
-                <p className="eyebrow">DECLARE CANDIDACY</p>
-                <h3>Stand for the presidency</h3>
-                <label>
-                  Party or affiliation
-                  <input name="party" minLength={2} maxLength={60} defaultValue={society?.parties.find((party) => party.is_member)?.name ?? "Independent"} required />
-                </label>
-                <label>
-                  Campaign statement
-                  <textarea
-                    name="statement"
-                    minLength={20}
-                    maxLength={800}
-                    required
-                  />
-                </label>
-                <button className="button button-gold" disabled={busy}>
-                  Enter election
-                </button>
-              </form>
-            )}
-          </div>
-        </Panel>
-      ) : (
-        <Panel>
-          <Empty text="No election window is currently open." />
-        </Panel>
-      )}
-      {isPresident && (
-        <Panel className="president-panel">
-          <div className="section-title">
-            <div>
-              <p>PRESIDENTIAL AUTHORITY</p>
-              <h2>Introduce a bounded national policy</h2>
-            </div>
-          </div>
-          <form className="inline-form policy-form" onSubmit={proposal}>
-            <label>
-              Title
-              <input name="title" minLength={5} maxLength={100} required />
-            </label>
-            <label>
-              Summary
-              <input name="summary" minLength={20} maxLength={1000} required />
-            </label>
-            <label>
-              Policy
-              <select
-                name="type"
-                value={policyType}
-                onChange={(event) => setPolicyType(event.target.value)}
-              >
-                <option value="market_tax">Market tax</option>
-                <option value="income_tax">Income tax</option>
-                <option value="corporate_tax">Corporate tax</option>
-                <option value="welfare_payment">Daily welfare payment</option>
-                <option value="food_subsidy">Essential food subsidy</option>
-              </select>
-            </label>
-            <label>
-              {valueLabel}
-              <input
-                name="value"
-                type="number"
-                min="0"
-                max={valueMax}
-                step={policyType === "welfare_payment" ? "0.01" : "1"}
-                required
-              />
-            </label>
-            <button className="button button-gold" disabled={busy}>
-              Open 24-hour vote
-            </button>
-          </form>
-        </Panel>
-      )}
-      <Panel>
-        <div className="section-title">
-          <div>
-            <p>LEGISLATIVE DOCKET</p>
-            <h2>Proposed laws</h2>
-          </div>
-        </div>
-        <div className="proposal-list">
-          {world.proposals.length ? (
-            world.proposals.map((item) => (
-              <ProposalCard
-                key={item.id}
-                proposal={item}
-                busy={busy}
-                onVote={(support) =>
-                  action(
-                    "vote_policy",
-                    {
-                      p_proposal_id: item.id,
-                      p_support: support,
-                      p_idempotency_key: actionKey(),
-                    },
-                    `Policy vote recorded: ${support ? "support" : "oppose"}.`,
-                  )
-                }
-              />
-            ))
-          ) : (
-            <Empty text="No policy proposals have been introduced." />
-          )}
-        </div>
-      </Panel>
-    </div>
-  );
-}
-function CandidateCard({
-  candidate,
-  busy,
-  voted,
-  onVote,
-  onEndorse,
-  endorsedBy,
-}: {
-  candidate: Candidate;
-  busy: boolean;
-  voted: boolean;
-  onVote: () => Promise<boolean>;
-  onEndorse?: () => Promise<boolean>;
-  endorsedBy?: string;
-}) {
-  return (
-    <article className="candidate-card">
-      <span className="avatar small">
-        {candidate.username.slice(0, 2).toUpperCase()}
-      </span>
-      <div>
-        <span className="eyebrow">{candidate.party_name}</span>
-        <h3>{candidate.username}</h3>
-        <p>{candidate.statement}</p>
-        <small>
-          {candidate.votes} public ballot{candidate.votes === 1 ? "" : "s"}
-          {endorsedBy ? ` · Endorsed by ${endorsedBy}` : ""}
-        </small>
-      </div>
-      <span className="button-stack">
-        <button
-          className="button button-ghost"
-          disabled={busy || voted}
-          onClick={() => void onVote()}
-        >
-          <Vote size={14} /> {voted ? "Ballot cast" : "Vote"}
-        </button>
-        {onEndorse && (
-          <button
-            className="button button-ghost"
-            disabled={busy}
-            onClick={() => void onEndorse()}
-          >
-            <Flag size={14} /> Endorse
-          </button>
-        )}
-      </span>
-    </article>
-  );
-}
-function ProposalCard({
-  proposal,
-  busy,
-  onVote,
-}: {
-  proposal: Proposal;
-  busy: boolean;
-  onVote: (support: boolean) => Promise<boolean>;
-}) {
-  return (
-    <article>
-      <div>
-        <span className="eyebrow">
-          {titleCase(proposal.policy_type)} · {titleCase(proposal.status)}
-        </span>
-        <h3>{proposal.title}</h3>
-        <p>{proposal.summary}</p>
-        <small>
-          Proposed by {proposal.proposer_username} · closes{" "}
-          {dateTime(proposal.closes_at)}
-        </small>
-      </div>
-      <div className="vote-tally">
-        <strong>
-          {proposal.yes_votes} / {proposal.no_votes}
-        </strong>
-        <small>support / oppose</small>
-        {proposal.status === "voting" && (
-          <span>
-            <button
-              className="button button-gold"
-              disabled={busy || proposal.has_voted}
-              onClick={() => void onVote(true)}
-            >
-              {proposal.has_voted ? "Vote recorded" : "Support"}
-            </button>
-            <button
-              className="button button-ghost"
-              disabled={busy || proposal.has_voted}
-              onClick={() => void onVote(false)}
-            >
-              Oppose
-            </button>
-          </span>
-        )}
-      </div>
-    </article>
-  );
-}
-
 function World({ player, busy, action, actionKey, lifeState, geography, vehicleState, logistics, serverClockOffset = 0, section, navigate, target }: PageProps & { geography: GeographyState; logistics?: LogisticsState | null; section: ContextSection; navigate: Navigate; target: string }) {
   const current = geography.regions.find((region) => region.id === geography.location.current_region_id) ?? geography.regions[0];
   const residence = geography.regions.find((region) => region.id === geography.location.residence_region_id);
@@ -3892,7 +3554,7 @@ function World({ player, busy, action, actionKey, lifeState, geography, vehicleS
           </div>
         }
       />
-      <ContextNav label="Town sections" active={section} navigate={(next) => navigate("world", next)} items={[{ id: "explore", text: "Explore" }, { id: "opportunities", text: "Local Opportunities" }, { id: "travel", text: "Travel" }, { id: "trade", text: "Trade" }, { id: "fish-market", text: "Fish listings" }, { id: "events", text: "Events & Projects" }]} />
+      <ContextNav label="Town sections" active={section} navigate={(next) => navigate(next === "government" ? "government" : "world", next)} items={townSections} />
       {geography.active_journey && <Panel className="journey-banner">
         <div className="journey-vehicle"><BusFront /><i /></div>
         <div><span className="eyebrow">JOURNEY IN PROGRESS</span><h2>{regionName(geography.active_journey.origin_region_id)} → {regionName(geography.active_journey.destination_region_id)}</h2><p>{titleCase(geography.active_journey.method)} · {journeySeconds ? `${Math.floor(journeySeconds / 60)}:${String(journeySeconds % 60).padStart(2, "0")} remaining` : "Ready to arrive"}</p></div>
@@ -3990,7 +3652,26 @@ function World({ player, busy, action, actionKey, lifeState, geography, vehicleS
           <details className="event-creator"><summary>Host a local event</summary><form className="world-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void action("create_community_event", { p_region_id: region?.id, p_event_type: String(data.get("type")), p_title: String(data.get("title")), p_description: String(data.get("description")), p_starts_at: new Date(String(data.get("starts"))).toISOString(), p_ends_at: new Date(String(data.get("ends"))).toISOString(), p_idempotency_key: actionKey() }, "Your event is on the regional noticeboard."); }}><label>Event type<select name="type"><option value="local_market">Local market</option><option value="art_exhibition">Art exhibition</option><option value="vehicle_showcase">Vehicle showcase</option><option value="home_exhibition">Home exhibition</option><option value="business_fair">Business fair</option><option value="community_festival">Community festival</option></select></label><label>Title<input name="title" minLength={4} maxLength={80} required /></label><label>Poster text<textarea name="description" minLength={12} maxLength={400} required /></label><label>Starts (your local time)<input name="starts" type="datetime-local" required /></label><label>Ends<input name="ends" type="datetime-local" required /></label><button className="button button-gold" disabled={busy}>Publish event</button></form></details>
         </Panel>
       <Panel className="projects-strip"><div className="section-heading"><div><span className="eyebrow">VISIBLE PUBLIC WORKS</span><h2>Projects in {region?.name}</h2><p>Voluntary contributions and authorised treasury spending are both conserved in the ledger.</p></div><Landmark /></div>
-        <div className="project-cards">{localProjects.map((project) => { const funded = project.citizen_funding_cents + project.government_funding_cents; const percent = Math.round(funded / project.target_cents * 100); const isPresident = player.government.president_citizen_id === player.citizen.id; return <article key={project.id} id={"project-" + project.id} tabIndex={-1} className={project.status === "complete" ? "complete" : ""}><span>{titleCase(project.project_type)}</span><h3>{project.name}</h3><p>{project.description}</p><div className="project-progress"><i style={{ width: `${percent}%` }} /></div><small>{money(funded)} of {money(project.target_cents)} · {percent}%</small>{project.status === "funding" && <form onSubmit={(event) => { event.preventDefault(); const amount = scToCents(new FormData(event.currentTarget).get("amount")); void action(isPresident ? "fund_public_project" : "contribute_to_project", { p_project_id: project.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, isPresident ? "Treasury funding authorised." : "Voluntary contribution recorded."); }}><input name="amount" type="number" min={isPresident ? 100 : 1} step="0.01" placeholder="Amount in SC" required /><button className="button button-ghost" disabled={busy}>{isPresident ? "Fund from treasury" : "Contribute"}</button></form>}{project.status === "complete" && <strong>Open to the community</strong>}</article>; })}</div>
+        <div className="project-cards">{localProjects.map((project) => {
+          const funded = project.citizen_funding_cents + project.government_funding_cents;
+          const percent = Math.round(funded / project.target_cents * 100);
+          return <article key={project.id} id={"project-" + project.id} tabIndex={-1} className={project.status === "complete" ? "complete" : ""}>
+            <span>{titleCase(project.project_type)}</span><h3>{project.name}</h3><p>{project.description}</p>
+            <div className="project-progress"><i style={{ width: percent + "%" }} /></div>
+            <small>{money(funded)} of {money(project.target_cents)} · {percent}%</small>
+            {project.status === "funding" && (project.appropriation_pending
+              ? <a className="text-link" href="#/town/government">Funding is on the national ballot</a>
+              : <form onSubmit={(event) => {
+                event.preventDefault();
+                const amount = scToCents(new FormData(event.currentTarget).get("amount"));
+                void action("contribute_to_project", { p_project_id: project.id, p_amount_cents: amount, p_idempotency_key: actionKey() }, "Voluntary contribution recorded.");
+              }}>
+                <input name="amount" aria-label={"Amount for " + project.name + " in SC"} type="number" min={1} max={10000} step="0.01" placeholder="Amount in SC" required />
+                <button className="button button-ghost" disabled={busy}>Contribute</button>
+              </form>)}
+            {project.status === "complete" && <><strong>Open to the community</strong><small>{publicProjectEffect(project.project_type)}</small></>}
+          </article>;
+        })}</div>
       </Panel></>}
       {section === "travel" && !!geography.journey_history.length && <Panel><div className="section-heading"><div><span className="eyebrow">PRIVATE TRAVEL RECORD</span><h2>Your recent journeys</h2></div><MapPin /></div><div className="compact-list">{geography.journey_history.map((journey) => <div key={journey.id}><span><strong>{regionName(journey.origin_region_id)} → {regionName(journey.destination_region_id)}</strong><small>{titleCase(journey.method)} · {dateTime(journey.departed_at)}</small></span><b>{money(journey.cost_cents)}</b></div>)}</div></Panel>}
     </div>

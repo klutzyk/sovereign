@@ -28,7 +28,29 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
 })[character])
 const meta = (attribute, name, value) => `<meta ${attribute}="${name}" content="${escape(value)}">`
 
+const publicRpcs = {
+  citizens: 'get_s1_citizen', accomplishments: 'get_s1_accomplishment',
+  campaigns: 'get_s2_campaign', elections: 'get_s2_election', decisions: 'get_s2_decision',
+}
+
+function formatRecord(data, kind) {
+  if (kind === 'campaigns') return {
+    name: data.citizen.name, title: data.slogan ?? 'Presidential campaign',
+    detail: data.manifesto, x_handle: data.citizen.x_handle,
+  }
+  if (kind === 'elections') return {
+    name: data.nation, title: data.winner ? data.winner.name + ' elected president' : data.title,
+    detail: data.status === 'closed' ? data.turnout + ' ballots cast in the certified election.' : 'Follow the presidential race in ' + data.nation + '.',
+    x_handle: null,
+  }
+  if (kind === 'decisions') return {
+    name: data.nation, title: data.title, detail: data.summary, x_handle: null,
+  }
+  return data
+}
+
 function shareHtml(data, kind, path) {
+  data = formatRecord(data, kind)
   const recordTitle = kind === 'citizens' ? data.name : `${data.title} · ${data.name}`
   const title = `${recordTitle} | Sovereign${simulated ? ' (Simulated QA)' : ''}`
   const handle = data.x_handle ? ` (@${data.x_handle})` : ''
@@ -55,7 +77,7 @@ async function readPublicRecord(kind, id) {
   const profile = kind === 'citizens'
   pendingReads++
   try {
-    const endpoint = new URL(`/rest/v1/rpc/${profile ? 'get_s1_citizen' : 'get_s1_accomplishment'}`, supabaseUrl)
+    const endpoint = new URL(`/rest/v1/rpc/${publicRpcs[kind]}`, supabaseUrl)
     const response = await fetch(endpoint, {
       method: 'POST', headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
       body: JSON.stringify(profile ? { p_citizen: id } : { p_id: id }), signal: AbortSignal.timeout(4000),
@@ -79,8 +101,8 @@ createServer(async (request, response) => {
       const result = await xUserInfo(pathname.slice('/.well-known/sovereign-x/'.length), request.headers.authorization)
       return reply(result.status, 'application/json', JSON.stringify(result.body))
     }
-    if (/^\/(citizens|accomplishments)(\/|$)/.test(pathname)) {
-      const route = /^\/(citizens|accomplishments)\/([1-9][0-9]{0,18})\/?$/.exec(pathname)
+    if (/^\/(citizens|accomplishments|campaigns|elections|decisions)(\/|$)/.test(pathname)) {
+      const route = /^\/(citizens|accomplishments|campaigns|elections|decisions)\/([1-9][0-9]{0,18})\/?$/.exec(pathname)
       const result = route && BigInt(route[2]) <= 9223372036854775807n
         ? await readPublicRecord(route[1], route[2]) : { status: 404 }
       const html = result.record ? shareHtml(result.record, route[1], `/${route[1]}/${route[2]}`)

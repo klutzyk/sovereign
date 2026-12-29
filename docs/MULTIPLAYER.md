@@ -2,6 +2,12 @@
 
 [S1 operations](S1_OPERATIONS.md) covers the forward identity and recognition migration, public projections, optional X sign-in and the social metadata server.
 
+[The S2 implementation report](S2_IMPLEMENTATION_REPORT.md) records local, isolated and hosted verification separately. Apply the S2 migrations in filename order after S1. Verify `sovereign-civic-windows` in Supabase Cron. It processes elections and referendums every five minutes, independently of economic catch-up. The action functions check their UTC deadlines directly between ticks.
+
+The S2 transition retains historical ballots, certified results, current terms, balances and active tax and welfare rules. Pending legacy elections are cancelled and pending legacy proposals withdrawn. Aster opens a new campaign when the charter roll qualifies. The metadata server additionally serves `/campaigns/:id`, `/elections/:id` and `/decisions/:id` through anonymous read-only projections.
+
+Run the isolated PostgreSQL chain with `node scripts/room-sql-check.mjs <embedded-postgres-install>`. It applies pre-S2 migrations before exercising the S1 actions, then applies S2 in order and tests the upgrade against real PostgreSQL roles with distinct fixture identities. For browser verification, set `SOVEREIGN_BROWSER_FIXTURE_PORT` to an available loopback port and point Vite at that fixture using `VITE_SUPABASE_URL` and the `local-browser-fixture` publishable key. The fixture controls time windows only in the isolated cluster.
+
 ## PX-1D room verification
 
 Run `node scripts/room-sql-check.mjs <directory-containing-embedded-postgres>` against a temporary PostgreSQL cluster. The check uses `embedded-postgres@17.12.0-beta.19`, installed outside the project. It loads the full migration chain, uses isolated Auth and Cron stand-ins, switches to the authenticated role with fixture caller IDs, and runs the multiplayer invariant SQL. Two PostgreSQL connections verify that a competing save waits and then rejects the stale revision. An optional second path exports isolated public and rental projections for visual checks.

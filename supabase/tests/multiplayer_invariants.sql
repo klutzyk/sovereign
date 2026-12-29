@@ -266,6 +266,31 @@ begin
 end $$;
 
 select 'multiplayer invariants passed' as result;
+
+-- S2: a charter ballot must belong to its frozen roll and race. The sum held
+-- for a funding project is its citizen escrow plus its one open reservation.
+do $$
+begin
+  if exists (
+    select 1 from public.ballots b join public.elections e on e.id=b.election_id
+    join public.candidates c on c.id=b.candidate_id
+    left join private.civic_election_roll r on r.election_id=b.election_id and r.citizen_id=b.citizen_id
+    where e.voting_starts_at is not null and (r.citizen_id is null or c.election_id<>b.election_id)
+  ) then raise exception 'civic election ballot falls outside its roll or race'; end if;
+  if exists (
+    select 1 from public.policy_votes v join private.civic_decisions d on d.proposal_id=v.proposal_id
+    left join private.civic_decision_roll r on r.proposal_id=v.proposal_id and r.citizen_id=v.citizen_id
+    where r.citizen_id is null
+  ) then raise exception 'civic referendum ballot falls outside its roll'; end if;
+  if exists (
+    select 1 from public.public_projects p join public.regions r on r.id=p.region_id
+    join public.accounts a on a.id=p.civic_escrow_id
+    left join private.civic_decisions d on d.project_id=p.id and d.decided_at is null
+    where a.account_type<>'escrow' or a.nation_id<>r.nation_id
+      or a.balance_cents<>(case when p.status='funding' then p.civic_pledges_cents+coalesce(d.reserved_cents,0) else 0 end)
+  ) then raise exception 'civic project escrow differs from active commitments'; end if;
+end $$;
+
 -- PX-1C fishing catalogue and settled ownership invariants.
 do $$
 begin

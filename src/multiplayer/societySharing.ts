@@ -1,10 +1,11 @@
-export type PublicRoute = { kind: 'citizen' | 'accomplishment'; id: string }
+const publicSections = { citizens: 'citizen', accomplishments: 'accomplishment', campaigns: 'campaign', elections: 'election', decisions: 'decision' } as const
+export type PublicRoute = { kind: typeof publicSections[keyof typeof publicSections]; id: string }
 
 export function readPublicRoute(path: string): PublicRoute | null {
-  const match = /^\/(citizens|accomplishments)\/([1-9][0-9]{0,18})\/?$/.exec(path)
+  const match = /^\/(citizens|accomplishments|campaigns|elections|decisions)\/([1-9][0-9]{0,18})\/?$/.exec(path)
   const id = match?.[2]
   if (!id || BigInt(id) > 9223372036854775807n) return null
-  return { kind: match?.[1] === 'citizens' ? 'citizen' : 'accomplishment', id }
+  return { kind: publicSections[match![1] as keyof typeof publicSections], id }
 }
 
 export function shareText(name: string, title: string, world: string, handle: string | null): string {

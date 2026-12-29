@@ -6,6 +6,8 @@ S1 introduces public citizen identities, earned recognition, national news, rank
 
 [S2, The Player Government](S2_PLAYER_GOVERNMENT.md), extends the existing elections and institutions into constrained, consequential roles in a society where participation remains optional.
 
+[The S2 implementation report](S2_IMPLEMENTATION_REPORT.md) tracks the initial charter, playable roles and verification before shared-world rollout.
+
 ## Milestone 1 — Playable local founding era (complete)
 
 Responsive deterministic demo with citizen, resource, labour, company, exchange, land, treasury, election, news, hourly/daily advancement, invariant tests, and browser QA.

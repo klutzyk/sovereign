@@ -5,6 +5,9 @@ describe('public share links', () => {
   it('preserves bigint identifiers exactly and rejects invalid routes', () => {
     expect(readPublicRoute('/citizens/9223372036854775807/')).toEqual({ kind: 'citizen', id: '9223372036854775807' })
     expect(readPublicRoute('/accomplishments/12')).toEqual({ kind: 'accomplishment', id: '12' })
+    expect(readPublicRoute('/campaigns/9223372036854775807')).toEqual({ kind: 'campaign', id: '9223372036854775807' })
+    expect(readPublicRoute('/elections/1/')).toEqual({ kind: 'election', id: '1' })
+    expect(readPublicRoute('/decisions/19')).toEqual({ kind: 'decision', id: '19' })
     for (const path of ['/citizens/0', '/citizens/-1', '/citizens/9223372036854775808', '/citizens/01', '/citizens/1/edit']) {
       expect(readPublicRoute(path)).toBeNull()
     }

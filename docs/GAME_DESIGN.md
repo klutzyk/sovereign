@@ -144,7 +144,9 @@ Market listings keep their origin region so price and availability differences a
 
 Citizens can announce a small, moderated set of regional markets, exhibitions, fairs, showcases and festivals. Events have real organisers, times, places and attendance; the game never invents a crowd. Attendance requires being in the region.
 
-Each region begins with one legible public project. Voluntary contributions are explicit, and only a serving president may authorise treasury expenditure. Completed transport works improve actual route time/cost within strict bounds; other projects visibly establish regional civic facilities without arbitrary permanent wealth multipliers. Project completion, event announcements and major regional changes may enter the public world feed, while routine travel remains private.
+Each region begins with one public project. Citizens can contribute voluntarily. The president or Treasury minister can propose closing the funding gap, and public expenditure requires citizen approval. Completed transport works improve travel time and fares. Other projects give event organisers an additional listing slot at the appropriate venue. Project completion and event announcements can enter the public world feed. Routine travel stays private.
+
+[The government of Aster](S2_PLAYER_GOVERNMENT.md) describes the founding administration, campaigns, terms, referendums and Treasury responsibilities.
 
 ### Regional trade and logistics
 

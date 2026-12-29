@@ -4,7 +4,7 @@ import { landFish } from "./px1e2-sql-scenarios.mjs"
 
 // Local PostgREST and Auth stand-ins for browser QA. All game RPCs still run as
 // the matching authenticated role in the fresh isolated PostgreSQL cluster.
-export async function serveFixture({ citizen, call, key, port, anonymous, prepareSociety }) {
+export async function serveFixture({ citizen, call, key, port, anonymous, prepareSociety, civicPhase }) {
   const sessions = new Map()
   for (const [id, alias] of [[7, "angler"], [8, "buyer"], [9, "visitor"]]) {
     const client = await citizen(id)
@@ -38,6 +38,9 @@ export async function serveFixture({ citizen, call, key, port, anonymous, prepar
       const chunks = []
       for await (const chunk of request) chunks.push(chunk)
       const fields = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}
+      if (request.method === "POST" && url.pathname === "/fixture/civic-phase" && civicPhase) {
+        return reply(200, await civicPhase(fields.phase))
+      }
       if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
         const alias = fields.email?.split("@")[0]
         const identity = sessions.get(alias)
@@ -51,13 +54,13 @@ export async function serveFixture({ citizen, call, key, port, anonymous, prepar
       const identity = sessions.get(token)
       const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z][a-z0-9_]+)$/)?.[1]
       const caller = identity?.client ?? anonymous
-      if (!rpc || (!identity && !['get_s1_citizen', 'get_s1_accomplishment'].includes(rpc))) {
+      if (!rpc || (!identity && !['get_s1_citizen', 'get_s1_accomplishment', 'get_s2_campaign', 'get_s2_election', 'get_s2_decision'].includes(rpc))) {
         return reply(404, { message: "Fixture endpoint unavailable" })
       }
       const fieldsList = Object.entries(fields)
       if (fieldsList.some(([name]) => !/^[a-z_]+$/.test(name))) return reply(400, { message: "Invalid RPC argument name" })
       const args = fieldsList.map(([name], index) => name + " => $" + (index + 1)).join(",")
-      const values = fieldsList.map(([, value]) => Array.isArray(value) ? JSON.stringify(value) : value)
+      const values = fieldsList.map(([name, value]) => Array.isArray(value) && name !== "p_priorities" ? JSON.stringify(value) : value)
       const result = await caller.query("select public." + rpc + "(" + args + ") as value", values)
       return reply(200, result.rows[0]?.value ?? null)
     } catch (error) {
