@@ -2,11 +2,13 @@ import { BuildingPicture, CataloguePossession, VehiclePicture } from "../art/Cat
 import { TownDiscovery, type DiscoveryEntry } from "./TownDiscovery";
 import { FishExchange } from "./FishExchange";
 import { Government, publicProjectEffect } from "./Government";
+import { CareerBoard, type CareerBrief, type CareerPortfolio } from "./CareerBoard";
 import { Artwork } from "../art/Artwork";
 import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type FormEvent,
@@ -460,6 +462,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
     return <LoadingScreen message="Opening the shared national record…" />;
 
   const initials = player.citizen.username.slice(0, 2).toUpperCase();
+  const navPage = page === "employment" ? "activities" : page === "government" ? "world" : page;
   const renderPage = () => {
     const shared = {
       player,
@@ -608,7 +611,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
           {navItems.map((item) => (
             <button
               key={item.page}
-              className={page === item.page || (item.page === "world" && page === "government") ? "active" : ""}
+              className={navPage === item.page ? "active" : ""}
+              aria-current={navPage === item.page ? "location" : undefined}
               onClick={() => {
                 navigate(item.page);
                 setMobileNav(false);
@@ -940,7 +944,7 @@ function Overview({
         <div><p>{player.nation.name} · {multiplayerFixture ? "Simulated QA citizens" : `${world.citizen_count} citizens in the shared world`}</p>
           <h1>{displayName}</h1>
           <div className="s1-home-links"><a href={citizenPath(player.citizen.id)}>Public profile</a>
-            <button className="text-link" type="button" onClick={() => navigate("employment")}>{player.employment?.business_name ?? "Find work"}</button></div>
+            <button className="text-link" type="button" onClick={() => navigate("employment")}>{player.employment ? "Work & career" : "Find work"}</button></div>
         </div>
       </section>
       <AsterTimes citizen={player.citizen.id} onRankings={() => navigate("society", "rankings")}
@@ -1308,7 +1312,7 @@ function Activities({
       title: "Jobs",
       detail: player.employment
         ? `You work at ${player.employment.business_name}.`
-        : "Find a real vacancy and earn your first wage.",
+        : "Find a vacancy, earn your first wage and build a trade.",
       action: player.employment ? "Go to work" : "Get a job",
       icon: BriefcaseBusiness,
     },
@@ -2468,7 +2472,6 @@ function BusinessCard({
 
 type WorkplaceState = {
   professions: Profession[];
-  system: boolean;
   paid: boolean;
   shifts_today: number;
   shifts_this_week: number;
@@ -2476,7 +2479,8 @@ type WorkplaceState = {
   weekly_limit: number;
   pay_slip: WorkReceipt | null;
   skills: Partial<Record<Profession, { craft: number; pace: number }>>;
-  assignment: { id: string; profession: Profession; advanced: boolean; expires_at: string; receipt: WorkReceipt | null } | null;
+  career?: CareerPortfolio;
+  assignment: { id: string; profession: Profession; brief?: CareerBrief["id"] | null; advanced: boolean; expires_at: string; receipt: WorkReceipt | null } | null;
 };
 
 function Employment({ player, world, lifeState, busy, action, actionKey, navigate }: PageProps & { navigate: (page: Page) => void }) {
@@ -2485,6 +2489,8 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
   const [receipt, setReceipt] = useState<WorkReceipt | null>(null);
   const [closing, setClosing] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const assignmentPanel = useRef<HTMLDivElement>(null);
+  const focusAssignment = useRef(false);
   const employment = player.employment;
   const profile = lifeState?.profile;
   const avatar = profile?.skin_tone ? {
@@ -2492,7 +2498,6 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
     facial: profile.facial_appearance, outfit: profile.outfit, accessory: profile.accessory, background: profile.background,
   } : defaultAvatar;
   useEffect(() => {
-    if (!employment) return;
     let active = true;
     void client.rpc("get_workplace").then(({ data, error }) => {
       if (!active) return;
@@ -2502,7 +2507,15 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
     return () => { active = false; };
   }, [client, employment]);
   const assignment = workplace?.assignment;
-  const standardReceipt = closing ? receipt : !assignment?.receipt ? workplace?.pay_slip : null;
+  const standardReceipt = closing ? receipt : !assignment ? workplace?.pay_slip : null;
+  const assignmentBrief = assignment?.brief
+    ? workplace?.career?.[assignment.profession].briefs.find(({ id }) => id === assignment.brief)
+    : undefined;
+  useEffect(() => {
+    if (!assignment || !focusAssignment.current) return;
+    focusAssignment.current = false;
+    assignmentPanel.current?.focus();
+  }, [assignment]);
   useEffect(() => {
     if (!assignment || assignment.receipt) return;
     const timer = window.setTimeout(() => setWorkplace((current) =>
@@ -2515,23 +2528,29 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
       business.status === "active" &&
       business.employee_count < business.job_slots,
   );
+  const startAssignment = (profession: Profession, brief?: CareerBrief) => {
+    if (assignment?.profession === profession && (assignment.brief ?? null) === (brief?.id ?? null) && !assignment.receipt) {
+      assignmentPanel.current?.focus();
+      return;
+    }
+    void action(brief ? "begin_career_assignment" : "begin_work_assignment", {
+      p_profession: profession, ...(brief && { p_brief: brief.id }), p_idempotency_key: actionKey(),
+    }, "Assignment ready.", (data) => {
+      focusAssignment.current = true;
+      setWorkplace(data as WorkplaceState);
+      setClosing(false);
+    });
+  };
+  const careerBoard = workplace?.career && <CareerBoard career={workplace.career}
+    available={workplace.professions} active={assignment?.receipt ? null : assignment ?? null}
+    canStart={Boolean(employment && !workplace.paid && !receipt)} busy={busy} onStart={startAssignment} />;
   return (
-    <div className="page-stack">
-      <Header
-        eyebrow="LABOUR EXCHANGE"
-        title="Work"
-        detail="Choose a standard shift or practise a trade. Your employer funds up to two shifts in a day and eight per UTC week, so missed days do not erase your progress."
-        aside={
-          <div className="header-stat">
-            <span>INCOME TAX</span>
-            <strong>
-              {(world.government.income_tax_bps / 100).toFixed(2)}%
-            </strong>
-            <small>Set by enacted policy</small>
-          </div>
-        }
-      />
-      <button className="button button-ghost" onClick={() => navigate("activities")}>All activities</button>
+    <div className="page-stack career-page">
+      <header className="career-header">
+        <h1>Work</h1>
+        <button className="button button-ghost" type="button" onClick={() => navigate("activities")}>All activities</button>
+        <p>{employment ? "Get paid for a shift or work towards a trade credential." : "Find an employer, earn your first wage and try a trade."}</p>
+      </header>
       {player.employment ? (
         <Panel className="current-job">
           <div className="job-emblem">
@@ -2540,12 +2559,12 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
           <div>
             <span className="eyebrow">ACTIVE CONTRACT</span>
             <h2>{player.employment.occupation}</h2>
-            <p>{player.employment.business_name} · Level {player.employment.career_level} · {player.employment.experience_points} experience</p>
+            <p>{player.employment.business_name} · Contract level {player.employment.career_level}</p>
           </div>
           <div className="job-pay">
             <span>GROSS SHIFT WAGE</span>
             <strong>{money(player.employment.wage_cents)}</strong>
-            <small>employer funded · promotion at 50 / 150 experience</small>
+            <small>Employer funded · {(world.government.income_tax_bps / 100).toFixed(2)}% income tax</small>
           </div>
           <div className="button-stack">
             <button
@@ -2586,41 +2605,16 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
             </button>
           </div>
         </Panel>
-      ) : (
-        <Panel className="no-job">
-          <BriefcaseBusiness />
-          <div>
-            <strong>Available for employment</strong>
-            <span>
-              Accept a genuine vacancy below to participate without owning a
-              business.
-            </span>
-          </div>
-        </Panel>
-      )}
+      ) : null}
       {employment && loadError && <p role="status">Interactive assignments are unavailable on this server. Standard shifts are open.</p>}
       {employment && standardReceipt && <Panel>
         <PaySlip receipt={standardReceipt} />
         {!workplace?.paid && receipt && <button className="button button-ghost" onClick={() => { setReceipt(null); setClosing(false); }}>Plan another paid shift</button>}
-        {workplace && <small>{workplace.shifts_today}/{workplace.daily_limit} today · {workplace.shifts_this_week}/{workplace.weekly_limit} this UTC week</small>}
       </Panel>}
-      {employment && workplace && <section aria-label="Workplace assignments">
-        <p>{workplace.system ? "System employment · supervised practice assignments" : "Employer practice assignments"} · Results are recorded as skills. Business stock is settled separately.</p>
-        {!workplace.paid && !receipt && <div className="workplace-launch">
-          {workplace.professions.map((profession) => <button className="button button-ghost" key={profession} disabled={busy} onClick={() => void action(
-            "begin_work_assignment", { p_profession: profession, p_idempotency_key: actionKey() },
-            "Assignment ready.", (data) => { setWorkplace(data as WorkplaceState); setClosing(false); }
-          )}>{assignment?.profession === profession ? "Resume " : "Open "}{professions[profession].name.toLowerCase()}</button>)}
-        </div>}
-        {workplace.professions.map((profession) => {
-          const skill = workplace.skills[profession];
-          const progress = (skill?.craft ?? 0) + (skill?.pace ?? 0);
-          return <p key={profession}><strong>{professions[profession].name}</strong> · {skill?.craft ?? 0} {professions[profession].craft.toLowerCase()} · {skill?.pace ?? 0} {professions[profession].pace.toLowerCase()} · {progress >= 30 ? `${professions[profession].advanced} unlocked` : `${progress}/30 toward ${professions[profession].advanced.toLowerCase()}`}</p>;
-        })}
-      </section>}
-      {employment && assignment && !closing && (!workplace?.paid || assignment.receipt || receipt) && <Workplace
+      {employment && assignment && !closing && (!workplace?.paid || assignment.receipt || receipt) && <div ref={assignmentPanel} tabIndex={-1} aria-label="Current assignment"><Workplace
         key={assignment.id} profession={assignment.profession} advanced={assignment.advanced} avatar={avatar}
         name={profile?.display_name ?? player.citizen.username} busy={busy}
+        brief={assignmentBrief}
         receipt={receipt ?? assignment.receipt}
         submit={(plan) => void action("finish_work_assignment", {
           p_assignment_id: assignment.id, p_plan: plan, p_idempotency_key: actionKey(),
@@ -2633,11 +2627,19 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
             paid: (next.shifts_today ?? 0) >= current.daily_limit || (next.shifts_this_week ?? 0) >= current.weekly_limit,
           } : current);
         })}
-      />}
+      /></div>}
       {employment && assignment && receipt && !closing && !workplace?.paid && <button className="button button-ghost" onClick={() => {
         setReceipt(null);
         setWorkplace((current) => current ? { ...current, assignment: null } : current);
       }}>Choose another assignment</button>}
+      {employment && careerBoard}
+      {employment && workplace && <section className="career-shift-options" aria-label="Paid shifts">
+        {!workplace.paid && !receipt && workplace.professions.length > 0 && <div className="workplace-launch">
+          {workplace.professions.map((profession) => <button type="button" className="button button-ghost" key={profession} disabled={busy}
+            onClick={() => startAssignment(profession)}>Practise at the {professions[profession].name.toLowerCase()}</button>)}
+        </div>}
+        <small>{workplace.shifts_today}/{workplace.daily_limit} paid today · {workplace.shifts_this_week}/{workplace.weekly_limit} this UTC week</small>
+      </section>}
       <Panel>
         <div className="section-title">
           <div>
@@ -2674,6 +2676,7 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
           {!jobs.length && <Empty text="No vacancies are open right now." />}
         </div>
       </Panel>
+      {!employment && careerBoard}
     </div>
   );
 }
@@ -2699,10 +2702,12 @@ function JobRow({
           <small>{titleCase(business.business_type)}</small>
         </span>
       </span>
-      <span>
+      <span className="job-owner">
         {business.is_system_operated
-          ? "Founding reserve"
-          : business.owner_username}
+          ? "System employer"
+          : business.owner_citizen_id && business.owner_username
+            ? <a href={citizenPath(business.owner_citizen_id)}>{business.owner_username}</a>
+            : "Player-owned"}
       </span>
       <span>{business.job_slots - business.employee_count}</span>
       <span>{money(business.wage_cents)}</span>

@@ -60,7 +60,8 @@ export async function serveFixture({ citizen, call, key, port, anonymous, prepar
       const fieldsList = Object.entries(fields)
       if (fieldsList.some(([name]) => !/^[a-z_]+$/.test(name))) return reply(400, { message: "Invalid RPC argument name" })
       const args = fieldsList.map(([name], index) => name + " => $" + (index + 1)).join(",")
-      const values = fieldsList.map(([name, value]) => Array.isArray(value) && name !== "p_priorities" ? JSON.stringify(value) : value)
+      const values = fieldsList.map(([name, value]) => Array.isArray(value) && !["p_priorities", "p_plan"].includes(name)
+        ? JSON.stringify(value) : value)
       const result = await caller.query("select public." + rpc + "(" + args + ") as value", values)
       return reply(200, result.rows[0]?.value ?? null)
     } catch (error) {

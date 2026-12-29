@@ -19,6 +19,7 @@ export type WorkReceipt = {
   shifts_this_week?: number
   daily_limit?: number
   weekly_limit?: number
+  brief_result?: "missed" | "credited" | "qualified"
 }
 
 const steps = ["Measure and mark", "Saw to length", "Sand the edges", "Fit a trial joint"]
@@ -31,7 +32,7 @@ const briefs = {
   retail: "Pack up to three items from the practice shelf. Protect fragile goods or get more parcels ready for pickup.",
 }
 
-export function Workplace({ profession, name, avatar, advanced = false, busy, receipt, submit }: {
+export function Workplace({ profession, name, avatar, advanced = false, busy, receipt, submit, brief }: {
   profession: Profession
   name: string
   avatar: PreviewAvatar
@@ -39,6 +40,7 @@ export function Workplace({ profession, name, avatar, advanced = false, busy, re
   busy?: boolean
   receipt?: WorkReceipt | null
   submit: (plan: WorkPlan) => void
+  brief?: { title: string; instruction: string }
 }) {
   const [plan, setPlan] = useState<WorkPlan>(() => [...initialPlans[profession]])
   const spec = professions[profession]
@@ -68,11 +70,13 @@ export function Workplace({ profession, name, avatar, advanced = false, busy, re
         <h2>{spec.name}</h2>
       </div>
       {receipt ? <div className="workplace-controls">
-        <h3>Shift complete</h3>
+        <h3>{receipt.brief_result === "qualified" ? "Trade credential earned" : receipt.brief_result === "credited" ? "Career brief credited" : "Shift complete"}</h3>
+        {receipt.brief_result === "missed" && <p>You earned your wages. This plan missed the brief, so you can try it again on another shift.</p>}
         {receipt.plan && <p>{outcome(receipt.plan)}</p>}
         <PaySlip receipt={receipt} />
-        {receipt.craft != null && <p>{spec.craft} {receipt.craft}/100 · {spec.pace} {receipt.pace}/100. {(receipt.craft + (receipt.pace ?? 0)) >= 30 ? `${spec.advanced} unlocked.` : `${30 - receipt.craft - (receipt.pace ?? 0)} points to unlock ${spec.advanced.toLowerCase()}.`}</p>}
+        {receipt.craft != null && <p>{spec.craft} {receipt.craft}/100 · {spec.pace} {receipt.pace}/100. {advanced || receipt.brief_result === "qualified" || (receipt.craft + (receipt.pace ?? 0)) >= 30 ? `${spec.advanced} unlocked.` : `${30 - receipt.craft - (receipt.pace ?? 0)} points to unlock ${spec.advanced.toLowerCase()}.`}</p>}
       </div> : <div className="workplace-controls">
+        {brief && <div className="career-brief-note"><strong>{brief.title}</strong><p>{brief.instruction}</p></div>}
         <p>{briefs[profession]}</p>
         {profession === "wood" ? <>
           <ol className="bench-sequence" aria-label="Bench sequence">

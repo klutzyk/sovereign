@@ -1,5 +1,11 @@
 # Multiplayer operations
 
+## S3A career verification
+
+Apply `20261229064522_s3_trade_credentials.sql` after S2. Ordinary and interactive shift RPCs use their existing arguments. The additional `begin_career_assignment` RPC requires a trade and brief, validates the caller and shares the existing action allowance. Its definer access is intentional for locked assignment and payroll orchestration. `get_workplace` provides the active citizen's own portfolio and evidence dates. The evidence table and internal wage function are restricted to database authority.
+
+Run `node scripts/room-sql-check.mjs <embedded-postgres-install>` for the full forward migration chain, wage and career scenarios under distinct authenticated callers, and ledger and proof invariants. For the browser scenario, use the isolated fixture on port 5176 and the real Vite app on port 5177 as described below. Run `scripts/s3-career-browser-check.js` in a fresh Playwright browser and context with `docs/s3-screenshots` present. The script uses isolated `visitor` and `angler` fixture accounts. It records a new credit and a credential, so start a fresh fixture for each run. [S3 implementation report](S3_IMPLEMENTATION_REPORT.md)
+
 [S1 operations](S1_OPERATIONS.md) covers the forward identity and recognition migration, public projections, optional X sign-in and the social metadata server.
 
 [The S2 implementation report](S2_IMPLEMENTATION_REPORT.md) records local, isolated and hosted verification separately. Apply the S2 migrations in filename order after S1. Verify `sovereign-civic-windows` in Supabase Cron. It processes elections and referendums every five minutes, independently of economic catch-up. The action functions check their UTC deadlines directly between ticks.

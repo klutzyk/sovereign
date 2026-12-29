@@ -334,3 +334,19 @@ begin
       and (t.transaction_type is distinct from 'fish_resale' or t.reference_id is distinct from l.id))
   then raise exception 'fish sale lacks its ledger transaction'; end if;
 end $$;
+
+-- S3A credentials must point to the worker's own paid shift on the recorded day.
+do $$
+begin
+  if exists (
+    select 1 from private.career_evidence e join public.work_shifts w on w.id=e.shift_id
+    where e.citizen_id<>w.citizen_id or e.work_day<>w.work_day
+  ) then raise exception 'career evidence is inconsistent with payroll'; end if;
+  if exists (
+    select 1 from private.recognition r
+    where left(r.code,length('career_credential_'))='career_credential_' and 2<>(
+      select count(*) from private.career_evidence e
+      where e.citizen_id=r.citizen_id and r.code='career_credential_'||e.profession
+    )
+  ) then raise exception 'trade credential lacks two independent briefs'; end if;
+end $$;

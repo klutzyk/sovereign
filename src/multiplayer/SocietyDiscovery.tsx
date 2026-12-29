@@ -41,7 +41,7 @@ type ProfileSettings = { show_biography: boolean; show_x: boolean; show_recognit
 type ReadResult<T> = { data: T | null; pending: boolean; error: boolean }
 
 export const citizenPath = (id: string | number) => `/citizens/${id}`
-const awardPath = (id: string) => `/accomplishments/${id}`
+export const awardPath = (id: string) => `/accomplishments/${id}`
 function headlinePath(story: Edition['headlines'][number]) {
   if (story.recognition_id) return awardPath(story.recognition_id)
   if (story.candidate_id) return '/campaigns/' + story.candidate_id

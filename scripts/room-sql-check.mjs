@@ -2,6 +2,7 @@ import { serveFixture } from "./px1e2-browser-fixture.mjs"
 import { landFish, verifyPx1e2 } from "./px1e2-sql-scenarios.mjs"
 import { prepareS1Career, verifyS1 } from "./s1-sql-scenarios.mjs"
 import { establishCivicCitizens, setDecisionPhase, setElectionPhase, verifyS2 } from "./s2-sql-scenarios.mjs"
+import { previousCareerDay, verifyS3Career } from "./s3-career-scenarios.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises"
@@ -136,7 +137,10 @@ try {
   for (const file of files.slice(upgrade, exchangeUpgrade)) await apply(file)
   const historicalSession = await landFish(a, call, key)
   await call(a, "settle_fishing", historicalSession, true, key())
-  for (const file of files.slice(exchangeUpgrade).filter((name) => !name.includes("_s2_"))) await apply(file)
+  const civicUpgrade = files.findIndex((file) => file.includes("_s2_"))
+  const careerUpgrade = files.findIndex((file) => file.includes("_s3_"))
+  assert.ok(civicUpgrade > exchangeUpgrade && careerUpgrade > civicUpgrade)
+  for (const file of files.slice(exchangeUpgrade, civicUpgrade)) await apply(file)
   const afterUpgrade = await upgradeState()
   assert.deepEqual(afterUpgrade, beforeUpgrade, "forward migrations preserve balances, ledgers and existing ownership")
   assert.equal(await value(owner, "select price_cents::int as value from public.home_catalog where code='garden_cottage'"), 400000)
@@ -279,8 +283,17 @@ try {
   await anonymous.query('set role anon')
   await verifyS1({ owner, citizen, authenticate, anonymous, call, value, key,
     enterprise: { seller: c, businessId: shop.business_id, recipe } })
-  for (const file of files.filter((name) => name.includes("_s2_"))) await apply(file)
+  for (const file of files.slice(civicUpgrade, careerUpgrade)) await apply(file)
   await verifyS2({ owner, citizen, authenticate, anonymous, call, value, key, legacy: [a, b, c] })
+  const works = await value(owner, "select id as value from public.businesses where business_type='public_works'")
+  const legacyWorker = await citizen(59)
+  await call(legacyWorker, "take_job", works, key())
+  const legacyAssignment = (await call(legacyWorker, "begin_work_assignment", "wood", key())).assignment
+  const beforeCareer = await upgradeState()
+  for (const file of files.slice(careerUpgrade)) await apply(file)
+  assert.deepEqual(await upgradeState(), beforeCareer)
+  await verifyS3Career({ owner, citizen, authenticate, anonymous, call, value, key, works, shop: shop.business_id,
+    legacy: { worker: legacyWorker, assignment: legacyAssignment } })
   await owner.query(await readFile(new URL("../supabase/tests/multiplayer_invariants.sql", import.meta.url), "utf8"))
   if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify({ visit, rental: decoratedRental }))
   console.log("Room SQL passed: full migration chain, legacy upgrade, role grants, ownership, bounds, overlap, stale concurrent save, replay, resale and gifts, friends/blocks/privacy, tenancy/eviction, manufacturing and multiplayer invariants.")
@@ -290,6 +303,12 @@ try {
     await serveFixture({
       citizen, call, key, port: browserPort, anonymous,
       prepareSociety: async (sessions) => {
+        const angler = sessions.get("angler").client
+        await call(angler, "take_job", works, key())
+        const firstBrief = (await call(angler, "begin_career_assignment", "wood", "care", key())).assignment
+        await call(angler, "finish_work_assignment", firstBrief.id, [0, 1, 2], key())
+        await previousCareerDay(owner, (await call(angler, "get_player_state")).citizen.id)
+        await call(angler, "resign_job", key())
         await prepareS1Career({ owner, call, value, key }, sessions.get("buyer").client)
         await owner.query("update public.citizens set created_at=now()")
         await owner.query("update public.elections set status='cancelled',outcome='charter_transition',certified_at=now() where status='open'")

@@ -169,3 +169,13 @@ The analyser now reports 7-, 14-, 30- and 90-day cases for casual, regular and e
 ## S1 recognition
 
 Recognition, public profiles and national standings do not create, transfer or destroy currency or resources. Eligibility uses already settled actions. An established shop needs distinct eligible buyers and an employer milestone needs paid shifts on separate UTC dates. A national fishing length record requires a retained, measured specimen, subject to the existing daily retention limit. Public recognition is separate from balances, voting power, privileges and X follower counts.
+
+## S3A trade credentials
+
+The credential reward is an advanced workplace option and verified recognition. Wage payments transfer from the employer to the worker and Treasury in integer cents. The funded limits are two shifts per UTC day and eight per UTC week. A valid plan that misses its target and a qualifying plan draw identical wages for the same contract. Practice orders record skills, without producing saleable items.
+
+At 12% income tax, two 65 SC Public Works briefs net 114.40 SC. A 65 SC brief followed by a 90 SC furniture workshop brief nets 136.40 SC, and two 90 SC briefs net 158.40 SC. The starting grant and reference catalogue keep modest furniture, bikes and scooters within reach. Larger property goals depend on sustained earnings and available stock. Progress follows the citizen when a better vacancy becomes available, while future gross pay comes from the new contract.
+
+The deterministic workshop case assumes one civic bookshelf at a 155 SC asking price, 45.60 SC in inputs and operating costs, one 90 SC paid shift and 5% market tax. Expected cash flow ranges from −135.60 SC with zero sales to −61.97 SC at 50% sell-through and 11.65 SC if the item sells. Freight, other sales and overhead sit outside this calculation. Monitor actual sell-through, unique buyers, wage coverage and regional concentration before changing costs or adding business rewards.
+
+The analysis also tests S2 appropriation headroom. The 2,500 SC project cap is 0.5% of the opening Treasury. The 10,000 SC floor constrains cash closer to depletion, and the exact eligible project gap constrains each vote. At 11,000 SC spendable, at most 1,000 SC in total can be newly reserved under the floor. Assess the mix of available projects and treasury usage before revisiting the cap. [Deterministic analysis](../scripts/economy-balance.mjs)

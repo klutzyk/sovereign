@@ -122,4 +122,10 @@ Listings and offers lock the catch and reject an existing reservation. Resale us
 
 The Town discovery read projects live enterprises, stock, job vacancies, home sharing, collections, public events and transport offers. It requires an active citizen, scopes to the viewer's nation and world, filters both directions of blocking, and applies home friendship and collection visibility checks. Entries link to their existing views. The projection returns neither citizen travel history nor private economic records.
 
+## S3A credential authority
+
+`get_workplace` projects the caller's portfolio, including between contracts. `begin_career_assignment` shares the ordinary assignment rate limiter and validates the active contract, the trade and the current UTC allowance. The chosen brief is stored on the assignment. Switching briefs before settlement replaces the session identifier. Old clients can still begin ordinary practice with the existing signature.
+
+Standard and interactive payroll take the same transaction-scoped caller lock before touching a wage rate-limit row or employment contract. The private wage settlement retains its ledger behaviour and limits. Interactive settlement validates the plan against the stored brief, then links qualifying evidence to the paid shift in the same transaction. The evidence keys bind distinct briefs and days to a citizen and a profession. Qualifications and the early advanced-tool unlock are derived from evidence. S1 recognition provides public presentation under the existing consent and blocking rules. Only the first credential is eligible for a career headline. The evidence table and private settlement functions are restricted to database authority.
+
 The renderer reads stable visual IDs from the static art manifest. Raster overlays are decorative and cannot change hit targets or settlement. The Vite-only asset gallery uses fixture state and is excluded from the production bundle. See [Art production](ART_PRODUCTION.md) for the complete delivery contract.

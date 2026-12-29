@@ -8,6 +8,10 @@
 
 Politics is optional. Work, commerce, fishing, exploration, collecting and community service offer paths to national recognition. Home leads with the citizen's identity and The Aster Times. People combines the directory, friendships and national rankings. Town, Activities and My Life keep the existing systems within reach. Short, consequential sessions should fit a phone and create accomplishments players can share on X.
 
+### S3A trade credentials
+
+Work offers three portable credentials. Field crews balance seed care against harvest, joiners choose careful or fast preparation, and counter workers pack fragile goods or prioritise parcel volume. Each credential needs two different successful paid briefs on separate UTC days. Choose the first brief freely and finish the other when you return. The credential brings the advanced workplace option and a verified page that can appear in the national newspaper, career rankings and a citizen's public profile. Its evidence stays with the citizen from one employer to the next. [Audit and progress](S3_IMPLEMENTATION_REPORT.md)
+
 - Public citizen pages and accomplishment links use stable internal identifiers. Players choose whether to show their biography, verified linked X handle and public recognition. X account attributes have no gameplay effect.
 - The Aster Times publishes consequential, verified gameplay events with deterministic headlines and gives player-organised events their own calendar. A quiet world has room for new stories.
 - Work, business, shopping, friendship, home ownership, and public life are overlapping paths rather than character classes. Technical ledgers and national indicators use progressive disclosure.

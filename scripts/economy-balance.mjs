@@ -336,3 +336,35 @@ console.table([1, 3, 12, 50, 100].map((population) => ({
 if (Math.round(fishMixes.mixed * economy.fishing.dailyKeepLimit) >= firstShift) {
   throw new Error("A mixed day at full sell-through exceeds the reference entry shift after market tax.");
 }
+
+console.log("S3A qualification during two funded assignment shifts on distinct UTC days, at reference wages and tax");
+console.table([
+  ["Public Works both days", economy.wages.agriculture, economy.wages.agriculture],
+  ["Public Works then furniture workshop", economy.wages.agriculture, economy.wages.manufacturing],
+  ["Furniture workshop both days", economy.wages.manufacturing, economy.wages.manufacturing],
+].map(([path, firstGross, secondGross]) => {
+  const net = netWage(firstGross) + netWage(secondGross);
+  return {
+    path, employerPayrollSC: sc(firstGross + secondGross), citizenNetSC: sc(net),
+    treasuryTaxSC: sc(firstGross + secondGross - net), credentialBonusSC: sc(0),
+  };
+}));
+
+console.log("Furniture-shop sensitivity for a single 155 SC bookshelf and one 90 SC shift, before freight and other sales");
+const shelfCost = 3 * inputQuote.wood + 2400;
+console.table([0, 0.5, 1].map((sellThrough) => ({
+  sellThrough,
+  stockAndOperationsSC: sc(shelfCost),
+  afterOneShiftSC: sc(Math.round(saleNet(15500) * sellThrough) - shelfCost - economy.wages.manufacturing),
+})));
+
+console.log("S2 project capacity under the current floor and cap, assuming a qualifying funding gap");
+const projectCap = 250_000;
+const protectedFloor = 1_000_000;
+console.table([50_000_000, 5_000_000, 1_100_000, protectedFloor].map((spendable) => {
+  const headroom = Math.max(0, spendable - protectedFloor);
+  return {
+    spendableSC: sc(spendable), singleProjectSC: sc(Math.min(projectCap, headroom)),
+    threeProjectsSC: sc(Math.min(3 * projectCap, headroom)),
+  };
+}));
