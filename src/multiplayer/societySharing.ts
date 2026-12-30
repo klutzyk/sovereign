@@ -1,11 +1,13 @@
-const publicSections = { citizens: 'citizen', accomplishments: 'accomplishment', campaigns: 'campaign', elections: 'election', decisions: 'decision' } as const
+const publicSections = { citizens: 'citizen', accomplishments: 'accomplishment', campaigns: 'campaign', elections: 'election', decisions: 'decision', businesses: 'business' } as const
 export type PublicRoute = { kind: typeof publicSections[keyof typeof publicSections]; id: string }
+export const isPublicRoutePath = (path: string) => Object.hasOwn(publicSections, path.split('/')[1] ?? '')
 
 export function readPublicRoute(path: string): PublicRoute | null {
-  const match = /^\/(citizens|accomplishments|campaigns|elections|decisions)\/([1-9][0-9]{0,18})\/?$/.exec(path)
+  const match = /^\/([a-z]+)\/([1-9][0-9]{0,18})\/?$/.exec(path)
   const id = match?.[2]
-  if (!id || BigInt(id) > 9223372036854775807n) return null
-  return { kind: publicSections[match![1] as keyof typeof publicSections], id }
+  const section = match?.[1] as keyof typeof publicSections | undefined
+  if (!section || !Object.hasOwn(publicSections, section) || !id || BigInt(id) > 9223372036854775807n) return null
+  return { kind: publicSections[section], id }
 }
 
 export function shareText(name: string, title: string, world: string, handle: string | null): string {
@@ -16,7 +18,7 @@ export function xShareUrl(text: string, url: string): string {
   return `https://twitter.com/intent/tweet?${new URLSearchParams({ text, url })}`
 }
 
-type Card = { name: string; handle: string | null; title: string; detail: string; world: string; url: string; simulated: boolean }
+type Card = { name: string; handle: string | null; title: string; detail: string; world: string; url: string; simulated: boolean; accent?: string | null }
 
 export async function downloadSocietyCard(card: Card): Promise<void> {
   await document.fonts.load('700 78px "Bricolage Grotesque Variable"')
@@ -40,6 +42,10 @@ export async function downloadSocietyCard(card: Card): Promise<void> {
   ctx.fillStyle = '#d7b879'
   ctx.fillRect(76, 143, 1048, 2)
   ctx.fillRect(76, 519, 1048, 2)
+  if (card.accent && /^#[0-9a-f]{6}$/i.test(card.accent)) {
+    ctx.fillStyle = card.accent
+    ctx.fillRect(76, 145, 1048, 8)
+  }
 
   const line = (text: string, y: number, font: string, color: string) => {
     ctx.font = font

@@ -5,6 +5,7 @@ import type { PreviewAvatar } from '../domain/preview'
 import { multiplayerConfigured, multiplayerFixture, requireSupabase, xAuthRedirect, xLinkEnabled, xProvider } from './supabase'
 import { downloadSocietyCard, readPublicRoute, shareText, xShareUrl } from './societySharing'
 import { CampaignCard, civicUTC, DecisionCard, decisionStatus, electionResult, type Decision, type Election, type PublicCampaign } from './Government'
+import { BusinessMark, businessPath, commerceMoney, workshopTrade } from './Commerce'
 import './society-discovery.css'
 
 const categories = {
@@ -20,14 +21,23 @@ const categories = {
   recognition: ['Recognition', 'Number of different categories in which a citizen earned recognition, excluding record updates.'],
 } as const
 type Category = keyof typeof categories
-type Award = { id: string; category: Category; title: string; detail: string; earned_at: string; current_record: boolean }
+type Award = { id: string; category: Category; title: string; detail: string; earned_at: string; current_record: boolean; business_id?: string | null }
 type NamedAward = Award & { name: string; citizen_id: string }
 type Accomplishment = NamedAward & { world: string; x_handle: string | null }
 type Citizen = {
   id: string; name: string; world: string; nation: string; x_handle: string | null; avatar: PreviewAvatar
   citizenship_date: string; region: string | null; occupation: string | null; office: string | null
   biography: string | null; home: string | null; businesses: string[]; showcase: string[] | null
+  enterprises?: { id: string; name: string }[]
   fish_collection: string[] | null; recognition: Award[] | null; records: Award[] | null
+}
+type PublicBusiness = {
+  id: string; name: string; world: string; region: string; founded_at: string; industry: string
+  brand: string | null; emblem: string; colour: string | null; description: string | null; specialisation: string | null
+  vacancies: number; advertised_wage_cents: number; customer_milestone: number | null; milestones: Award[] | null
+  owner: { id: string; name: string; avatar: PreviewAvatar; x_handle: string | null }
+  products: { id: string; name: string; quantity: number; unit_price_cents: number }[]
+  resource_offers: PublicBusiness['products']
 }
 type Edition = {
   headlines: { key: string; recognition_id: string | null; project_id: string | null; candidate_id?: string; election_id?: string; proposal_id?: string;
@@ -157,7 +167,7 @@ function LinkedX({ handle }: { handle: string | null }) {
   </a>
 }
 
-function ShareTools({ name, handle, title, detail, world, path }: { name: string; handle: string | null; title: string; detail: string; world: string; path: string }) {
+function ShareTools({ name, handle, title, detail, world, path, accent }: { name: string; handle: string | null; title: string; detail: string; world: string; path: string; accent?: string | null }) {
   const [status, setStatus] = useState('')
   const shareDetails = useRef<HTMLDetailsElement>(null)
   const url = new URL(path, window.location.origin).href
@@ -174,7 +184,7 @@ function ShareTools({ name, handle, title, detail, world, path }: { name: string
       <button className="button button-ghost" type="button" onClick={() => void copy(url, 'Link copied.')}>Copy public link</button>
       <button className="button button-ghost" type="button" onClick={() => void copy(`${post} ${url}`, 'Post text copied.')}>Copy post text</button>
       <a className="button button-gold" href={xShareUrl(post, url)} target="_blank" rel="noopener noreferrer">Open X composer</a>
-      <button className="button button-ghost" type="button" onClick={() => void downloadSocietyCard({ name, handle, title, detail, world, url, simulated: multiplayerFixture }).then(() => setStatus('Social card downloaded.'), () => setStatus('The social card could not be generated.'))}>Download social card</button>
+      <button className="button button-ghost" type="button" onClick={() => void downloadSocietyCard({ name, handle, title, detail, world, url, accent, simulated: multiplayerFixture }).then(() => setStatus('Social card downloaded.'), () => setStatus('The social card could not be generated.'))}>Download social card</button>
     </div>
     <details ref={shareDetails}><summary>Suggested post and public link</summary><p>{post}</p><p><a href={url}>{url}</a></p></details>
     <p role="status" className="s1-share-status">{status}</p>
@@ -200,9 +210,69 @@ export function PublicIdentity() {
       case 'campaign': record = <PublicCampaignPage id={route.id} />; break
       case 'election': record = <PublicElectionPage id={route.id} />; break
       case 'decision': record = <PublicDecisionPage id={route.id} />; break
+      case 'business': record = <BusinessPage id={route.id} />; break
     }
   }
   return <PublicShell>{record}</PublicShell>
+}
+
+function BusinessPage({ id }: { id: string }) {
+  const { data: business, pending, error } = useSocietyRead<PublicBusiness>('get_s3_business', true, JSON.stringify({ p_id: id }))
+  useEffect(() => { if (business) document.title = `${business.name} | Sovereign` }, [business])
+  if (pending) return <p role="status">Opening the business register…</p>
+  if (!business) return <PublicUnavailable missing={!error} />
+  const industry = business.industry.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+  const trade = workshopTrade(business.industry)
+  return <>
+    <div className="s1-public-intro commerce-public-intro">
+      <BusinessMark industry={business.industry} emblem={business.brand ? business.emblem : null} colour={business.colour} />
+      <div><p className="s1-kicker">{industry} · {business.region}</p><h1>{business.name}</h1>
+        {business.brand && business.brand !== business.name && <p>{business.brand}</p>}
+        {business.description && <p className="s1-biography">{business.description}</p>}
+        {business.specialisation && <p>{business.specialisation}</p>}
+      </div>
+    </div>
+    <div className="s1-profile-grid commerce-public-grid">
+      <div>
+        <section className="s1-profile-section"><h2>On the shelf</h2>
+          {business.products.length ? <ul className="commerce-shelf">
+            {business.products.map((product) => <li key={product.id}>
+              <div><strong>{product.name}</strong><small>{product.quantity} available · {commerceMoney(product.unit_price_cents)}</small></div>
+              <a className="button button-ghost" href={`/?mode=multiplayer#/life/furnishings/shop-${product.id}`}>Visit shop <ArrowRight size={16} /></a>
+            </li>)}
+          </ul> : !business.resource_offers.length && <p>No goods are listed for sale.</p>}
+          {business.resource_offers.length > 0 && <ul className="commerce-shelf">
+            {business.resource_offers.map((offer) => <li key={offer.id}>
+              <div><strong>{offer.name}</strong><small>{offer.quantity} available · {commerceMoney(offer.unit_price_cents)} each</small></div>
+              <a className="button button-ghost" href={`/?mode=multiplayer#/town/exchange/order-${offer.id}`}>View offer <ArrowRight size={16} /></a>
+            </li>)}
+          </ul>}
+        </section>
+        {business.milestones && (business.customer_milestone || business.milestones.length > 0) ? <section className="s1-profile-section">
+          <h2>Commercial record</h2>
+          {business.customer_milestone && <p>Served at least {business.customer_milestone} established independent customers.</p>}
+          <AwardRows awards={business.milestones} />
+        </section> : null}
+      </div>
+      <div>
+        <section className="s1-profile-section"><h2>People &amp; history</h2>
+          <div className="commerce-founder"><CitizenAvatar avatar={business.owner.avatar} name={business.owner.name} />
+            <div><small>Founder and owner</small><a href={citizenPath(business.owner.id)}>{business.owner.name}</a><LinkedX handle={business.owner.x_handle} /></div>
+          </div>
+          <p>Founded <time dateTime={business.founded_at}>{displayDate(business.founded_at)}</time></p>
+        </section>
+        <section className="s1-profile-section"><h2>Work here</h2>
+          {business.vacancies ? <>
+            <p>{business.vacancies} {business.vacancies === 1 ? 'vacancy' : 'vacancies'} · {commerceMoney(business.advertised_wage_cents)} gross per shift</p>
+            {trade && <p>Entry-level production shifts. {trade} opens larger batches.</p>}
+            <a className="button button-gold" href={`/?mode=multiplayer#/activities/work/work-${id}`}>View vacancy <ArrowRight size={16} /></a>
+          </> : <p>No vacancies right now.</p>}
+        </section>
+      </div>
+    </div>
+    <ShareTools name={business.name} handle={null} title={`${industry} in ${business.region}`} detail={business.description ?? `Founded ${displayDate(business.founded_at)} by ${business.owner.name}.`}
+      world={business.world} path={businessPath(id)} accent={business.colour} />
+  </>
 }
 
 function PublicCampaignPage({ id }: { id: string }) {
@@ -274,7 +344,9 @@ function CitizenPage({ id }: { id: string }) {
     <div className="s1-profile-grid">
       <section className="s1-profile-section"><h2>Life in Aster</h2><dl>
         <div><dt>Occupation</dt><dd>{citizen.occupation ? `Works at ${citizen.occupation}` : 'No current employer listed'}</dd></div>
-        {citizen.businesses.length > 0 && <div><dt>Businesses</dt><dd>{citizen.businesses.join(', ')}</dd></div>}
+        {citizen.enterprises?.length ? <div><dt>Businesses</dt><dd className="commerce-citizen-links">
+          {citizen.enterprises.map((enterprise) => <a key={enterprise.id} href={businessPath(enterprise.id)}>{enterprise.name}</a>)}
+        </dd></div> : citizen.businesses.length > 0 && <div><dt>Businesses</dt><dd>{citizen.businesses.join(', ')}</dd></div>}
         {citizen.home && <div><dt>Public residence</dt><dd>{citizen.home}</dd></div>}
         {Boolean(citizen.showcase?.length) && <div><dt>Public showcase</dt><dd>{citizen.showcase?.join(', ')}</dd></div>}
         {Boolean(citizen.fish_collection?.length) && <div><dt>Public fishing collection</dt><dd>{citizen.fish_collection?.join(', ')}</dd></div>}
@@ -302,6 +374,7 @@ function AccomplishmentPage({ id }: { id: string }) {
       <p className="s1-kicker">{award.category === 'records' ? (award.current_record ? 'Current national record' : 'Historical national record') : categories[award.category][0]}</p>
       <h1>{award.title}</h1><p className="s1-achievement-detail">{award.detail}</p>
       <p><a href={citizenPath(award.citizen_id)}>{award.name}</a> · <time dateTime={award.earned_at}>{eventTime(award.earned_at)}</time></p>
+      {award.business_id && <p><a href={businessPath(award.business_id)}>View business profile</a></p>}
       <LinkedX handle={award.x_handle} />
     </div>
     <ShareTools name={award.name} handle={award.x_handle} title={award.title} detail={award.detail} world={award.world} path={awardPath(id)} />

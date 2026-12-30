@@ -31,9 +31,17 @@ const meta = (attribute, name, value) => `<meta ${attribute}="${name}" content="
 const publicRpcs = {
   citizens: 'get_s1_citizen', accomplishments: 'get_s1_accomplishment',
   campaigns: 'get_s2_campaign', elections: 'get_s2_election', decisions: 'get_s2_decision',
+  businesses: 'get_s3_business',
 }
+const publicRoute = new RegExp(`^/(${Object.keys(publicRpcs).join('|')})(?:/|$)`)
+const publicRecord = new RegExp(`^/(${Object.keys(publicRpcs).join('|')})/([1-9][0-9]{0,18})/?$`)
 
 function formatRecord(data, kind) {
+  if (kind === 'businesses') return {
+    name: data.name, title: data.region,
+    detail: data.description ?? `A player-owned ${data.industry.replaceAll('_', ' ')} in ${data.region}.`,
+    x_handle: null,
+  }
   if (kind === 'campaigns') return {
     name: data.citizen.name, title: data.slogan ?? 'Presidential campaign',
     detail: data.manifesto, x_handle: data.citizen.x_handle,
@@ -51,7 +59,7 @@ function formatRecord(data, kind) {
 
 function shareHtml(data, kind, path) {
   data = formatRecord(data, kind)
-  const recordTitle = kind === 'citizens' ? data.name : `${data.title} · ${data.name}`
+  const recordTitle = kind === 'citizens' || kind === 'businesses' ? data.name : `${data.title} · ${data.name}`
   const title = `${recordTitle} | Sovereign${simulated ? ' (Simulated QA)' : ''}`
   const handle = data.x_handle ? ` (@${data.x_handle})` : ''
   const description = kind === 'citizens' ? `${data.name}${handle}, a citizen in ${data.nation ?? data.world}.` : `${data.name}${handle} · ${data.detail}`
@@ -101,8 +109,8 @@ createServer(async (request, response) => {
       const result = await xUserInfo(pathname.slice('/.well-known/sovereign-x/'.length), request.headers.authorization)
       return reply(result.status, 'application/json', JSON.stringify(result.body))
     }
-    if (/^\/(citizens|accomplishments|campaigns|elections|decisions)(\/|$)/.test(pathname)) {
-      const route = /^\/(citizens|accomplishments|campaigns|elections|decisions)\/([1-9][0-9]{0,18})\/?$/.exec(pathname)
+    if (publicRoute.test(pathname)) {
+      const route = publicRecord.exec(pathname)
       const result = route && BigInt(route[2]) <= 9223372036854775807n
         ? await readPublicRecord(route[1], route[2]) : { status: 404 }
       const html = result.record ? shareHtml(result.record, route[1], `/${route[1]}/${route[2]}`)

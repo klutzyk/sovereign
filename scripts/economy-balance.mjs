@@ -358,6 +358,40 @@ console.table([0, 0.5, 1].map((sellThrough) => ({
   afterOneShiftSC: sc(Math.round(saleNet(15500) * sellThrough) - shelfCost - economy.wages.manufacturing),
 })));
 
+console.log("S3B shelf batches at the same 155 SC asking price. A single paid shift can make one, two or three batches.");
+const shelfOperatingCost = 2400;
+const cedarWayFreight = (woodUnits) => 500 + 34 * woodUnits * 8;
+const crewShelfScenarios = [
+  ["Owner only", 1, 0],
+  ["Crew, one batch", 1, economy.wages.manufacturing],
+  ["Crew, two batches", 2, economy.wages.manufacturing],
+  ["Credential, three batches", 3, economy.wages.manufacturing],
+];
+console.table(crewShelfScenarios.flatMap(([route, units, payroll]) =>
+  Array.from({ length: units + 1 }, (_, sold) => {
+    const cost = units * shelfCost + payroll;
+    const revenue = sold * saleNet(15500);
+    const greenwealdRebate = Math.floor(units * shelfOperatingCost * 500 / 10000);
+    return {
+      route, units, sold, unsold: units - sold,
+      baseCashFlowSC: sc(revenue - cost),
+      greenwealdLocalSC: sc(revenue - cost + greenwealdRebate),
+      greenwealdFreightSC: sc(revenue - cost + greenwealdRebate - cedarWayFreight(units * 3)),
+    };
+  })
+));
+console.log("Population scenarios with one workshop. A bookshelf has one ownership slot per citizen, and previous buyers may still own one.");
+console.table([
+  [1, 0, 0, "Owner can make stock solo and work at Public Works. Zero player sell-through."],
+  [3, 1, 1, "One worker and one outside buyer. A two-unit crew batch may leave one unit after the only available sale."],
+  [12, 3, 2, "Five regions can leave one or two independent buyers in reach. Small batches and local input sourcing matter."],
+  [25, 5, 4, "One small shop can reach the independent-customer threshold. Several shops can exhaust the same local pool."],
+  [100, 15, 12, "More repeat staffing and routes. Household ownership caps still constrain identical durable goods."],
+  [500, 60, 40, "Prices, stock and reliable staffing can differentiate firms. Established brands can concentrate attention."],
+].map(([activeCitizens, exampleReachableBuyers, exampleQualifiedBuyers, dynamics]) => ({
+  activeCitizens, exampleReachableBuyers, exampleQualifiedBuyers, dynamics,
+})));
+
 console.log("S2 project capacity under the current floor and cap, assuming a qualifying funding gap");
 const projectCap = 250_000;
 const protectedFloor = 1_000_000;

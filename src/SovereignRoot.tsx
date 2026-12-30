@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { ShieldAlert, ShieldCheck } from 'lucide-react'
 import { PreviewApp } from './PreviewApp'
 import { multiplayerConfigured } from './multiplayer/supabase'
+import { isPublicRoutePath } from './multiplayer/societySharing'
 import { characterPreferences, type CharacterPreferences } from './domain/preview'
 
 const Sandbox = lazy(() => import('./App'))
@@ -18,7 +19,7 @@ export default function SovereignRoot() {
   const [authIntent, setAuthIntent] = useState<'register' | 'signin'>('signin')
   const [previewPreferences, setPreviewPreferences] = useState<CharacterPreferences | undefined>()
 
-  if (/^\/(citizens|accomplishments|campaigns|elections|decisions)(\/|$)/.test(window.location.pathname)) {
+  if (isPublicRoutePath(window.location.pathname)) {
     return <Suspense fallback={<main className="connection-gate">Opening the public register…</main>}><PublicIdentity /></Suspense>
   }
 

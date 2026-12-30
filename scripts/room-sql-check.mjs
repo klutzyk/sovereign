@@ -3,6 +3,7 @@ import { landFish, verifyPx1e2 } from "./px1e2-sql-scenarios.mjs"
 import { prepareS1Career, verifyS1 } from "./s1-sql-scenarios.mjs"
 import { establishCivicCitizens, setDecisionPhase, setElectionPhase, verifyS2 } from "./s2-sql-scenarios.mjs"
 import { previousCareerDay, verifyS3Career } from "./s3-career-scenarios.mjs"
+import { fixtureBusinessCash, verifyS3Business } from "./s3-business-scenarios.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises"
@@ -139,7 +140,9 @@ try {
   await call(a, "settle_fishing", historicalSession, true, key())
   const civicUpgrade = files.findIndex((file) => file.includes("_s2_"))
   const careerUpgrade = files.findIndex((file) => file.includes("_s3_"))
+  const businessUpgrade = files.findIndex((file) => file.includes("_s3_business_"))
   assert.ok(civicUpgrade > exchangeUpgrade && careerUpgrade > civicUpgrade)
+  assert.ok(businessUpgrade > careerUpgrade)
   for (const file of files.slice(exchangeUpgrade, civicUpgrade)) await apply(file)
   const afterUpgrade = await upgradeState()
   assert.deepEqual(afterUpgrade, beforeUpgrade, "forward migrations preserve balances, ledgers and existing ownership")
@@ -290,10 +293,38 @@ try {
   await call(legacyWorker, "take_job", works, key())
   const legacyAssignment = (await call(legacyWorker, "begin_work_assignment", "wood", key())).assignment
   const beforeCareer = await upgradeState()
-  for (const file of files.slice(careerUpgrade)) await apply(file)
+  for (const file of files.slice(careerUpgrade, businessUpgrade)) await apply(file)
   assert.deepEqual(await upgradeState(), beforeCareer)
   await verifyS3Career({ owner, citizen, authenticate, anonymous, call, value, key, works, shop: shop.business_id,
     legacy: { worker: legacyWorker, assignment: legacyAssignment } })
+  const businessUpgradeState = async () => [
+    await upgradeState(),
+    await value(owner, `select jsonb_build_array(
+      (select jsonb_agg(to_jsonb(b) order by id) from public.businesses b),
+      (select jsonb_agg(to_jsonb(e) order by id) from public.employment_contracts e),
+      (select jsonb_agg(to_jsonb(s) order by business_id,possession_catalog_id) from public.business_product_stock s),
+      (select jsonb_agg(to_jsonb(e) order by shift_id) from private.career_evidence e),
+      (select jsonb_agg(to_jsonb(s) order by id) from public.consumer_sales s)) as value`),
+  ]
+  const linterPath = process.env.SOVEREIGN_SQL_ADVISORS_PATH
+  const linter = linterPath && await readFile(linterPath, "utf8")
+  const checkAdvisors = async () => {
+    await owner.query("begin read only")
+    try {
+      await owner.query("set local pgrst.db_schemas='public'")
+      const result = await owner.query(linter)
+      return (Array.isArray(result) ? result.at(-1) : result).rows
+    } finally { await owner.query("rollback") }
+  }
+  const beforeAdvisors = new Set(linter ? (await checkAdvisors()).map(({ cache_key }) => cache_key) : [])
+  const beforeBusiness = await businessUpgradeState()
+  for (const file of files.slice(businessUpgrade)) await apply(file)
+  assert.deepEqual(await businessUpgradeState(), beforeBusiness)
+  await verifyS3Business({ owner, citizen, authenticate, anonymous, call, value, key, works })
+  if (linter) {
+    const findings = (await checkAdvisors()).filter(({ cache_key }) => !beforeAdvisors.has(cache_key))
+    console.log("New isolated Supabase advisor findings:", findings.map(({ level, name, metadata, detail }) => ({ level, name, metadata, detail })))
+  }
   await owner.query(await readFile(new URL("../supabase/tests/multiplayer_invariants.sql", import.meta.url), "utf8"))
   if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify({ visit, rental: decoratedRental }))
   console.log("Room SQL passed: full migration chain, legacy upgrade, role grants, ownership, bounds, overlap, stale concurrent save, replay, resale and gifts, friends/blocks/privacy, tenancy/eviction, manufacturing and multiplayer invariants.")
@@ -318,6 +349,15 @@ try {
         election = await value(owner, "select id as value from public.elections where status='open'")
         await call(sessions.get("buyer").client, "register_campaign", election, "Make trade work for everyone",
           ["trade", "living_costs"], "I will lower barriers to regional trade and protect affordable food.", true, key())
+        if (process.env.SOVEREIGN_BROWSER_WORKSHOP === "1") {
+          const founder = sessions.get("visitor").client
+          const opening = await call(founder, "get_player_state")
+          const region = (await call(founder, "get_geography_state")).location.current_region_id
+          await fixtureBusinessCash(owner, opening.citizen.id, null, 200000)
+          const wood = await value(owner, `select mo.id as value from public.market_orders mo join public.resources r on r.id=mo.resource_id
+            where mo.origin_region_id=$1 and mo.status='open' and r.code='wood' and mo.remaining_quantity>=9 order by mo.id limit 1`, [region])
+          await call(founder, "buy_market_order", wood, 9, key())
+        }
       },
       civicPhase: async (phase) => {
         if (["polls", "certify"].includes(phase)) {

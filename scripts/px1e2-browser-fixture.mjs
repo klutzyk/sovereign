@@ -54,7 +54,7 @@ export async function serveFixture({ citizen, call, key, port, anonymous, prepar
       const identity = sessions.get(token)
       const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z][a-z0-9_]+)$/)?.[1]
       const caller = identity?.client ?? anonymous
-      if (!rpc || (!identity && !['get_s1_citizen', 'get_s1_accomplishment', 'get_s2_campaign', 'get_s2_election', 'get_s2_decision'].includes(rpc))) {
+      if (!rpc || (!identity && !['get_s1_citizen', 'get_s1_accomplishment', 'get_s2_campaign', 'get_s2_election', 'get_s2_decision', 'get_s3_business'].includes(rpc))) {
         return reply(404, { message: "Fixture endpoint unavailable" })
       }
       const fieldsList = Object.entries(fields)

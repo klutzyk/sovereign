@@ -179,3 +179,41 @@ At 12% income tax, two 65 SC Public Works briefs net 114.40 SC. A 65 SC brief fo
 The deterministic workshop case assumes one civic bookshelf at a 155 SC asking price, 45.60 SC in inputs and operating costs, one 90 SC paid shift and 5% market tax. Expected cash flow ranges from −135.60 SC with zero sales to −61.97 SC at 50% sell-through and 11.65 SC if the item sells. Freight, other sales and overhead sit outside this calculation. Monitor actual sell-through, unique buyers, wage coverage and regional concentration before changing costs or adding business rewards.
 
 The analysis also tests S2 appropriation headroom. The 2,500 SC project cap is 0.5% of the opening Treasury. The 10,000 SC floor constrains cash closer to depletion, and the exact eligible project gap constrains each vote. At 11,000 SC spendable, at most 1,000 SC in total can be newly reserved under the floor. Assess the mix of available projects and treasury usage before revisiting the cap. [Deterministic analysis](../scripts/economy-balance.mjs)
+
+## S3B · Paid workshop batches
+
+Owners can manufacture alone at the existing rate, or post one paid batch for an active employee. An entry-level employee can make one or two recipe batches per shift. A Certified Joiner can complete three in furniture production. Market Specialists can do the same at clothing and home decoration studios. Each additional batch uses the full recipe inputs and operating cost. The worker earns one normal contract wage and uses one of the same two daily and eight weekly paid shift slots. Their existing promotions and tax apply. Raw producers and carriers keep their existing operating and employment loops.
+
+Each business has one open crew batch and a separate crew production interval driven by the last crew recipe. Posting is a revocable invitation. A batch waits for materials and cash until settlement. Finishing revalidates the recipe, employment, eligibility, stock and full operating cost plus gross pay in one transaction. The existing regional rebate still has its own ledger movement. Workers add finished units to the business inventory and owners reserve and price them through the existing shop. Shop purchases transfer one real possession, debit the buyer, credit the business and settle market tax. Citizens collect in the seller's region. The exchange continues to reserve and settle raw materials and provides links from regional listings and business profiles.
+
+### Bookshelf sensitivity in SC
+
+Use three timber per shelf at the founding reference ask of 7.20 SC per unit, 24.00 SC operating cost, a 155.00 SC asking price, 5% market tax and a 90.00 SC gross employee shift. One completed sale credits the business 147.25 SC. Inventory has zero cash value until sale. The example assumes an unexpanded workshop and leaves out travel fares, registration, expansion, future price changes and the value of the owner's time. Wages vary with industry and promotion. These are illustrative asks and sell-through scenarios.
+
+| Route | Units made per run | None sold | One sold | Two sold | Three sold |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Owner only | 1 | −45.60 | 101.65 | | |
+| One paid batch | 1 | −135.60 | 11.65 | | |
+| Entry-level crew batch | 2 | −181.20 | −33.95 | 113.30 | |
+| Credentialed crew batch | 3 | −226.80 | −79.55 | 67.70 | 214.95 |
+
+The original S3A sensitivity still applies to one paid batch. Two or three lots spread one wage over more output without lowering the physical input cost per shelf. A two-unit batch needs both shelves sold at this price. Three units need at least two sales. Unsold units still tie up inventory and the cash spent producing them. A crew can run alongside the owner within separate production intervals. Compare that additional capacity with the cash available and the number of likely buyers.
+
+Greenweald's existing rebate returns 1.20 SC of the 24.00 SC operating cost per shelf when the Treasury can cover the transfer. System freight on the unmodified Cedar Way route costs 13.16 SC for three timber, 21.32 SC for six and 29.48 SC for nine. At the reference prices, a single paid shelf with freight and the rebate leaves −0.31 SC even if it sells. A two-shelf freight batch leaves −52.87 SC if one sells and 94.38 SC if both sell. Coach fare and time can make buying away from home less attractive. These are existing route and rebate parameters.
+
+Opening operating cash is 3,500 SC from the 4,500 SC registration payment. A two-shelf batch uses 181.20 SC including separately acquired inputs at the reference price. Nineteen such batches would use 3,442.80 SC from combined starter business funds and input expenditure. The inventory owner can source or pay for inputs separately, and unrelated shifts, expansions and stock accumulation change the actual runway. The private owner view displays cash, the cost of one shift per contract, and thirty-day realised shop and exchange receipts and cash outflows. Cash spent includes wages and other debits. The view has no mark-to-market inventory valuation.
+
+### Population and competition
+
+These stress cases use illustrative buyer pools. Each citizen can own one copy of a given durable good at a time. Purchase eligibility therefore depends on who already owns the item, has cash for it and can collect locally.
+
+| Active citizens | What happens to hiring, selling and entry |
+| ---: | --- |
+| 1 | The founding stock and Public Works support ordinary play, with no player-sale proceeds. A citizen can work, save for registration and manufacture solo. Crew slots and public commercial distinctions wait for other citizens. |
+| 3 | One workshop, one employee and one outside buyer can complete the full loop. If that buyer wants one shelf, a two-shelf batch still loses 33.95 SC at the reference price before freight and one shelf remains. Trades between the owner and staff do not qualify for the commercial distinction. |
+| 12 | Five regions can split a small audience, so one- and two-unit decisions matter. Freight, local inputs and working from an observed shelf shortage can affect a sale. A newcomer can enter at a standard wage without a credential. |
+| 25 | A regional specialist can serve three qualifying buyers. Several shops can quickly saturate demand for the same durable good and face low sell-through despite many listings. Hire for a batch you can fund. |
+| 100 | More buyers and employees can support specialisation and multiple viable routes. Regional statistics expose thin markets even when national activity looks healthy. Existing expansion increases capacity and cash exposure. |
+| 500 | Business concentration can follow early reputation, location and staffed capacity. Finite land can also constrain entry. An owner can compete on a specific product or region without owning the most wealth. Watch listing age, stock availability, distinct buying and hiring concentration as real data becomes available. |
+
+The thirty-day summary counts completed player-shop sales in the shop's region. It suppresses exact counts below three distinct buyers. The lowest asking price comes only from open shelf listings and has no clearing-price implication. The system reserves are finite and clearly labelled. The game offers no guaranteed buyer. [Deterministic analysis](../scripts/economy-balance.mjs)

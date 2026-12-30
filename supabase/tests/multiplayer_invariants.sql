@@ -350,3 +350,34 @@ begin
     )
   ) then raise exception 'trade credential lacks two independent briefs'; end if;
 end $$;
+
+-- S3B output, inputs and payroll must describe the same real batch.
+do $$
+begin
+  if exists (
+    select 1 from private.workshop_orders w
+    join public.consumer_production_runs p on p.id=w.run_id
+    join public.consumer_recipes r on r.id=w.recipe_id
+    join public.work_shifts s on s.id=w.shift_id
+    join public.employment_contracts e on e.id=s.contract_id
+    join public.businesses b on b.id=w.business_id
+    where p.business_id<>w.business_id or s.business_id<>w.business_id or e.business_id<>w.business_id
+      or p.recipe_id<>w.recipe_id or s.citizen_id<>e.citizen_id
+      or p.quantity_produced<>r.output_quantity*w.batches or p.operating_cost_cents<>r.operating_cost_cents*w.batches
+      or s.citizen_id=b.owner_citizen_id
+  ) then raise exception 'workshop order has inconsistent production or payroll proof'; end if;
+  if exists (
+    select 1 from private.workshop_orders w join public.consumer_recipe_inputs x on x.recipe_id=w.recipe_id
+    where w.run_id is not null and x.quantity*w.batches<>coalesce((
+      select sum(-m.quantity_delta) from public.inventory_movements m join public.inventories i on i.id=m.inventory_id
+      where m.reference_type='consumer_production_run' and m.reference_id=w.run_id
+        and m.movement_type='consumer_production_input' and i.owner_business_id=w.business_id and i.resource_id=x.resource_id
+    ),0)
+  ) then raise exception 'workshop output lacks the required input movements'; end if;
+  if has_table_privilege('anon','private.workshop_orders','SELECT')
+    or has_table_privilege('authenticated','private.workshop_orders','UPDATE')
+    or has_function_privilege('anon','public.complete_workshop_order(bigint,text)','EXECUTE')
+    or has_function_privilege('authenticated',
+      'private.settle_consumer_run(public.businesses,public.consumer_recipes,integer,text,public.employment_contracts)','EXECUTE')
+  then raise exception 'workshop authority is exposed to browser roles'; end if;
+end $$;

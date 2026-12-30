@@ -3,6 +3,7 @@ import { TownDiscovery, type DiscoveryEntry } from "./TownDiscovery";
 import { FishExchange } from "./FishExchange";
 import { Government, publicProjectEffect } from "./Government";
 import { CareerBoard, type CareerBrief, type CareerPortfolio } from "./CareerBoard";
+import { BusinessMark, businessPath, CommercialPulse, commerceMoney, OrderReadiness, ReportBusiness, useCommerce, useWorkshopClock, WorkshopPlanner, workshopTrade, type BusinessDesk } from "./Commerce";
 import { Artwork } from "../art/Artwork";
 import {
   useCallback,
@@ -73,7 +74,6 @@ import { FurnitureArtwork } from "../home/HomeArt";
 import type {
   Business,
   InventoryItem,
-  MarketOrder,
   PersonalContext,
   LifeState,
   OwnedPossession,
@@ -106,7 +106,7 @@ type Page =
   | "fishing"
   | "life"
   | "account";
-type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "furnishings" | "decorate" | "fish-inventory" | "fish-market" | "fishing-journal" | "goals" | "citizens" | "friends" | "community" | "discussions" | "rankings" | "explore" | "opportunities" | "travel" | "trade" | "events" | "government" | "work" | "hobbies" | "fishing" | "business";
+type ContextSection = "home" | "character" | "garage" | "properties" | "collections" | "furnishings" | "decorate" | "fish-inventory" | "fish-market" | "fishing-journal" | "goals" | "citizens" | "friends" | "community" | "discussions" | "rankings" | "explore" | "opportunities" | "travel" | "trade" | "exchange" | "events" | "government" | "work" | "hobbies" | "fishing" | "business";
 type Navigate = (page: Page, section?: ContextSection, target?: string) => void;
 const currentTarget = () => window.location.hash.replace(/^#\/?/, "").split("/")[2] ?? "";
 const ambitionRoutes: Record<AmbitionDestination, readonly [Page, ContextSection?]> = {
@@ -130,7 +130,7 @@ const parseMultiplayerRoute = (): { page: Page; section?: ContextSection } => {
   const [area, section] = window.location.hash.replace(/^#\/?/, "").split("/") as [string, ContextSection | undefined];
   if (area === "life") return { page: "life", section: section ?? "home" };
   if (area === "people") return { page: "society", section: section ?? "citizens" };
-  if (area === "town") return { page: section === "government" ? "government" : "world", section: section ?? "explore" };
+  if (area === "town") return { page: section === "government" ? "government" : section === "exchange" ? "marketplace" : "world", section: section ?? "explore" };
   if (area === "activities") {
     if (section === "work") return { page: "employment", section };
     if (section === "fishing") return { page: "fishing", section };
@@ -150,7 +150,7 @@ function xCallbackFailed() {
 const pathFor = (page: Page, section?: ContextSection) => {
   if (page === "life") return `#/life/${section ?? "home"}`;
   if (page === "society") return `#/people/${section ?? "citizens"}`;
-  if (page === "world" || page === "marketplace" || page === "government" || page === "news") return `#/town/${section ?? (page === "marketplace" ? "trade" : page === "government" ? "government" : "explore")}`;
+  if (page === "world" || page === "marketplace" || page === "government" || page === "news") return `#/town/${section ?? (page === "marketplace" ? "exchange" : page === "government" ? "government" : "explore")}`;
   if (page === "employment") return "#/activities/work";
   if (page === "fishing") return "#/activities/fishing";
   if (page === "businesses") return "#/activities/business";
@@ -167,11 +167,10 @@ const navItems: Array<{ page: Page; label: string; icon: typeof Map }> = [
 ];
 const townSections: Array<{ id: ContextSection; text: string }> = [
   { id: "explore", text: "Explore" }, { id: "opportunities", text: "Local Opportunities" }, { id: "travel", text: "Travel" },
-  { id: "trade", text: "Trade" }, { id: "fish-market", text: "Fish listings" }, { id: "events", text: "Events & Projects" },
+  { id: "trade", text: "Trade" }, { id: "exchange", text: "Resource exchange" }, { id: "fish-market", text: "Fish listings" }, { id: "events", text: "Events & Projects" },
   { id: "government", text: "Government" },
 ];
-const money = (cents: number) =>
-  `${(cents / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SC`;
+const money = commerceMoney;
 const dateTime = (value: string | null) =>
   value
     ? `${new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(new Date(value))} UTC`
@@ -399,7 +398,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
 
   const navigate: Navigate = (nextPage, nextSection, nextTarget) => {
     setTarget(nextTarget ?? "");
-    setPage(nextPage === "activities" && nextSection === "work" ? "employment"
+    setPage(nextPage === "world" && nextSection === "exchange" ? "marketplace"
+      : nextPage === "activities" && nextSection === "work" ? "employment"
       : nextPage === "activities" && nextSection === "fishing" ? "fishing"
       : nextPage === "activities" && nextSection === "business" ? "businesses" : nextPage);
     setSection(nextSection);
@@ -462,7 +462,8 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
     return <LoadingScreen message="Opening the shared national record…" />;
 
   const initials = player.citizen.username.slice(0, 2).toUpperCase();
-  const navPage = page === "employment" ? "activities" : page === "government" ? "world" : page;
+  const navPage = page === "employment" || page === "businesses" || page === "fishing" ? "activities"
+    : page === "government" || page === "marketplace" ? "world" : page;
   const renderPage = () => {
     const shared = {
       player,
@@ -512,7 +513,7 @@ export function MultiplayerApp({ onOpenDemo, initialAuthMode = "signin", preview
           <LoadingScreen message="Opening the citizen directory…" />
         );
       case "marketplace":
-        return <Marketplace {...shared} />;
+        return <Marketplace key={target} {...shared} target={target} navigate={navigate} />;
       case "businesses":
         return <Businesses {...shared} />;
       case "employment":
@@ -1433,6 +1434,7 @@ function PersistentRoom({ room, possessions, action, actionKey, onSaved }: {
 
 function Life({
   player,
+  geography,
   lifeState,
   roomState: primaryRoom,
   vehicleState,
@@ -1444,6 +1446,7 @@ function Life({
   section,
   navigate,
 }: PageProps & { lifeState: LifeState; vehicleState: VehicleState; wealthState: WealthState; fishingState?: FishingState | null; section: ContextSection; navigate: Navigate }) {
+  const [shopRegion, setShopRegion] = useState(0);
   const [displayName, setDisplayName] = useState(lifeState.profile.display_name);
   const [biography, setBiography] = useState(lifeState.profile.biography ?? "");
   const [avatar, setAvatar] = useState<PreviewAvatar>({
@@ -1772,23 +1775,37 @@ function Life({
 
       {section === "furnishings" && <section className="life-section player-shops">
         <div className="section-title"><div><p>PLAYER-OWNED SHOPS</p><h2>Made and sold in Aster</h2></div><Store /></div>
-        <p className="section-intro">Compare real business stock. Your payment goes to the seller, with the displayed market tax settled automatically.</p>
+        <p className="section-intro">Buy real goods from local shops and collect them in the shop’s region.</p>
+        {geography && <label className="commerce-region">Shop region <select value={shopRegion} onChange={(event) => setShopRegion(Number(event.target.value))}>
+          <option value={0}>All regions</option>
+          {geography.regions.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
+        </select></label>}
         <div className="possession-grid">
-          {lifeState.shop_listings.map((listing) => {
+          {lifeState.shop_listings.filter((listing) => !shopRegion ||
+            geography?.businesses.some((business) => business.id === listing.business_id && business.region_id === shopRegion)).map((listing) => {
             const owned = ownedCatalogIds.has(listing.product_id);
+            const mine = listing.owner_citizen_id === player.citizen.id;
+            const regionId = geography?.businesses.find((business) => business.id === listing.business_id)?.region_id;
+            const region = geography?.regions.find((item) => item.id === regionId);
+            const remote = !!region && region.id !== geography?.location.current_region_id;
             return <article key={listing.id} id={"shop-" + listing.id} tabIndex={-1} className={`possession-card item-${listing.visual_style}`}>
               {footprints[listing.visual_style] ? <div className="home-shop-art"><FurnitureArtwork assetId={listing.visual_style} /></div> : <CataloguePossession visualId={listing.visual_style} />}
               <span>{listing.system_operated ? "SYSTEM FALLBACK" : "PLAYER SHOP"} · {listing.remaining_quantity} left</span>
               <h3>{listing.product_name}</h3><p>{listing.description}</p>
-              <small>Sold by {listing.business_name}{listing.owner_username ? ` · ${listing.owner_username}` : ""}</small>
+              <small>{listing.system_operated ? listing.business_name : <a href={businessPath(listing.business_id)}>{listing.business_name}</a>}{region && ` · ${region.name}`}</small>
               <strong>{money(listing.unit_price_cents)}</strong>
-              <button className="button button-gold" disabled={owned || busy || player.account.balance_cents < listing.unit_price_cents}
+              {mine ? <button className="button button-ghost" disabled={busy} onClick={() => void action("cancel_consumer_listing",
+                { p_listing_id: listing.id, p_idempotency_key: actionKey() }, "Listing closed. Unsold stock is available again.")}>Close listing</button>
+                : remote && !owned ? <a className="button button-ghost" href={`#/town/travel/region-${regionId}`}>Travel to collect</a>
+                : <button className="button button-gold" disabled={owned || busy || player.account.balance_cents < listing.unit_price_cents}
                 onClick={() => { if (window.confirm(`Buy ${listing.product_name} from ${listing.business_name} for ${money(listing.unit_price_cents)}?`)) void action("buy_consumer_product", { p_listing_id: listing.id, p_idempotency_key: actionKey() }, `${listing.product_name} is now yours.`); }}>
                 {owned ? "Owned" : player.account.balance_cents < listing.unit_price_cents ? "Not enough money" : "Buy from shop"}
-              </button>
+              </button>}
             </article>;
           })}
-          {!lifeState.shop_listings.length && <Empty text="No player shop has stock right now." />}
+          {!lifeState.shop_listings.some((listing) => !shopRegion ||
+            geography?.businesses.some((business) => business.id === listing.business_id && business.region_id === shopRegion)) &&
+              <Empty text="No shops have stock in this selection." />}
         </div>
       </section>}
 
@@ -1872,10 +1889,17 @@ function Life({
   );
 }
 
-function Marketplace({ player, world, personalContext, busy, action, actionKey }: PageProps) {
-  const [selected, setSelected] = useState<MarketOrder | null>(
-    world.market_orders[0] ?? null,
-  );
+function Marketplace({ player, world, geography, personalContext, busy, action, actionKey, target, navigate }: PageProps & { target: string; navigate: Navigate }) {
+  const [selectedId, setSelectedId] = useState(target.startsWith("order-") ? Number(target.slice(6)) : 0);
+  const [regionId, setRegionId] = useState(0);
+  const orderRegions = new globalThis.Map(geography?.market_orders.map((order) => [order.id, order.region_id] as const));
+  const regions = new globalThis.Map(geography?.regions.map((region) => [region.id, region.name] as const));
+  const orders = world.market_orders.filter((order) => !regionId || orderRegions.get(order.id) === regionId);
+  const selected = orders.find((order) => order.id === selectedId) ?? orders[0];
+  const selectedRegion = selected && orderRegions.get(selected.id);
+  const remote = Boolean(selectedRegion && selectedRegion !== geography?.location.current_region_id);
+  const mine = selected && (selected.seller_citizen_id === player.citizen.id ||
+    player.businesses.some((business) => business.id === selected.seller_business_id));
   const buy = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selected) return;
@@ -1909,18 +1933,13 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
     player.inventory.find((entry) => entry.code === code)?.quantity ?? 0;
   const foodSubsidy = personalContext?.programs;
   return (
-    <div className="page-stack">
-      <Header
-        eyebrow="NATIONAL EXCHANGE"
-        title="Marketplace"
-        detail="Orders contain real reserved inventory. Settlement, tax, and ownership transfer occur in one database transaction."
-        aside={
-          <div className="market-balance">
-            <span>AVAILABLE BALANCE</span>
-            <strong>{money(player.account.balance_cents)}</strong>
-          </div>
-        }
-      />
+    <div className="page-stack commerce-exchange">
+      <header className="career-header">
+        <h1>Marketplace</h1>
+        <div className="market-balance"><span>AVAILABLE BALANCE</span><strong>{money(player.account.balance_cents)}</strong></div>
+        <p>Buy timber, fibre and other inputs in the listing’s region.</p>
+      </header>
+      <ContextNav label="Town sections" active="exchange" navigate={(next) => navigate(next === "government" ? "government" : "world", next)} items={townSections} />
       <div className="market-layout">
         <Panel className="order-book">
           <div className="section-title">
@@ -1929,15 +1948,21 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
               <h2>National order book</h2>
             </div>
             <span className="trust-label">
-              {world.market_orders.length} open
+              {orders.length} open
             </span>
           </div>
+          {geography && <label className="commerce-region commerce-exchange-region">Region <select value={regionId} onChange={(event) => setRegionId(Number(event.target.value))}>
+            <option value={0}>All regions</option>
+            {geography.regions.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
+          </select></label>}
           <div className="order-list">
-            {world.market_orders.map((order) => (
+            {orders.map((order) => (
               <button
                 key={order.id}
+                id={`order-${order.id}`}
                 className={selected?.id === order.id ? "selected" : ""}
-                onClick={() => setSelected(order)}
+                aria-pressed={selected?.id === order.id}
+                onClick={() => setSelectedId(order.id)}
               >
                 <span
                   className={`commodity-icon commodity-${order.resource_code}`}
@@ -1959,7 +1984,7 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
                 <span>
                   <strong>{order.resource_name}</strong>
                   <small>
-                    {order.seller_name}{" "}
+                    {[order.seller_name, regions.get(orderRegions.get(order.id) ?? 0)].filter(Boolean).join(" · ")}{" "}
                     {order.system_operated && <em>SYSTEM RESERVE</em>}
                   </small>
                 </span>
@@ -2003,9 +2028,8 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
                   ? ` Treasury subsidy: ${(foodSubsidy.food_subsidy_bps / 100).toFixed(2)}% on eligible units (${foodSubsidy.food_subsidized_units_today}/${foodSubsidy.food_subsidy_daily_unit_limit} used today). Your final debit is calculated by the server.`
                   : " Included in the listed gross price; transferred to the treasury."}
               </div>
-              <button className="button button-gold" disabled={busy}>
-                Purchase from this order
-              </button>
+              {remote && !mine ? <a className="button button-ghost" href={`#/town/travel/region-${selectedRegion}`}>Travel to collect</a>
+                : <button className="button button-gold" disabled={busy || mine}>{mine ? "Your listing" : "Purchase from this order"}</button>}
             </form>
           ) : (
             <Empty text="No sell orders are open." />
@@ -2132,7 +2156,13 @@ function Marketplace({ player, world, personalContext, busy, action, actionKey }
   );
 }
 
-function Businesses({ player, world, lifeState, wealthState, busy, action, actionKey }: PageProps) {
+function Businesses({ player, world, geography, lifeState, wealthState, busy, action, actionKey, serverClockOffset = 0 }: PageProps) {
+  const { data: commerce, error } = useCommerce(player);
+  const [directoryRegion, setDirectoryRegion] = useState(0);
+  const regionIds = new globalThis.Map(geography?.businesses.map((business) => [business.id, business.region_id] as const));
+  const regionNames = new globalThis.Map(geography?.regions.map((region) => [region.id, region.name] as const));
+  const directory = world.businesses.filter((business) => !business.is_system_operated && business.status === "active" &&
+    (!directoryRegion || regionIds.get(business.id) === directoryRegion));
   const register = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -2141,37 +2171,24 @@ function Businesses({ player, world, lifeState, wealthState, busy, action, actio
       {
         p_name: String(data.get("name")),
         p_business_type: String(data.get("type")),
-        p_plot_id: null,
+        p_plot_id: Number(data.get("plot")) || null,
         p_idempotency_key: actionKey(),
       },
       "Enterprise registered with an operating account and plot.",
     );
   };
   return (
-    <div className="page-stack">
-      <Header
-        eyebrow="ENTERPRISE REGISTRY"
-        title="Businesses"
-        detail="Player-owned production is funded from business accounts and settled by authoritative recipes."
-        aside={
-          <div className="header-stat">
-            <span>REGISTRATION COST</span>
-            <strong>{money(1_200_000)}</strong>
-            <small>Includes {money(350_000)} operating cash</small>
-          </div>
-        }
-      />
-      <Panel className="business-form">
+    <div className="page-stack commerce-page">
+      <header className="career-header">
+        <h1>Businesses</h1>
+        <a className="button button-ghost" href="#/life/furnishings">Browse shops</a>
+      </header>
+      {error && <p role="status">Crew orders and regional sales summaries are unavailable.</p>}
+      {!!commerce?.demand.length && <CommercialPulse demand={commerce.demand} regions={geography?.regions ?? []} />}
+      <details className="business-form commerce-registration" open={!player.businesses.length || undefined}>
+        <summary>Start a business</summary>
         <form onSubmit={register}>
-          <div>
-            <span className="eyebrow">FOUND AN ENTERPRISE</span>
-            <h2>Create a public company</h2>
-            <p>
-              The registry assigns the least expensive available plot. All fees
-              flow to the treasury; opening cash is explicitly transferred to
-              the business account.
-            </p>
-          </div>
+          <p>Register for {money(450_000)}, including {money(350_000)} to get your business running.</p>
           <label>
             Business name
             <input name="name" minLength={3} maxLength={80} required />
@@ -2190,29 +2207,44 @@ function Businesses({ player, world, lifeState, wealthState, busy, action, actio
               <option value="logistics">Logistics company</option>
             </select>
           </label>
-          <button className="button button-gold" disabled={busy}>
-            Register enterprise
+          <label>
+            Location
+            <select name="plot">
+              <option value="">First available plot</option>
+              {commerce?.plots.map((plot) => <option key={plot.id} value={plot.id}>{plot.region} · {plot.name}</option>)}
+            </select>
+          </label>
+          <button className="button button-gold" disabled={busy || player.account.balance_cents < 450_000}>
+            {player.account.balance_cents < 450_000 ? "Keep saving" : "Register business"}
           </button>
         </form>
-      </Panel>
-      <Panel>
+      </details>
+      {!!player.businesses.length && <section className="commerce-operations" aria-label="Your businesses">
         <div className="section-title">
           <div>
-            <p>YOUR HOLDINGS</p>
-            <h2>Controlled enterprises</h2>
+            <h2>Your businesses</h2>
           </div>
         </div>
         <div className="owned-grid">
-          {player.businesses.length ? (
-            player.businesses.map((business) => (
+          {player.businesses.map((business) => (
               <BusinessCard
                 key={business.id}
                 business={business}
+                desk={commerce?.owned.find((entry) => entry.id === business.id)}
+                clockOffset={serverClockOffset}
+                personalBalance={player.account.balance_cents}
                 wealth={wealthState?.businesses.find((entry) => entry.id === business.id)}
                 recipes={lifeState?.consumer_recipes.filter((recipe) => recipe.business_type === business.business_type) ?? []}
                 products={lifeState?.business_products.filter((product) => product.business_id === business.id) ?? []}
                 playerInventory={player.inventory}
                 busy={busy}
+                onPostBatch={(recipe, batches) => action("post_workshop_order",
+                  { p_business_id: business.id, p_recipe_id: recipe, p_batches: batches, p_idempotency_key: actionKey() },
+                  "Crew batch posted. Your employees can see it in Work.")}
+                onCancelBatch={(id) => action("cancel_workshop_order", { p_order_id: id, p_idempotency_key: actionKey() }, "Crew batch cancelled.")}
+                onFund={(amount) => action("capitalize_business",
+                  { p_business_id: business.id, p_amount_cents: amount, p_idempotency_key: actionKey() },
+                  "Moved your money into the business.")}
                 onProduce={() =>
                   action(
                     "produce_business",
@@ -2262,51 +2294,35 @@ function Businesses({ player, world, lifeState, wealthState, busy, action, actio
                   `${business.name} expanded its ${type} capability.`,
                 )}
               />
-            ))
-          ) : (
-            <Empty text="You do not control a registered enterprise yet." />
-          )}
+          ))}
         </div>
-      </Panel>
+      </section>}
       <Panel>
         <div className="section-title">
-          <div>
-            <p>NATIONAL REGISTRY</p>
-            <h2>Operating enterprises</h2>
-          </div>
+          <h2>Business directory</h2>
+          {geography && <label className="commerce-region">Region <select value={directoryRegion} onChange={(event) => setDirectoryRegion(Number(event.target.value))}>
+            <option value={0}>All regions</option>
+            {geography.regions.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
+          </select></label>}
         </div>
         <div className="enterprise-grid">
-          {world.businesses.map((business) => (
+          {directory.map((business) => (
             <article key={business.id} id={"enterprise-" + business.id} tabIndex={-1}>
-              <span className="industry-icon">
-                <Factory />
-              </span>
+              <BusinessMark industry={business.business_type} />
               <div>
-                <span>
-                  {business.is_system_operated
-                    ? "SYSTEM OPERATED"
-                    : "PLAYER OWNED"}
-                </span>
-                <h3>{business.name}</h3>
+                <h3><a href={businessPath(business.id)}>{business.name}</a></h3>
                 <p>
-                  {business.owner_username ?? "Founding charter"} ·{" "}
-                  {titleCase(business.business_type)}
+                  {[titleCase(business.business_type), regionNames.get(regionIds.get(business.id) ?? 0)].filter(Boolean).join(" · ")}
                 </p>
+                {business.employee_count < business.job_slots && <a className="commerce-vacancy-link" href={`#/activities/work/work-${business.id}`}>
+                  {business.job_slots - business.employee_count} open {(business.job_slots - business.employee_count) === 1 ? "job" : "jobs"}
+                </a>}
               </div>
-              <dl>
-                <div>
-                  <dt>Workers</dt>
-                  <dd>
-                    {business.employee_count}/{business.job_slots}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Wage</dt>
-                  <dd>{money(business.wage_cents)}</dd>
-                </div>
-              </dl>
+              {business.owner_citizen_id !== player.citizen.id && <ReportBusiness busy={busy} onReport={(reason) =>
+                action("report_business", { p_business_id: business.id, p_reason: reason, p_idempotency_key: actionKey() }, "Business report sent for review.")} />}
             </article>
           ))}
+          {!directory.length && <Empty text="No player businesses in this selection." />}
         </div>
       </Panel>
     </div>
@@ -2315,11 +2331,17 @@ function Businesses({ player, world, lifeState, wealthState, busy, action, actio
 
 function BusinessCard({
   business,
+  desk,
+  clockOffset,
+  personalBalance,
   wealth,
   recipes,
   products,
   playerInventory,
   busy,
+  onPostBatch,
+  onCancelBatch,
+  onFund,
   onProduce,
   onList,
   onManufacture,
@@ -2329,11 +2351,17 @@ function BusinessCard({
   onExpand,
 }: {
   business: Business;
+  desk?: BusinessDesk;
+  clockOffset: number;
+  personalBalance: number;
   wealth: WealthState["businesses"][number] | undefined;
   recipes: LifeState["consumer_recipes"];
   products: LifeState["business_products"];
   playerInventory: InventoryItem[];
   busy: boolean;
+  onPostBatch: (recipe: number, batches: number) => Promise<boolean>;
+  onCancelBatch: (id: number) => Promise<boolean>;
+  onFund: (cents: number) => Promise<boolean>;
   onProduce: () => Promise<boolean>;
   onList: (
     resource: string,
@@ -2356,31 +2384,49 @@ function BusinessCard({
     );
   };
   const available = business.inventory.filter((item) => item.quantity > 0);
+  const trade = workshopTrade(business.business_type);
   return (
     <article className="owned-business">
-      <div className="business-banner">
-        <Factory />
-        <span>{titleCase(business.status)}</span>
-      </div>
-      <h3>{business.name}</h3>
-      <p>
-        {titleCase(business.business_type)} · Plot {business.plot_id}
-      </p>
-      {wealth?.brand_name && <p className="business-brand"><strong>{wealth.brand_name}</strong> · {wealth.description || "Independent Aster establishment"}{wealth.establishment_count > 1 ? ` · ${wealth.establishment_count} establishments` : ""}</p>}
+      <header className="commerce-business-header">
+        <BusinessMark industry={business.business_type} emblem={wealth?.brand_name ? wealth.emblem : null} colour={wealth?.brand_colour} />
+        <div><h3>{business.name}</h3>
+          <p>{[titleCase(business.business_type), desk?.region].filter(Boolean).join(" · ")}</p></div>
+        <a className="button button-ghost" href={businessPath(business.id)}>Public profile</a>
+      </header>
       <dl>
         <div>
           <dt>Operating cash</dt>
           <dd>{money(business.account.balance_cents)}</dd>
         </div>
         <div>
-          <dt>Wage</dt>
+          <dt>Advertised shift wage</dt>
           <dd>{money(business.wage_cents)}</dd>
         </div>
         <div>
-          <dt>Last production</dt>
-          <dd>{dateTime(business.last_produced_at)}</dd>
+          <dt>Staff</dt>
+          <dd>{desk ? `${desk.employee_count} of ${business.job_slots} hired` : "—"}</dd>
         </div>
       </dl>
+      {desk && <details className="commerce-finance">
+        <summary>Cash and payroll</summary>
+        <p>{money(desk.one_shift_payroll_cents)} if every current employee works one shift.</p>
+        {desk.one_shift_payroll_cents > business.account.balance_cents && <p role="status">Operating cash falls short of one shift per employee.</p>}
+        <dl>
+          <div><dt>Shop &amp; exchange receipts (30 days)</dt><dd>{money(desk.sales_cents)}</dd></div>
+          <div><dt>Cash spent (30 days)</dt><dd>{money(desk.expenses_cents)}</dd></div>
+          <div><dt>Spent on wages (30 days)</dt><dd>{money(desk.payroll_cents)}</dd></div>
+        </dl>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          const amount = scToCents(new FormData(event.currentTarget).get("capital"));
+          if (amount) void onFund(amount);
+        }}>
+          <label>From your wallet (SC)<input name="capital" type="number" min="1" max={Math.min(personalBalance, 100_000_000) / 100} step="0.01" required /></label>
+          <button className="button button-ghost" disabled={busy || personalBalance < 100}>Add operating cash</button>
+        </form>
+      </details>}
+      {desk && trade && <WorkshopPlanner desk={desk} trade={trade} recipes={recipes} clockOffset={clockOffset} busy={busy}
+        onPost={onPostBatch} onCancel={onCancelBatch} />}
       <details className="business-expansion">
         <summary>Brand and expansion</summary>
         <form className="mini-listing" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void onIdentity(String(data.get("brand")), String(data.get("description")), String(data.get("emblem")), String(data.get("colour")), String(data.get("specialisation"))); }}>
@@ -2403,7 +2449,7 @@ function BusinessCard({
         event.preventDefault(); const data = new FormData(event.currentTarget);
         void onDeposit(String(data.get("resource")), Number(data.get("quantity")));
       }}>
-        <strong>Move your resources into this business</strong>
+        <strong>Move your resources into this business <a className="commerce-vacancy-link" href="#/town/exchange">Find inputs</a></strong>
         <select name="resource" required>{playerInventory.filter((item) => item.quantity - item.reserved_quantity > 0).map((item) => <option key={item.code} value={item.code}>{item.name} · {item.quantity - item.reserved_quantity} available</option>)}</select>
         <input aria-label="Resource deposit quantity" name="quantity" type="number" min="1" defaultValue="1" required />
         <button className="button button-ghost" disabled={busy || !playerInventory.some((item) => item.quantity - item.reserved_quantity > 0)}>Move resources</button>
@@ -2483,15 +2529,22 @@ type WorkplaceState = {
   assignment: { id: string; profession: Profession; brief?: CareerBrief["id"] | null; advanced: boolean; expires_at: string; receipt: WorkReceipt | null } | null;
 };
 
-function Employment({ player, world, lifeState, busy, action, actionKey, navigate }: PageProps & { navigate: (page: Page) => void }) {
+function Employment({ player, world, lifeState, geography, busy, action, actionKey, navigate, serverClockOffset = 0 }: PageProps & { navigate: (page: Page) => void }) {
   const client = requireSupabase();
   const [workplace, setWorkplace] = useState<WorkplaceState | null>(null);
   const [receipt, setReceipt] = useState<WorkReceipt | null>(null);
+  const [dismissedAssignment, setDismissedAssignment] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const assignmentPanel = useRef<HTMLDivElement>(null);
   const focusAssignment = useRef(false);
   const employment = player.employment;
+  const trade = employment ? workshopTrade(employment.business_type) : null;
+  const commerce = useCommerce(player, Boolean(trade));
+  const workshop = commerce.data?.employment;
+  const order = workshop?.order;
+  const now = useWorkshopClock(serverClockOffset, order?.ready_at);
+  const [crewReceipt, setCrewReceipt] = useState<{ product_name: string; quantity_produced: number } | null>(null);
   const profile = lifeState?.profile;
   const avatar = profile?.skin_tone ? {
     skin: profile.skin_tone, hair: profile.hairstyle, hairColour: profile.hair_colour,
@@ -2506,7 +2559,7 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
     });
     return () => { active = false; };
   }, [client, employment]);
-  const assignment = workplace?.assignment;
+  const assignment = workplace?.assignment?.id === dismissedAssignment ? null : workplace?.assignment;
   const standardReceipt = closing ? receipt : !assignment ? workplace?.pay_slip : null;
   const assignmentBrief = assignment?.brief
     ? workplace?.career?.[assignment.profession].briefs.find(({ id }) => id === assignment.brief)
@@ -2526,6 +2579,7 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
   const jobs = world.businesses.filter(
     (business) =>
       business.status === "active" &&
+      business.owner_citizen_id !== player.citizen.id &&
       business.employee_count < business.job_slots,
   );
   const startAssignment = (profession: Profession, brief?: CareerBrief) => {
@@ -2544,6 +2598,15 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
   const careerBoard = workplace?.career && <CareerBoard career={workplace.career}
     available={workplace.professions} active={assignment?.receipt ? null : assignment ?? null}
     canStart={Boolean(employment && !workplace.paid && !receipt)} busy={busy} onStart={startAssignment} />;
+  const acceptPay = (next: WorkReceipt) => {
+    setReceipt(next);
+    setClosing(true);
+    setWorkplace((current) => current ? { ...current,
+      shifts_today: next.shifts_today ?? current.shifts_today,
+      shifts_this_week: next.shifts_this_week ?? current.shifts_this_week,
+      paid: (next.shifts_today ?? 0) >= current.daily_limit || (next.shifts_this_week ?? 0) >= current.weekly_limit,
+    } : current);
+  };
   return (
     <div className="page-stack career-page">
       <header className="career-header">
@@ -2559,7 +2622,8 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
           <div>
             <span className="eyebrow">ACTIVE CONTRACT</span>
             <h2>{player.employment.occupation}</h2>
-            <p>{player.employment.business_name} · Contract level {player.employment.career_level}</p>
+            <p>{world.businesses.find(({ id }) => id === player.employment?.business_id)?.is_system_operated ? player.employment.business_name
+              : <a href={businessPath(player.employment.business_id)}>{player.employment.business_name}</a>} · Contract level {player.employment.career_level}</p>
           </div>
           <div className="job-pay">
             <span>GROSS SHIFT WAGE</span>
@@ -2575,15 +2639,7 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
                   "work_shift",
                   { p_idempotency_key: actionKey() },
                   "Shift completed. Net wages and tax were settled.",
-                  (data) => {
-                    const next = data as WorkReceipt;
-                    setReceipt(next); setClosing(true);
-                    setWorkplace((current) => current ? { ...current,
-                      shifts_today: next.shifts_today ?? current.shifts_today,
-                      shifts_this_week: next.shifts_this_week ?? current.shifts_this_week,
-                      paid: (next.shifts_today ?? 0) >= current.daily_limit || (next.shifts_this_week ?? 0) >= current.weekly_limit,
-                    } : current);
-                  },
+                  (data) => { setCrewReceipt(null); acceptPay(data as WorkReceipt); },
                 )
               }
             >
@@ -2606,10 +2662,31 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
           </div>
         </Panel>
       ) : null}
+      {employment && trade && <section className="commerce-workshop commerce-worker" aria-label="Production work">
+        <header><Anvil size={20} aria-hidden="true" /><h2>Production work</h2>
+          <button className="button button-ghost" disabled={busy} onClick={commerce.reload}>Check for batches</button>
+        </header>
+        {workshop && order ? <div className="commerce-order">
+          <div><strong>Make {order.units} × {order.product_name}</strong>
+            <OrderReadiness order={order} now={now} />
+            <small>{order.requires_credential && !workshop.qualified ? `Requires ${trade}.` : "Uses one paid shift. Finished goods go into your employer’s shop stock."}</small>
+          </div>
+          <button className="button button-gold" disabled={busy || !workplace || workplace.paid || Boolean(receipt) ||
+            !order.cash_ready || !order.inputs_ready || Boolean(order.ready_at && Date.parse(order.ready_at) > now) ||
+            (order.requires_credential && !workshop.qualified)}
+            onClick={() => void action("complete_workshop_order", { p_order_id: order.id, p_idempotency_key: actionKey() }, "Batch made and wage paid.", (data) => {
+              const result = data as { pay: WorkReceipt; product_name: string; quantity_produced: number };
+              setCrewReceipt(result);
+              acceptPay(result.pay);
+            })}>Complete paid batch</button>
+        </div> : <p role="status">{commerce.error ? "Production work is unavailable."
+          : commerce.data ? "Your employer has no open production batch." : "Checking for production batches…"}</p>}
+      </section>}
       {employment && loadError && <p role="status">Interactive assignments are unavailable on this server. Standard shifts are open.</p>}
-      {employment && standardReceipt && <Panel>
+      {employment && standardReceipt && <Panel className="commerce-payslip">
+        {crewReceipt && <p className="commerce-receipt"><strong>Batch complete</strong> · {crewReceipt.quantity_produced} × {crewReceipt.product_name} added to shop stock.</p>}
         <PaySlip receipt={standardReceipt} />
-        {!workplace?.paid && receipt && <button className="button button-ghost" onClick={() => { setReceipt(null); setClosing(false); }}>Plan another paid shift</button>}
+        {!workplace?.paid && receipt && <button className="button button-ghost" onClick={() => { setReceipt(null); setCrewReceipt(null); setClosing(false); }}>Plan another paid shift</button>}
       </Panel>}
       {employment && assignment && !closing && (!workplace?.paid || assignment.receipt || receipt) && <div ref={assignmentPanel} tabIndex={-1} aria-label="Current assignment"><Workplace
         key={assignment.id} profession={assignment.profession} advanced={assignment.advanced} avatar={avatar}
@@ -2630,7 +2707,7 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
       /></div>}
       {employment && assignment && receipt && !closing && !workplace?.paid && <button className="button button-ghost" onClick={() => {
         setReceipt(null);
-        setWorkplace((current) => current ? { ...current, assignment: null } : current);
+        setDismissedAssignment(assignment.id);
       }}>Choose another assignment</button>}
       {employment && careerBoard}
       {employment && workplace && <section className="career-shift-options" aria-label="Paid shifts">
@@ -2650,7 +2727,7 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
         <div className="jobs-table">
           <div className="table-head">
             <span>Enterprise</span>
-            <span>Ownership</span>
+            <span>Work</span>
             <span>Vacancies</span>
             <span>Wage</span>
             <span />
@@ -2659,6 +2736,7 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
             <JobRow
               key={business.id}
               business={business}
+              region={geography?.regions.find((region) => region.id === geography.businesses.find(({ id }) => id === business.id)?.region_id)?.name}
               employed={Boolean(player.employment)}
               busy={busy}
               onTake={() =>
@@ -2682,32 +2760,33 @@ function Employment({ player, world, lifeState, busy, action, actionKey, navigat
 }
 function JobRow({
   business,
+  region,
   employed,
   busy,
   onTake,
 }: {
   business: WorldBusiness;
+  region?: string;
   employed: boolean;
   busy: boolean;
   onTake: () => Promise<boolean>;
 }) {
+  const trade = workshopTrade(business.business_type);
   return (
     <div className="job-row" id={"work-" + business.id} tabIndex={-1}>
       <span className="company-cell">
-        <div>
-          <Factory />
-        </div>
+        <BusinessMark industry={business.business_type} />
         <span>
-          <strong>{business.name}</strong>
-          <small>{titleCase(business.business_type)}</small>
+          <strong>{business.is_system_operated ? business.name : <a href={businessPath(business.id)}>{business.name}</a>}</strong>
+          <small>{[titleCase(business.business_type), region].filter(Boolean).join(" · ")}</small>
         </span>
       </span>
       <span className="job-owner">
-        {business.is_system_operated
-          ? "System employer"
+        {business.is_system_operated ? "System employer"
           : business.owner_citizen_id && business.owner_username
             ? <a href={citizenPath(business.owner_citizen_id)}>{business.owner_username}</a>
             : "Player-owned"}
+        {trade && <small>Paid production batches</small>}
       </span>
       <span>{business.job_slots - business.employee_count}</span>
       <span>{money(business.wage_cents)}</span>
@@ -3609,7 +3688,7 @@ function World({ player, busy, action, actionKey, lifeState, geography, vehicleS
       {region && (section === "explore" || section === "opportunities") && <div className="regional-discovery">
         <Panel><div className="section-heading"><div><span className="eyebrow">WORK & TRADE</span><h2>Opportunities in {region.name}</h2></div><BriefcaseBusiness /></div>
           <div className="regional-columns"><div><h3>Businesses and jobs</h3>{localBusinesses.length ? localBusinesses.slice(0, 5).map((business) => <article key={business.id}><span><strong>{business.name}</strong><small>{titleCase(business.business_type)} · {business.vacancies} vacancies</small></span><b>{money(business.wage_cents)}</b></article>) : <Empty text="No local establishments are hiring yet." />}</div>
-          <div><h3>Regional market</h3>{localOrders.length ? localOrders.slice(0, 5).map((order) => <article key={order.id}><span><strong>{order.resource_name}</strong><small>{order.remaining_quantity} units available</small></span><b>{money(order.unit_price_cents)}</b></article>) : <Empty text="No player listings in this region yet." />}</div>
+          <div><h3>Regional market</h3>{localOrders.length ? localOrders.slice(0, 5).map((order) => <article key={order.id}><span><strong><a href={`#/town/exchange/order-${order.id}`}>{order.resource_name}</a></strong><small>{order.remaining_quantity} units available</small></span><b>{money(order.unit_price_cents)}</b></article>) : <Empty text="No listings in this region yet." />}</div>
           <div><h3>Homes</h3>{localProperties.map((home) => <article key={home.id}><span><strong>{home.name}</strong><small>{home.prestige} prestige · {titleCase(home.visual_style)}</small></span><b>{home.price_cents ? money(home.price_cents) : "Starter"}</b></article>)}</div></div>
         </Panel>
         <Panel><div className="section-heading"><div><span className="eyebrow">LOCAL CHARACTER</span><h2>Resources and public life</h2></div><Sprout /></div>

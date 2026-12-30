@@ -8,6 +8,8 @@ describe('public share links', () => {
     expect(readPublicRoute('/campaigns/9223372036854775807')).toEqual({ kind: 'campaign', id: '9223372036854775807' })
     expect(readPublicRoute('/elections/1/')).toEqual({ kind: 'election', id: '1' })
     expect(readPublicRoute('/decisions/19')).toEqual({ kind: 'decision', id: '19' })
+    expect(readPublicRoute('/businesses/9223372036854775807')).toEqual({ kind: 'business', id: '9223372036854775807' })
+    expect(readPublicRoute('/businesses/0')).toBeNull()
     for (const path of ['/citizens/0', '/citizens/-1', '/citizens/9223372036854775808', '/citizens/01', '/citizens/1/edit']) {
       expect(readPublicRoute(path)).toBeNull()
     }
