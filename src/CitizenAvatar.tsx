@@ -18,7 +18,7 @@ export function CitizenAvatar({ avatar, name = "Your citizen", compact = false }
       role="img"
       aria-label={`${name}, with ${avatar.hair} hair and a ${avatar.outfit} outfit`}
     >
-      <AppearanceLayers ids={appearance(avatar, "portrait")} fallback={<>
+      <AppearanceLayers ids={appearanceAssetIds(avatar, "portrait")} fallback={<>
       <span className="avatar-halo" />
       <span className="avatar-body" />
       <span className="avatar-neck" />
@@ -39,7 +39,7 @@ export function CitizenAvatar({ avatar, name = "Your citizen", compact = false }
   )
 }
 
-function appearance(avatar: PreviewAvatar, pose: "portrait" | "angler") {
+export function appearanceAssetIds(avatar: PreviewAvatar, pose: "portrait" | "angler") {
   const layers = [
     "characters/" + pose + "_skin_" + avatar.skin,
     "clothing/" + pose + "_outfit_" + avatar.outfit,
@@ -53,6 +53,6 @@ function appearance(avatar: PreviewAvatar, pose: "portrait" | "angler") {
 
 export function AnglerArtwork({ avatar, name }: { avatar: PreviewAvatar; name: string }) {
   return <div className="angler-avatar" role="img" aria-label={name}>
-    <AppearanceLayers ids={appearance(avatar, "angler")} fallback={<CitizenAvatar avatar={avatar} name={name} compact />} />
+    <AppearanceLayers ids={appearanceAssetIds(avatar, "angler")} fallback={<CitizenAvatar avatar={avatar} name={name} compact />} />
   </div>
 }

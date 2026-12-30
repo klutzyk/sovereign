@@ -61,6 +61,7 @@ import {
 } from "lucide-react";
 import { multiplayerFixture, requireSupabase, xAuthEnabled, xAuthRedirect, xProvider } from "./supabase";
 import { AsterTimes, citizenPath, NationalRankings, PublicProfileSettings } from "./SocietyDiscovery";
+import { FishingCupPanel } from "./FishingCompetition";
 import { CitizenAvatar, avatarOptions } from "../CitizenAvatar";
 import { PaySlip, Workplace, type WorkReceipt } from "../Workplace";
 import { professions, type Profession } from "../domain/work";
@@ -1321,7 +1322,7 @@ function Activities({
       page: "fishing",
       title: "Fishing",
       detail: "Read the water, discover regional species and build a permanent field journal.",
-      action: "Go fishing",
+      action: "Fish or enter the Cup",
       icon: Fish,
     },
     {
@@ -1370,18 +1371,37 @@ function Activities({
   );
 }
 
-function FishingPage({ player, lifeState, fishingState, geography, busy, action, actionKey, navigate }: PageProps & { lifeState: LifeState; fishingState: FishingState; navigate: Navigate }) {
+function FishingPage({ player, lifeState, fishingState, geography, serverClockOffset, busy, action, actionKey, navigate }: PageProps & { lifeState: LifeState; fishingState: FishingState; navigate: Navigate }) {
   const avatar: PreviewAvatar = { skin: lifeState.profile.skin_tone, hair: lifeState.profile.hairstyle, hairColour: lifeState.profile.hair_colour, facial: lifeState.profile.facial_appearance, outfit: lifeState.profile.outfit, accessory: lifeState.profile.accessory, background: lifeState.profile.background };
   const messages: Record<string, string> = { begin_fishing: "Line cast.", hook_fish: "Fish hooked.", reel_fish: "The line responds.", settle_fishing: "Catch settled.", cancel_fishing: "Fishing session ended." };
   const [settled, setSettled] = useState<FishingState["settled_specimen"]>();
+  const [cupSession, setCupSession] = useState<string | null>(null);
+  const [cupRevision, setCupRevision] = useState(0);
+  const fishingWater = useRef<HTMLDivElement>(null);
+  const goToWater = () => {
+    fishingWater.current?.focus({ preventScroll: true });
+    fishingWater.current?.scrollIntoView({ block: "start" });
+  };
+  const joinCup = (id: string) => action("join_s3_competition", { p_id: id, p_idempotency_key: actionKey() },
+    "Entered the Anglers’ Cup.", () => setCupRevision((current) => current + 1));
   const fishAction = (name: string, args: Record<string, unknown>) => action(name, { ...args, p_idempotency_key: actionKey() }, messages[name] ?? "Fishing updated.", (data) => {
-    if (name === "settle_fishing") setSettled((data as FishingState).settled_specimen);
-    if (name === "begin_fishing") setSettled(undefined);
+    if (name === "settle_fishing") {
+      setSettled((data as FishingState).settled_specimen);
+      setCupSession(String(args.p_session_id));
+    }
+    if (name === "begin_fishing") {
+      setSettled(undefined);
+      setCupSession(null);
+    }
+    if (name === "begin_fishing" || name === "settle_fishing") setCupRevision((current) => current + 1);
   });
   return <div className="page-stack fishing-page"><Header eyebrow="Leisure and discovery" title="Go fishing" detail="Choose a place in the water, watch for a bite and learn how each fish moves." aside={<button className="button button-ghost" onClick={() => navigate("life", "fishing-journal")}><BookOpen size={16} /> Open journal</button>} />
+    <FishingCupPanel busy={busy} join={joinCup} revision={cupRevision} session={cupSession} onFish={goToWater} clockOffset={serverClockOffset} />
     {fishingState.active_journey && <Panel><strong>You are currently travelling.</strong><p>Arrive in the region before starting a fishing session.</p></Panel>}
     <details className="fishing-destinations"><summary>Fishing locations</summary><FishingLocationSelector current={fishingState.current_region} persistent onSelect={(region) => { if (region !== fishingState.current_region) { const destination = geography?.regions.find(({ code }) => code === region); navigate("world", "travel", destination ? "region-" + destination.id : undefined); } }} /></details>
-    <FishingGame avatar={avatar} name={lifeState.profile.display_name || player.citizen.username} state={fishingState} busy={busy} onAction={fishAction} />
+    <div ref={fishingWater} tabIndex={-1} className="fishing-water-target">
+      <FishingGame avatar={avatar} name={lifeState.profile.display_name || player.citizen.username} state={fishingState} busy={busy} onAction={fishAction} />
+    </div>
     {settled && <Panel><strong>{settled.kept ? "Fish kept" : "Fish released"} · {settled.length_mm / 10} cm · {settled.weight_g} g</strong>
       {(settled.length_record || settled.weight_record) && <p>New personal {settled.length_record && settled.weight_record ? "length and weight records" : settled.length_record ? "length record" : "weight record"}.</p>}</Panel>}
     <button className="button button-ghost" onClick={() => navigate("life", "fish-inventory")}>View retained fish</button>

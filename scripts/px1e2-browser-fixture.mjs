@@ -4,7 +4,7 @@ import { landFish } from "./px1e2-sql-scenarios.mjs"
 
 // Local PostgREST and Auth stand-ins for browser QA. All game RPCs still run as
 // the matching authenticated role in the fresh isolated PostgreSQL cluster.
-export async function serveFixture({ citizen, call, key, port, anonymous, prepareSociety, civicPhase }) {
+export async function serveFixture({ citizen, call, key, port, anonymous, prepareSociety, civicPhase, competitionPhase }) {
   const sessions = new Map()
   for (const [id, alias] of [[7, "angler"], [8, "buyer"], [9, "visitor"]]) {
     const client = await citizen(id)
@@ -41,6 +41,9 @@ export async function serveFixture({ citizen, call, key, port, anonymous, prepar
       if (request.method === "POST" && url.pathname === "/fixture/civic-phase" && civicPhase) {
         return reply(200, await civicPhase(fields.phase))
       }
+      if (request.method === "POST" && url.pathname === "/fixture/competition-phase" && competitionPhase) {
+        return reply(200, await competitionPhase(fields.phase))
+      }
       if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
         const alias = fields.email?.split("@")[0]
         const identity = sessions.get(alias)
@@ -54,7 +57,7 @@ export async function serveFixture({ citizen, call, key, port, anonymous, prepar
       const identity = sessions.get(token)
       const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z][a-z0-9_]+)$/)?.[1]
       const caller = identity?.client ?? anonymous
-      if (!rpc || (!identity && !['get_s1_citizen', 'get_s1_accomplishment', 'get_s2_campaign', 'get_s2_election', 'get_s2_decision', 'get_s3_business'].includes(rpc))) {
+      if (!rpc || (!identity && !['get_s1_citizen', 'get_s1_accomplishment', 'get_s2_campaign', 'get_s2_election', 'get_s2_decision', 'get_s3_business', 'get_s3_competition'].includes(rpc))) {
         return reply(404, { message: "Fixture endpoint unavailable" })
       }
       const fieldsList = Object.entries(fields)

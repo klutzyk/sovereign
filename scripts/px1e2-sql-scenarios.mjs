@@ -2,10 +2,11 @@ import assert from "node:assert/strict"
 
 const decision = { left: "ease", right: "lift", steady: "hold" }
 
-export async function landFish(client, call, key) {
-  let { session } = await call(client, "begin_fishing", "reeds", key())
+export async function landFish(client, call, key, spot = "reeds", afterCast) {
+  let { session } = await call(client, "begin_fishing", spot, key())
   assert.equal(session.catch, null)
   const id = session.id
+  if (afterCast) await afterCast(id)
   ;({ session } = await call(client, "hook_fish", id, key()))
   while (session.status === "reeling") {
     ;({ session } = await call(client, "reel_fish", id, decision[session.cue], key()))

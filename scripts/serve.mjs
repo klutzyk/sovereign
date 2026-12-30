@@ -31,12 +31,27 @@ const meta = (attribute, name, value) => `<meta ${attribute}="${name}" content="
 const publicRpcs = {
   citizens: 'get_s1_citizen', accomplishments: 'get_s1_accomplishment',
   campaigns: 'get_s2_campaign', elections: 'get_s2_election', decisions: 'get_s2_decision',
-  businesses: 'get_s3_business',
+  businesses: 'get_s3_business', competitions: 'get_s3_competition',
 }
 const publicRoute = new RegExp(`^/(${Object.keys(publicRpcs).join('|')})(?:/|$)`)
 const publicRecord = new RegExp(`^/(${Object.keys(publicRpcs).join('|')})/([1-9][0-9]{0,18})/?$`)
 
 function formatRecord(data, kind) {
+  if (kind === 'competitions') {
+    const champion = data.outcome === 'winner' ? data.standings.find(({ rank }) => rank === 1) : null
+    const status = {
+      empty: 'No qualifying catches.',
+      uncontested: 'An uncontested result.',
+      insufficient: 'The field was below the minimum for a title.',
+      shared: 'Joint champions certified.',
+      winner: 'Results certified.',
+    }[data.outcome] ?? 'Follow the challenge and verified standings.'
+    return {
+      name: champion?.citizen.name ?? data.nation, title: data.name,
+      detail: champion ? `Fishing champion with ${champion.score} points. ${data.participants} qualifying anglers.` : status,
+      x_handle: champion?.citizen.x_handle ?? null,
+    }
+  }
   if (kind === 'businesses') return {
     name: data.name, title: data.region,
     detail: data.description ?? `A player-owned ${data.industry.replaceAll('_', ' ')} in ${data.region}.`,
@@ -58,6 +73,7 @@ function formatRecord(data, kind) {
 }
 
 function shareHtml(data, kind, path) {
+  const fishing = kind === 'competitions' || (kind === 'accomplishments' && Boolean(data.competition_id))
   data = formatRecord(data, kind)
   const recordTitle = kind === 'citizens' || kind === 'businesses' ? data.name : `${data.title} · ${data.name}`
   const title = `${recordTitle} | Sovereign${simulated ? ' (Simulated QA)' : ''}`
@@ -69,9 +85,9 @@ function shareHtml(data, kind, path) {
     meta('name', 'description', description),
     meta('property', 'og:type', 'website'), meta('property', 'og:site_name', 'Sovereign'),
     meta('property', 'og:title', title), meta('property', 'og:description', description),
-    meta('property', 'og:url', canonical), meta('property', 'og:image', `${origin}/sovereign-social.png`),
+    meta('property', 'og:url', canonical), meta('property', 'og:image', `${origin}/${fishing ? 'sovereign-anglers-cup.png' : 'sovereign-social.png'}`),
     meta('property', 'og:image:width', 1200), meta('property', 'og:image:height', 630),
-    meta('property', 'og:image:alt', 'Sovereign · The Public Register of Aster'),
+    meta('property', 'og:image:alt', fishing ? 'Sovereign · The Anglers’ Cup' : 'Sovereign · The Public Register of Aster'),
     meta('name', 'twitter:card', 'summary_large_image'),
   ].join('\n')
   return template.replace(/<title>.*?<\/title>/, () => `<title>${escape(title)}</title>`)

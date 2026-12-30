@@ -4,6 +4,7 @@ import { prepareS1Career, verifyS1 } from "./s1-sql-scenarios.mjs"
 import { establishCivicCitizens, setDecisionPhase, setElectionPhase, verifyS2 } from "./s2-sql-scenarios.mjs"
 import { previousCareerDay, verifyS3Career } from "./s3-career-scenarios.mjs"
 import { fixtureBusinessCash, verifyS3Business } from "./s3-business-scenarios.mjs"
+import { closeFishingCup, verifyS3Competition } from "./s3-competition-scenarios.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises"
@@ -141,6 +142,7 @@ try {
   const civicUpgrade = files.findIndex((file) => file.includes("_s2_"))
   const careerUpgrade = files.findIndex((file) => file.includes("_s3_"))
   const businessUpgrade = files.findIndex((file) => file.includes("_s3_business_"))
+  const competitionUpgrade = files.findIndex((file) => file.includes("_s3_fishing_competitions"))
   assert.ok(civicUpgrade > exchangeUpgrade && careerUpgrade > civicUpgrade)
   assert.ok(businessUpgrade > careerUpgrade)
   for (const file of files.slice(exchangeUpgrade, civicUpgrade)) await apply(file)
@@ -318,9 +320,21 @@ try {
   }
   const beforeAdvisors = new Set(linter ? (await checkAdvisors()).map(({ cache_key }) => cache_key) : [])
   const beforeBusiness = await businessUpgradeState()
-  for (const file of files.slice(businessUpgrade)) await apply(file)
+  for (const file of files.slice(businessUpgrade, competitionUpgrade)) await apply(file)
   assert.deepEqual(await businessUpgradeState(), beforeBusiness)
   await verifyS3Business({ owner, citizen, authenticate, anonymous, call, value, key, works })
+  const competitionUpgradeState = async () => [
+    await businessUpgradeState(),
+    await value(owner, `select jsonb_build_array(
+      (select jsonb_agg(to_jsonb(f)-'length_um' order by id) from private.fishing_catches f),
+      (select jsonb_agg(to_jsonb(r)-'competition_id'-'previous_record_id' order by id) from private.recognition r),
+      (select jsonb_agg(to_jsonb(n) order by nation_id,species_id) from private.national_fishing_records n)
+    ) as value`),
+  ]
+  const beforeCompetition = await competitionUpgradeState()
+  for (const file of files.slice(competitionUpgrade)) await apply(file)
+  assert.deepEqual(await competitionUpgradeState(), beforeCompetition)
+  await verifyS3Competition({ owner, connect, citizen, authenticate, anonymous, call, value, key })
   if (linter) {
     const findings = (await checkAdvisors()).filter(({ cache_key }) => !beforeAdvisors.has(cache_key))
     console.log("New isolated Supabase advisor findings:", findings.map(({ level, name, metadata, detail }) => ({ level, name, metadata, detail })))
@@ -331,6 +345,10 @@ try {
   const browserPort = Number(process.env.SOVEREIGN_BROWSER_FIXTURE_PORT)
   if (browserPort) {
     let election
+    const browserCup = process.env.SOVEREIGN_BROWSER_COMPETITION === "1" ? await value(owner, `
+      insert into private.competition_windows(nation_id,kind,name,starts_at,ends_at,daily_attempts,minimum_participants)
+      select nation_id,kind,name,clock_timestamp()-interval '1 minute',clock_timestamp()+interval '2 days',daily_attempts,minimum_participants
+      from private.competition_schedules returning id::text as value`) : null
     await serveFixture({
       citizen, call, key, port: browserPort, anonymous,
       prepareSociety: async (sessions) => {
@@ -372,6 +390,12 @@ try {
         await owner.query("select private.finalize_government_windows()")
         return { election, phase }
       },
+      competitionPhase: browserCup ? async (phase) => {
+        if (phase === "close") await closeFishingCup(owner, browserCup)
+        else if (phase === "certify") await owner.query("select private.process_competitions()")
+        else throw new Error("Unknown competition fixture phase")
+        return { id: browserCup }
+      } : undefined,
     })
   }
 

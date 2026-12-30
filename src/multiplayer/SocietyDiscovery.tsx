@@ -6,10 +6,13 @@ import { multiplayerConfigured, multiplayerFixture, requireSupabase, xAuthRedire
 import { downloadSocietyCard, readPublicRoute, shareText, xShareUrl } from './societySharing'
 import { CampaignCard, civicUTC, DecisionCard, decisionStatus, electionResult, type Decision, type Election, type PublicCampaign } from './Government'
 import { BusinessMark, businessPath, commerceMoney, workshopTrade } from './Commerce'
+import { catchLabel, cupOutcome, cupPath, cupPeriod, CupRules, CupStandings, fishingPath,
+  type CupSummary, type FishingCup, type MeasuredCatch } from './FishingCompetition'
+import { useSocietyRead } from './societyRead'
 import './society-discovery.css'
 
 const categories = {
-  fishing: ['Fishing discoveries', 'Distinct species landed and identified.'],
+  fishing: ['Fishing', 'Species landed and identified, and certified Cup titles.'],
   records: ['Fishing records', 'Current national length records from retained catches in the selected period.'],
   career: ['Career', 'Paid-work promotions and workplace specialisations earned.'],
   commerce: ['Commerce', 'Established shop and employer milestones.'],
@@ -21,9 +24,13 @@ const categories = {
   recognition: ['Recognition', 'Number of different categories in which a citizen earned recognition, excluding record updates.'],
 } as const
 type Category = keyof typeof categories
-type Award = { id: string; category: Category; title: string; detail: string; earned_at: string; current_record: boolean; business_id?: string | null }
+type Award = { id: string; category: Category; title: string; detail: string; earned_at: string; current_record: boolean; business_id?: string | null; competition_id?: string | null }
 type NamedAward = Award & { name: string; citizen_id: string }
-type Accomplishment = NamedAward & { world: string; x_handle: string | null }
+type Accomplishment = NamedAward & {
+  world: string; x_handle: string | null; avatar?: PreviewAvatar
+  competition?: CupSummary | null; score?: number | null; catch?: MeasuredCatch | null
+  previous_record?: { id: string; name: string; catch: MeasuredCatch } | null
+}
 type Citizen = {
   id: string; name: string; world: string; nation: string; x_handle: string | null; avatar: PreviewAvatar
   citizenship_date: string; region: string | null; occupation: string | null; office: string | null
@@ -48,7 +55,6 @@ type Edition = {
 }
 type Standing = { id: string; name: string; metric: number; rank: number }
 type ProfileSettings = { show_biography: boolean; show_x: boolean; show_recognition: boolean; x_handle: string | null }
-type ReadResult<T> = { data: T | null; pending: boolean; error: boolean }
 
 export const citizenPath = (id: string | number) => `/citizens/${id}`
 export const awardPath = (id: string) => `/accomplishments/${id}`
@@ -64,21 +70,6 @@ const eventTime = (date: string) => new Intl.DateTimeFormat(undefined, { dateSty
 const isToday = (date: string) => new Date(date).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
 const pageSize = 10
 
-function useSocietyRead<T>(rpc: string, enabled = true, args = ''): ReadResult<T> {
-  const key = rpc + args
-  const [result, setResult] = useState<(ReadResult<T> & { key: string }) | null>(null)
-  useEffect(() => {
-    if (!enabled) return
-    let current = true
-    const client = requireSupabase()
-    void client.rpc(rpc, args ? JSON.parse(args) : {}).then(({ data, error }) => {
-      if (current) setResult({ key, data: data as T | null, pending: false, error: Boolean(error) })
-    })
-    return () => { current = false }
-  }, [args, enabled, key, rpc])
-  return result?.key === key ? result : { data: null, pending: enabled, error: false }
-}
-
 function PageButtons({ offset, setOffset, hasMore }: { offset: number; setOffset: (offset: number) => void; hasMore: boolean }) {
   return <nav className="s1-pagination" aria-label="Results pages">
     <button className="button button-ghost" type="button" disabled={offset === 0} onClick={() => setOffset(offset - pageSize)}>Previous</button>
@@ -90,7 +81,7 @@ function PageButtons({ offset, setOffset, hasMore }: { offset: number; setOffset
 function AwardRows({ awards }: { awards: Award[] }) {
   return <ul className="s1-rows">{awards.map((award) => <li key={award.id}>
     <div><a href={awardPath(award.id)}>{award.title}</a><p>{award.detail}</p></div>
-    <small>{award.category === 'records' ? (award.current_record ? 'Current record' : 'Historical record') : categories[award.category][0]}<br /><time dateTime={award.earned_at}>{displayDate(award.earned_at)}</time></small>
+    <small>{award.competition_id ? <a href={cupPath(award.competition_id)}>Cup results</a> : award.category === 'records' ? (award.current_record ? 'Current record' : 'Historical record') : categories[award.category][0]}<br /><time dateTime={award.earned_at}>{displayDate(award.earned_at)}</time></small>
   </li>)}</ul>
 }
 
@@ -124,7 +115,7 @@ export function AsterTimes({ citizen, onRankings, onOpportunities, onEvent, onPr
       </div>
       <aside className="s1-edition-aside">
         <section><h3>Names to watch</h3>{data?.people.length ? <ul className="s1-briefs">{data.people.map((person) => <li key={person.id}><a href={citizenPath(person.id)}>{person.name}</a><small>{person.detail}</small></li>)}</ul> : <p>Recent public milestones will appear here.</p>}</section>
-        <section><h3>National records</h3>{data?.records.length ? <ul className="s1-briefs">{data.records.map((record) => <li key={record.id}><a href={awardPath(record.id)}>{record.title}</a><small>{record.name}</small></li>)}</ul> : <p>No current records are publicly listed.</p>}</section>
+        <section><h3>National records</h3>{data?.records.length ? <ul className="s1-briefs">{data.records.map((record) => <li key={record.id}><a href={awardPath(record.id)}>{record.title}</a><small>{record.name} · {record.detail}</small></li>)}</ul> : <p>No current records are publicly listed.</p>}<a className="text-link" href={fishingPath}>Aster Anglers’ Cup <ArrowRight size={14} /></a></section>
       </aside>
     </div>
     <div className="s1-edition-bottom">
@@ -167,11 +158,14 @@ function LinkedX({ handle }: { handle: string | null }) {
   </a>
 }
 
-function ShareTools({ name, handle, title, detail, world, path, accent }: { name: string; handle: string | null; title: string; detail: string; world: string; path: string; accent?: string | null }) {
+function ShareTools({ name, handle, title, detail, world, path, accent, portrait, caption, postTitle }: {
+  name: string; handle: string | null; title: string; detail: string; world: string; path: string; accent?: string | null
+  portrait?: PreviewAvatar; caption?: string; postTitle?: string
+}) {
   const [status, setStatus] = useState('')
   const shareDetails = useRef<HTMLDetailsElement>(null)
   const url = new URL(path, window.location.origin).href
-  const post = `${multiplayerFixture ? '[Simulated QA] ' : ''}${shareText(name, title, world, handle)}`
+  const post = `${multiplayerFixture ? '[Simulated QA] ' : ''}${shareText(name, postTitle ?? title, world, handle)}`
   async function copy(value: string, label: string) {
     try { await navigator.clipboard.writeText(value); setStatus(label) }
     catch {
@@ -184,7 +178,7 @@ function ShareTools({ name, handle, title, detail, world, path, accent }: { name
       <button className="button button-ghost" type="button" onClick={() => void copy(url, 'Link copied.')}>Copy public link</button>
       <button className="button button-ghost" type="button" onClick={() => void copy(`${post} ${url}`, 'Post text copied.')}>Copy post text</button>
       <a className="button button-gold" href={xShareUrl(post, url)} target="_blank" rel="noopener noreferrer">Open X composer</a>
-      <button className="button button-ghost" type="button" onClick={() => void downloadSocietyCard({ name, handle, title, detail, world, url, accent, simulated: multiplayerFixture }).then(() => setStatus('Social card downloaded.'), () => setStatus('The social card could not be generated.'))}>Download social card</button>
+      <button className="button button-ghost" type="button" onClick={() => void downloadSocietyCard({ name, handle, title, detail, world, url, accent, portrait, caption, simulated: multiplayerFixture }).then(() => setStatus('Social card downloaded.'), () => setStatus('The social card could not be generated.'))}>Download social card</button>
     </div>
     <details ref={shareDetails}><summary>Suggested post and public link</summary><p>{post}</p><p><a href={url}>{url}</a></p></details>
     <p role="status" className="s1-share-status">{status}</p>
@@ -211,6 +205,7 @@ export function PublicIdentity() {
       case 'election': record = <PublicElectionPage id={route.id} />; break
       case 'decision': record = <PublicDecisionPage id={route.id} />; break
       case 'business': record = <BusinessPage id={route.id} />; break
+      case 'competition': record = <PublicCupPage id={route.id} />; break
     }
   }
   return <PublicShell>{record}</PublicShell>
@@ -363,11 +358,84 @@ function CitizenPage({ id }: { id: string }) {
   </>
 }
 
+function PublicCupPage({ id }: { id: string }) {
+  const [offset, setOffset] = useState(0)
+  const main = useSocietyRead<FishingCup>('get_s3_competition', true, JSON.stringify({ p_id: id }))
+  const page = useSocietyRead<FishingCup>('get_s3_competition', offset > 0, JSON.stringify({ p_id: id, p_offset: offset }))
+  const cup = main.data
+  useEffect(() => { if (cup) document.title = `${cup.name} | Sovereign` }, [cup])
+  if (main.pending) return <p role="status">Opening the Anglers’ Cup…</p>
+  if (!cup) return <PublicUnavailable missing={!main.error} />
+  const champion = cup.outcome === 'winner' ? cup.standings.find((row) => row.rank === 1) : undefined
+  const results = offset === 0 ? cup : page.data
+  return <>
+    <div className="cup-public-hero">
+      <div>
+        <p className="s1-kicker"><Trophy size={16} aria-hidden="true" /> {cupOutcome(cup)}</p>
+        <h1>{cup.name}</h1>
+        {champion && <p className="cup-champion"><a href={awardPath(champion.award_id!)}>{champion.citizen.name} takes the Cup</a>
+          <strong>{champion.score.toLocaleString()} pts</strong></p>}
+        {champion && <LinkedX handle={champion.citizen.x_handle} />}
+        <p>{cupPeriod(cup)} · {cup.participants} qualifying {cup.participants === 1 ? 'angler' : 'anglers'}</p>
+      </div>
+      {champion ? <CitizenAvatar avatar={champion.citizen.avatar} name={champion.citizen.name} /> : <span className="cup-emblem"><Trophy size={38} aria-hidden="true" /></span>}
+    </div>
+    {champion && <ShareTools name={champion.citizen.name} handle={champion.citizen.x_handle} title="Weekly fishing champion"
+      detail={`${champion.score.toLocaleString()} pts · ${catchLabel(champion.catch)}`} caption={cupPeriod(cup)}
+      postTitle={`Weekly fishing champion · ${champion.score.toLocaleString()} points`}
+      portrait={champion.citizen.avatar} world={cup.world} path={cupPath(id)} />}
+    <div className="cup-public-body">
+      <section aria-labelledby="cup-results">
+        <h2 id="cup-results">{cup.status === 'certified' ? 'Final standings' : 'Current standings'}</h2>
+        <div aria-live="polite">
+          {page.pending && offset > 0 ? <p>Loading scores…</p> : page.error && offset > 0 ? <p>Scores are temporarily unavailable.</p> :
+            results && <CupStandings cup={results} />}
+        </div>
+        {(offset > 0 || Boolean(results && results.standings.length > pageSize)) &&
+          <PageButtons offset={offset} setOffset={setOffset} hasMore={Boolean(results && results.standings.length > pageSize)} />}
+        {(cup.previous_id || cup.next_id) && <nav className="cup-public-nav" aria-label="Cup history">
+          {cup.previous_id && <a href={cupPath(cup.previous_id)}>Previous Cup</a>}
+          {cup.next_id && <a href={cupPath(cup.next_id)}>Next Cup <ArrowRight size={15} /></a>}
+        </nav>}
+      </section>
+      <section>
+        <h2>Fish the waters of Aster</h2>
+        <p>Sovereign is a persistent world where citizens make a living, compete and build a public legacy together.</p>
+        <a className="button button-gold" href={fishingPath}>Go fishing <ArrowRight size={16} /></a>
+        <details className="cup-details"><summary>How scoring works</summary><CupRules cup={cup} /></details>
+      </section>
+    </div>
+  </>
+}
+
 function AccomplishmentPage({ id }: { id: string }) {
   const { data: award, pending, error } = useSocietyRead<Accomplishment>('get_s1_accomplishment', true, JSON.stringify({ p_id: id }))
   useEffect(() => { if (award) document.title = `${award.title} · ${award.name} | Sovereign` }, [award])
   if (pending) return <p role="status">Opening the national records…</p>
   if (!award) return <PublicUnavailable missing={!error} />
+  if (award.catch && (award.competition || award.category === 'records')) {
+    const metric = award.score != null ? `${award.score.toLocaleString()} points` : `${award.catch.length_mm / 10} cm`
+    const label = award.competition ? cupPeriod(award.competition) : displayDate(award.earned_at)
+    return <>
+      <div className="cup-public-hero">
+        <div><p className="s1-kicker"><Trophy size={16} aria-hidden="true" /> {award.competition?.name ??
+          (award.current_record ? 'Current national record' : 'Former national record')}</p>
+          <h1>{award.title}</h1>
+          <p className="cup-champion"><a href={citizenPath(award.citizen_id)}>{award.name}</a><strong>{metric}</strong></p>
+          <LinkedX handle={award.x_handle} />
+          <p>{catchLabel(award.catch)} · {award.catch.weight_g.toLocaleString()} g</p>
+          <p>{label}{award.competition && <> · <a href={cupPath(award.competition.id)}>See the certified standings</a></>}</p>
+          {award.previous_record && <p>Previous record · <a href={awardPath(award.previous_record.id)}>
+            {award.previous_record.name}, {award.previous_record.catch.length_mm / 10} cm</a></p>}
+        </div>
+        {award.avatar && <CitizenAvatar avatar={award.avatar} name={award.name} />}
+      </div>
+      <ShareTools name={award.name} handle={award.x_handle} title={award.title}
+        detail={award.score == null ? catchLabel(award.catch) : `${metric} · ${catchLabel(award.catch)}`}
+        caption={label} portrait={award.avatar} postTitle={`${award.title} · ${metric}`} world={award.world} path={awardPath(id)} />
+      <p className="cup-invitation">Make a name for yourself in Aster. <a className="text-link" href={fishingPath}>Fish the next Cup <ArrowRight size={16} /></a></p>
+    </>
+  }
   return <>
     <div className="s1-public-intro s1-accomplishment">
       <span className="s1-medal"><Trophy size={32} /></span>

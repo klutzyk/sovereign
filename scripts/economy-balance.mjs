@@ -402,3 +402,67 @@ console.table([50_000_000, 5_000_000, 1_100_000, protectedFloor].map((spendable)
     threeProjectsSC: sc(Math.min(3 * projectCap, headroom)),
   };
 }));
+
+console.log("S3C fishing competition sensitivity. These are game-rule scenarios, not turnout or enjoyment forecasts.")
+const scoringRegions = {
+  "Aster Crown": [[151], [451], [581]],
+  Willowmere: [[211], [451, 281], [341]],
+  Greenweald: [[71], [411], [431]],
+  Ironvale: [[131], [621], [431, 521]],
+  Saltmere: [[91], [311], [531]],
+}
+const rarityWeights = [0.58, 0.42 * 0.72, 0.42 * 0.28]
+const qualityEligibility = 0.9
+const scoreCdf = (dimensions) => {
+  const mass = Array(1001).fill(0)
+  for (const [rarity, ranges] of dimensions.entries()) {
+    for (const span of ranges) {
+      const measurements = span * 1000
+      for (let score = 0; score <= 1000; score++) {
+        const frequencies = Math.ceil((score + 1) * measurements / 1001) - Math.ceil(score * measurements / 1001)
+        mass[score] += frequencies * rarityWeights[rarity] / (ranges.length * measurements)
+      }
+    }
+  }
+  let sum = 1 - qualityEligibility
+  return mass.map((probability) => {
+    sum += qualityEligibility * probability
+    return Math.min(1, sum)
+  })
+}
+const distributions = Object.fromEntries(Object.entries(scoringRegions).map(([region, dimensions]) => [region, scoreCdf(dimensions)]))
+const percent = (value) => (100 * value).toFixed(1) + "%"
+const averageBest = (cdf, casts) => Math.round(
+  cdf.slice(0, -1).reduce((sum, probability) => sum + 1 - probability ** casts, 0) /
+  (1 - (1 - qualityEligibility) ** casts),
+)
+console.table([2, 6, 14, 42].map((casts) => {
+  const cdf = distributions["Aster Crown"]
+  return {
+    casts,
+    profile: ["One day", "Three days", "Weekly maximum", "Uncapped comparison"][[2, 6, 14, 42].indexOf(casts)],
+    qualifies: percent(1 - (1 - qualityEligibility) ** casts),
+    bestPointsWhenQualified: averageBest(cdf, casts),
+    atLeast900: percent(1 - cdf[899] ** casts),
+    purseSC: 0,
+  }
+}))
+console.table(Object.entries(distributions).map(([region, cdf]) => ({
+  region,
+  twoCastsBestWhenQualified: averageBest(cdf, 2),
+  weeklyChanceOf1000: percent(1 - cdf[999] ** 14),
+})))
+const atLeastTwo = (active, rate) => {
+  const empty = (1 - rate) ** active
+  const solo = active * rate * (1 - rate) ** (active - 1)
+  return percent(Math.max(0, 1 - empty - solo))
+}
+const perfectCup = 1 - distributions["Aster Crown"][999] ** 14
+console.table([1, 3, 12, 25, 100, 500].map((active) => ({
+    active,
+    meanQualifyingAt30Percent: Number((active * 0.3).toFixed(1)),
+    chanceOfContestAt15Percent: atLeastTwo(active, 0.15),
+    chanceOfContestAt30Percent: atLeastTwo(active, 0.3),
+    chanceOfContestAt60Percent: atLeastTwo(active, 0.6),
+    perfectScoreTieAt30PercentAnd14Casts: atLeastTwo(active, 0.3 * perfectCup),
+})))

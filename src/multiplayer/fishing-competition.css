@@ -1,0 +1,78 @@
+.fishing-cup, .cup-public-hero, .cup-public-body {
+  --cup-gold: #f3d698;
+  --cup-muted: #cdc8b3;
+  --cup-rule: #68715c;
+  min-width: 0;
+  color: #f7eed8;
+  overflow-wrap: anywhere;
+}
+.fishing-cup, .cup-public-hero {
+  background: linear-gradient(118deg, #294239 0%, #212f29 52%, #201f19 100%);
+  border: 1px solid var(--cup-rule);
+  border-radius: 12px;
+}
+.fishing-cup { padding: clamp(12px, 2.4vw, 22px); }
+.fishing-cup a { color: var(--cup-gold); }
+.fishing-cup h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.85rem); }
+.fishing-cup p { margin: 5px 0; }
+.cup-heading, .cup-actions, .cup-public-nav { display: flex; align-items: center; gap: 10px 14px; }
+.cup-heading p, .cup-public-hero .s1-kicker, .cup-public-nav a {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px;
+}
+.cup-heading p, .cup-actions > span, .cup-standings small, .cup-details li span { color: var(--cup-muted); }
+.cup-heading svg, .cup-emblem svg { flex-shrink: 0; }
+.cup-emblem {
+  flex-shrink: 0; display: grid; place-items: center; width: 44px; aspect-ratio: 1;
+  border-radius: 50%; border: 1px solid #9d8555; background: #22291f; color: var(--cup-gold);
+}
+.fishing-cup .cup-summary, .cup-personal { margin: 10px 0; }
+.cup-personal {
+  border-left: 2px solid #c9a76d; padding: 0 0 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.cup-actions, .cup-public-nav { flex-wrap: wrap; margin: 10px 0 2px; }
+.cup-actions :is(a, button), .cup-public-nav a, .cup-points a { min-height: 34px; display: inline-flex; align-items: center; }
+.cup-actions :is(a, button), .cup-public-nav a { gap: 6px; }
+.cup-actions .text-link { color: var(--cup-gold); font-size: .9rem; }
+.cup-feedback { color: var(--cup-gold); }
+.fishing-cup .cup-leader { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; }
+.cup-footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; border-top: 1px solid var(--cup-rule); margin-top: 8px; }
+.cup-footer details[open] { flex-basis: 100%; }
+.fishing-water-target { min-width: 0; scroll-margin-top: 145px; }
+.cup-details { margin-top: 10px; }
+.cup-details summary { cursor: pointer; min-height: 28px; color: var(--cup-gold); }
+.cup-details li span { display: block; }
+.cup-details li + li { margin-top: 8px; }
+.cup-rules { max-width: 66ch; color: var(--cup-muted); }
+.cup-standings { list-style: none; margin: 4px 0 0; padding: 0; }
+.cup-standings li {
+  display: grid; grid-template-columns: 1.6rem 38px minmax(0, 1fr) auto;
+  align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--cup-rule);
+}
+.cup-standings .citizen-avatar { width: 38px; height: 38px; }
+.cup-standings small, .cup-points a { display: block; }
+.cup-standings .cup-place, .cup-points { font-variant-numeric: tabular-nums; }
+.cup-points { text-align: right; }
+.cup-standings .cup-place { color: var(--cup-gold); font-weight: 700; text-align: center; }
+.cup-points a { font-size: .9em; min-height: 0; padding-top: 4px; }
+.cup-public-hero {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: clamp(14px, 4vw, 44px); padding: clamp(17px, 5vw, 45px);
+}
+.cup-public-hero h1 { text-wrap: balance; }
+.cup-public-hero p { margin: 7px 0 0; }
+.cup-public-hero .citizen-avatar { width: clamp(105px, 23vw, 215px); height: auto; aspect-ratio: 1; flex-shrink: 0; }
+.cup-public-hero .cup-emblem { width: clamp(60px, 10vw, 105px); }
+.cup-champion { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: clamp(1.2rem, 3vw, 1.8rem); }
+.cup-champion strong { color: var(--cup-gold); white-space: nowrap; }
+.cup-public-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; margin-top: 18px; }
+.cup-public-body section { min-width: 0; padding-top: 10px; border-top: 1px solid var(--cup-rule); }
+.cup-public-body h2 { margin-top: 0; }
+.cup-invitation .text-link { display: inline-flex; align-items: center; gap: 5px; }
+@media (max-width: 650px) {
+  .cup-public-body { grid-template-columns: minmax(0, 1fr); }
+  .cup-public-hero { flex-wrap: wrap; }
+  .cup-public-hero .citizen-avatar { order: -1; }
+  .cup-standings li { grid-template-columns: 1.25rem 34px minmax(0, 1fr) auto; gap: 6px; }
+  .cup-standings .citizen-avatar { width: 34px; height: 34px; }
+}

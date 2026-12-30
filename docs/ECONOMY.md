@@ -217,3 +217,29 @@ These stress cases use illustrative buyer pools. Each citizen can own one copy o
 | 500 | Business concentration can follow early reputation, location and staffed capacity. Finite land can also constrain entry. An owner can compete on a specific product or region without owning the most wealth. Watch listing age, stock availability, distinct buying and hiring concentration as real data becomes available. |
 
 The thirty-day summary counts completed player-shop sales in the shop's region. It suppresses exact counts below three distinct buyers. The lowest asking price comes only from open shelf listings and has no clearing-price implication. The system reserves are finite and clearly labelled. The game offers no guaranteed buyer. [Deterministic analysis](../scripts/economy-balance.mjs)
+
+## S3C · Fishing competition
+
+The weekly Aster Anglers’ Cup transfers zero SC and creates zero reward stock. A verified caught fish may still enter stock through the existing keep decision, up to six retained fish per citizen per UTC day. A released catch may earn the same Cup points and produces no stock. The following estimates model the two scoring casts per UTC day and the existing 58% common, 30.24% uncommon and 11.76% rare distribution. The model assumes 90% of attempted casts meet the reeling and completion requirement. It assumes independent draws and tracks a citizen’s best qualifying score. These scenarios describe rules, with participation, behaviour and enjoyment still to be measured.
+
+| Scoring casts in a week | Modelled best points if qualified | Chance of at least 900 points |
+| ---: | ---: | ---: |
+| 2, one visit | 636 | 17.3% |
+| 6, three visits | 842 | 43.5% |
+| 14, full allowance | 926 | 73.6% |
+| 42, hypothetical uncapped | 975 | 98.2% |
+
+The first two casts qualify at least once in 99.0% of one-visit cases under those assumptions. More days improve the best result without increasing effort per day. The same server length draw preserves the existing integer millimetre specimen and weight rules. Additional precision for scoring removes a regional advantage at the top of the scale. Each of the five regions rounds to a 1.2% chance of a perfect score over 14 casts. The free starter rod remains sufficient. The meaningful decisions are when to return, which catch to retain, and whether to specialise in a local species for the permanent records alongside the Cup.
+
+| Active citizens | Expected qualifying anglers at 30% | Chance of two or more qualifying at 15% / 30% / 60% |
+| ---: | ---: | --- |
+| 1 | 0.3 | 0.0% / 0.0% / 0.0% |
+| 3 | 0.9 | 6.1% / 21.6% / 64.8% |
+| 12 | 3.6 | 55.7% / 91.5% / 100.0% |
+| 25 | 7.5 | 90.7% / 99.8% / 100.0% |
+| 100 | 30 | 100.0% / 100.0% / 100.0% |
+| 500 | 150 | 100.0% / 100.0% / 100.0% |
+
+At one active citizen, a genuine catch can stand as a personal or national record and an uncontested Cup result. At three, weekly turnout is likely the limiting factor. At 12 and 25, recurring fields of several anglers are plausible under the middle assumption. At 100 and 500, the top tail and shared titles matter more than entry volume. For example, with 500 active citizens, a 30% qualifying rate and 14 casts per qualifying citizen, the probability of two or more perfect scores is about 56%. The no-currency reward removes a repeat payout loop. An outright win generates at most one Cup headline a week, and shared results use the certified register. Shared-title frequency, repeat winners and participation are useful playtest observations before adding categories.
+
+Professional and commercial evidence remains useful for distinctions based on craft, paid work and fulfilment. At low population markets lack enough independent demand for a recurring title. At higher population, historical capital, location and staffing networks still concentrate production and customer access. Authentic settlements can coexist with account coordination. A competitive sales metric would require stronger evidence of independent demand. The Cup uses an independent measured catch and bounds each account’s opportunities, while multiple controlled accounts remain possible.

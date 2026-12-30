@@ -381,3 +381,26 @@ begin
       'private.settle_consumer_run(public.businesses,public.consumer_recipes,integer,text,public.employment_contracts)','EXECUTE')
   then raise exception 'workshop authority is exposed to browser roles'; end if;
 end $$;
+
+-- S3C standings must refer to the settled firsthand specimen and its reserved cast.
+do $$
+begin
+  if exists (
+    select 1 from private.competition_entries e join private.fishing_catches f on f.id=e.catch_id
+    left join private.competition_fishing_casts a on a.session_id=f.session_id
+    where a.window_id is distinct from e.window_id or a.citizen_id is distinct from e.citizen_id
+      or f.citizen_id<>e.citizen_id or a.score is distinct from e.score or f.quality<85
+      or e.score is distinct from private.fishing_competition_score(f.species_id,f.length_um)
+  ) then raise exception 'competition score has inconsistent catch provenance'; end if;
+  if exists (
+    select 1 from private.recognition a join private.competition_windows w on w.id=a.competition_id
+    left join private.competition_entries e on e.window_id=w.id and e.citizen_id=a.citizen_id
+    where a.nation_id<>w.nation_id or w.certified_at is null or w.outcome not in ('winner','shared')
+      or e.final_rank is distinct from 1
+  ) then raise exception 'competition award is missing a certified first place'; end if;
+  if has_table_privilege('anon','private.competition_entries','SELECT')
+    or has_table_privilege('authenticated','private.competition_fishing_casts','INSERT')
+    or has_function_privilege('anon','public.join_s3_competition(bigint,text)','EXECUTE')
+    or has_function_privilege('authenticated','private.certify_competition(bigint)','EXECUTE')
+  then raise exception 'competition authority is exposed to browser roles'; end if;
+end $$;

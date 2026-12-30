@@ -39,6 +39,10 @@ const credentials = ['A', 'B', 'C'].map((name) => ({
   password: process.env[`SOVEREIGN_TEST_${name}_PASSWORD`],
 }))
 
+if (process.env.SOVEREIGN_TEST_ANONYMOUS_ONLY === '1') {
+  console.log('Authenticated scenarios skipped in anonymous-only mode.')
+  process.exit(0)
+}
 if (!credentials.every(({ email, password }) => email && password)) {
   console.log('↷ authenticated concurrency suite skipped; set confirmed SOVEREIGN_TEST_A/B/C_EMAIL and _PASSWORD values')
   process.exit(0)
